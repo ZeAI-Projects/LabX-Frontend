@@ -69,9 +69,9 @@ test('dashboard remaining work excludes rejected work and other accounts', () =>
 test('demo account rewards match achievements and leaderboard without granting project completions', () => {
   const snapshot = getDashboardSnapshot({ user: demo, projects: [readyProject('launch')], now })
   assert.equal(snapshot.achievements.pointsBalance, 450)
-  assert.equal(snapshot.achievements.earnedBadgeCount, 1)
+  assert.equal(snapshot.achievements.earnedBadgeCount, 7)
   assert.equal(snapshot.leaderboard.userStanding.total_points, 450)
-  assert.equal(snapshot.leaderboard.userStanding.badges_count, 1)
+  assert.equal(snapshot.leaderboard.userStanding.badges_count, 7)
   assert.equal(snapshot.projects[0].stage, 'Discover')
   assert.equal(snapshot.projects[0].level, 1)
   assert.equal(snapshot.projects[0].currentMilestone.id, 'discover-l1-m1')
@@ -236,7 +236,10 @@ test('role-eligible event previews keep actual dates and availability, including
   assert.deepEqual(investor.upcomingEvents.map(({ id }) => id), ['fundraising-webinar', 'venture-job', 'funding-forum'])
   assert.ok(investor.upcomingEvents.every((event) => event.roles.includes('investor') && event.availability.allowed))
   assert.deepEqual(getDashboardSnapshot({ now }).upcomingEvents, [])
-  assert.deepEqual(getDashboardSnapshot({ user: demo, now: Date.parse('2026-12-01T00:00:00Z') }).upcomingEvents, [])
+  assert.deepEqual(
+    getDashboardSnapshot({ user: demo, now: Date.parse('2026-12-01T00:00:00Z') }).upcomingEvents.map(({ id }) => id),
+    ['founder-demo-night', 'venture-residency-briefing'],
+  )
 })
 
 test('registered preview selects before truncating and excludes expired or ineligible listings', () => {

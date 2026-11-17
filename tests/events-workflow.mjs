@@ -25,6 +25,7 @@ try {
     viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', timezoneId: 'Asia/Kolkata',
     acceptDownloads: true,
   })
+  await context.addInitScript(() => localStorage.setItem('labx.demo.events.v1:demo-founder', JSON.stringify({ demoPreview: false })))
   const errors = []
   const httpErrors = []
   const externalRequests = []

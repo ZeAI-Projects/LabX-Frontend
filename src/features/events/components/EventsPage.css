@@ -461,3 +461,48 @@
   .app-shell .events-page .events-primary-views { width: 100%; }
   .app-shell .events-page .events-primary-views button { flex: 1 1 auto; padding: 8px 5px; }
 }
+
+.events-page .events-pagination { border-top: 0; }
+.events-page .events-pagination .collection-pagination__summary { color: #b7c3d5; font-size: 12px; }
+.events-page .events-pagination .collection-pagination__summary strong { color: #f0f5ff; font-weight: 750; }
+.events-page .events-pagination .collection-pagination__controls { gap: 6px; }
+.events-page .events-pagination .collection-pagination__controls button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: #d3d9e5;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+  cursor: pointer;
+}
+.events-page .events-pagination .collection-pagination__controls button[aria-current='page'] {
+  color: #fff;
+  background: linear-gradient(135deg, #0b9fbe, #087fa7);
+  box-shadow: 0 5px 16px #0598b83d;
+}
+.events-page .events-pagination .collection-pagination__controls button:hover:not(:disabled):not([aria-current='page']) { color: #8ce7f5; background: transparent; }
+.events-page .events-pagination .collection-pagination__controls button:disabled { color: #718198; background: transparent; cursor: default; }
+.events-page .events-pagination .collection-pagination__controls button svg { width: 14px; height: 14px; }
+.events-page .events-pagination .collection-pagination__controls button:focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; }
+.events-page .events-pagination .collection-pagination__ellipsis { color: #91a1b7; }
+@media (max-width: 600px) {
+  .events-page .events-pagination { align-items: flex-start; gap: 8px; }
+  .events-page .events-pagination .collection-pagination__summary { font-size: 12px; }
+  .events-page .events-pagination .collection-pagination__controls { flex-wrap: nowrap; gap: 2px; margin-left: auto; }
+  .events-page .events-pagination .collection-pagination__controls button { width: 28px; height: 28px; font-size: 12px; }
+  .events-page .events-pagination .collection-pagination__controls button svg { width: 14px; height: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .events-page .events-grid { animation: events-page-enter .24s ease-out both; }
+}
+@keyframes events-page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -1,16 +1,43 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, CheckCircle2, Coins, History, Lightbulb, MessageCircle, Target, X } from 'lucide-react'
-import { dailySideQuestStore, SIDE_QUEST_CHANGE_EVENT } from '../services/daily_side_quests.js'
+import { ArrowLeft, ArrowRight, CheckCircle2, Coins, History, Lightbulb, MessageCircle, Target, X } from 'lucide-react'
+import { dailySideQuestStore, DAILY_SIDE_QUESTS, SIDE_QUEST_CHANGE_EVENT } from '../services/daily_side_quests.js'
 import './DailySideQuests.css'
 
 const questIcons = { 'learning-note': Lightbulb, 'customer-question': MessageCircle, 'small-next-step': Target }
 const historyDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' })
 const historyTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true })
+const historyCalendarDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' })
 
-function QuestHistoryDialog({ user, onClose }) {
+function groupQuestHistory(history) {
+  const days = new Map()
+  history.forEach((entry) => {
+    const entries = days.get(entry.completionDate) || []
+    entries.push(entry)
+    days.set(entry.completionDate, entries)
+  })
+  return [...days].map(([day, entries]) => ({ day, entries }))
+}
+
+function historyDayLabel(day, today) {
+  const yesterday = historyCalendarDay.format(Date.parse(`${today}T00:00:00+05:30`) - 86_400_000)
+  if (day === today) return 'Today'
+  if (day === yesterday) return 'Yesterday'
+  const daysAgo = Math.round((Date.parse(`${today}T12:00:00+05:30`) - Date.parse(`${day}T12:00:00+05:30`)) / 86_400_000)
+  return `${daysAgo} days ago`
+}
+
+function QuestHistoryDialog({ user, onBack, onClose }) {
   const dialogRef = useRef(null)
+  const closeTimer = useRef(null)
   const [history, setHistory] = useState(() => dailySideQuestStore.readHistory(user))
+  const [today, setToday] = useState(() => historyCalendarDay.format(Date.now()))
+  const [closing, setClosing] = useState(false)
   const prefix = useId()
+  const sampleCount = history.filter((entry) => entry.isSample).length
+  const savedCount = history.length - sampleCount
+  const hasSampleHistory = sampleCount > 0
+  const historyDays = groupQuestHistory(history)
+  if (history.length > 0 && !historyDays.some((entry) => entry.day === today)) historyDays.unshift({ day: today, entries: [] })
 
   useEffect(() => {
     const trigger = document.activeElement
@@ -21,12 +48,16 @@ function QuestHistoryDialog({ user, onClose }) {
     return () => {
       dialog.close()
       document.body.style.overflow = previousOverflow
+      if (closeTimer.current) window.clearTimeout(closeTimer.current)
       if (trigger?.isConnected) trigger.focus({ preventScroll: true })
     }
   }, [])
 
   useEffect(() => {
-    const refresh = () => setHistory(dailySideQuestStore.readHistory(user))
+    const refresh = () => {
+      setHistory(dailySideQuestStore.readHistory(user))
+      setToday(historyCalendarDay.format(Date.now()))
+    }
     window.addEventListener(SIDE_QUEST_CHANGE_EVENT, refresh)
     window.addEventListener('storage', refresh)
     window.addEventListener('focus', refresh)
@@ -46,28 +77,64 @@ function QuestHistoryDialog({ user, onClose }) {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
   }
 
-  return <dialog ref={dialogRef} className="sq-dialog sq-history-dialog" aria-labelledby={`${prefix}-title`} onKeyDown={trapFocus} onCancel={(event) => { event.preventDefault(); onClose() }}>
+  function dismiss(action) {
+    if (closing) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      action()
+      return
+    }
+    setClosing(true)
+    closeTimer.current = window.setTimeout(action, 120)
+  }
+
+  return <dialog ref={dialogRef} className={`sq-dialog sq-history-dialog${closing ? ' is-closing' : ''}`} aria-labelledby={`${prefix}-title`} onKeyDown={trapFocus} onCancel={(event) => { event.preventDefault(); dismiss(onClose) }}>
     <header className="sq-dialog-header">
       <div>
         <span className="sq-eyebrow">Your daily milestones</span>
         <h2 id={`${prefix}-title`}><History size={23} aria-hidden="true" />Quest History</h2>
-        <p className="sq-history-total">{history.length} completed</p>
+        <p className="sq-history-total">{hasSampleHistory ? `${savedCount} saved · ${sampleCount} sample` : `${savedCount} completed`}</p>
       </div>
-      <button type="button" className="sq-close" aria-label="Close quest history" onClick={onClose}><X size={21} aria-hidden="true" /></button>
+      <div className="sq-dialog-actions">
+        <button type="button" className="sq-close" aria-label="Back to daily quests" title="Back to daily quests" onClick={() => dismiss(onBack)} disabled={closing}><ArrowLeft size={20} aria-hidden="true" /></button>
+        <button type="button" className="sq-close" aria-label="Close quest history" title="Close and return to dashboard" onClick={() => dismiss(onClose)} disabled={closing}><X size={21} aria-hidden="true" /></button>
+      </div>
     </header>
-    {history.length ? <ol className="sq-history-list" aria-label="Completed daily quests">
-      {history.map((entry) => {
-        const completedAt = new Date(entry.completedAt)
-        return <li key={`${entry.completionDate}:${entry.questId}`} className="sq-history-entry">
-          <div className="sq-history-copy">
-            <strong>{entry.questName}</strong>
-            <time dateTime={entry.completedAt}>{historyDate.format(completedAt)} · {historyTime.format(completedAt)} IST</time>
-            <span className="sq-history-reward">+{entry.coinsEarned} coins</span>
+    {hasSampleHistory && <p className="sq-history-preview">Sample dates are previews; they do not change saved completions or your coin balance.</p>}
+    {historyDays.length ? <div className="sq-history-days" aria-label="Quest history by date">
+      {historyDays.map(({ day, entries }) => {
+        const label = historyDayLabel(day, today)
+        const date = historyDate.format(new Date(`${day}T12:00:00+05:30`))
+        const isRelative = label !== 'Today' && label !== 'Yesterday'
+        return <section key={day} className="sq-history-day">
+        <header className="sq-history-day-header">
+          <div>
+            <h3>{isRelative ? date : label}</h3>
+            {isRelative ? <span className="sq-history-relative-date">{label}</span> : <time dateTime={day}>{date}</time>}
           </div>
-          <span className="sq-history-status">Completed</span>
-        </li>
+          <div className="sq-history-day-meta">
+            {entries.length > 0 && entries.every((entry) => entry.isSample) && <span className="sq-history-day-tag">Sample</span>}
+            <div className="sq-history-progress">
+              <span className="sq-history-progress-count"><strong>{entries.length}</strong><span>of {DAILY_SIDE_QUESTS.length}</span></span>
+              <span className="sq-history-progress-label">completed</span>
+              <progress value={entries.length} max={DAILY_SIDE_QUESTS.length} aria-label={`${entries.length} of ${DAILY_SIDE_QUESTS.length} quests completed`} />
+            </div>
+          </div>
+        </header>
+        <ol className="sq-history-quests">
+          {DAILY_SIDE_QUESTS.map((quest) => {
+            const completion = entries.find((entry) => entry.questId === quest.id)
+            return <li key={quest.id} className="sq-history-quest">
+              <div className="sq-history-quest-copy">
+                <strong>{quest.title}</strong>
+                {completion && <span><time dateTime={completion.completedAt}>{historyTime.format(new Date(completion.completedAt))} IST</time> · +{completion.coinsEarned} coins</span>}
+              </div>
+              <span className={`sq-history-status${completion ? ' is-complete' : ' is-incomplete'}`}>{completion ? 'Completed' : 'Not Completed'}</span>
+            </li>
+          })}
+        </ol>
+      </section>
       })}
-    </ol> : <div className="sq-history-empty">
+    </div> : <div className="sq-history-empty">
       <History size={26} aria-hidden="true" />
       <strong>No completed quests yet</strong>
       <p>Complete your daily quests to see your history here.</p>
@@ -220,7 +287,11 @@ function DailySideQuestSession({ user, variant }) {
       <button className="sq-primary" type="button" onClick={openQuests}>Open daily quests<ArrowRight size={16} aria-hidden="true" /></button>
     </section>}
     {open && <DailyQuestDialog user={user} snapshot={snapshot} onSnapshot={setSnapshot} onClose={() => setOpen(false)} onOpenHistory={() => setHistoryOpen(true)} drafts={drafts} setDrafts={setDrafts} />}
-    {historyOpen && <QuestHistoryDialog user={user} onClose={() => setHistoryOpen(false)} />}
+    {historyOpen && <QuestHistoryDialog
+      user={user}
+      onBack={() => setHistoryOpen(false)}
+      onClose={() => { setHistoryOpen(false); setOpen(false) }}
+    />}
   </>
 }
 

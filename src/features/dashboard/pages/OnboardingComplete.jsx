@@ -37,10 +37,6 @@ function Stat({ icon: Icon, label, value, note, tone = 'cyan' }) {
   </div>
 }
 
-function StatLink({ to, ...props }) {
-  return <Link className="db-stat-link" to={to}><Stat {...props} /></Link>
-}
-
 function FounderProgress({ project, firstName }) {
   const roadmap = project?.roadmap
   const completed = roadmap?.completedCount || 0
@@ -219,7 +215,7 @@ export function OnboardingComplete() {
     {isFounder ? <>
       <section className="db-stats db-statistics" aria-label="Founder overview">
         <DailySideQuestCard user={user} variant="stat" />
-        <StatLink to="/achievements" icon={Coins} label="LabX Points" value={number(model.achievements.pointsBalance)} note="Approved account points" tone="purple" />
+        <Stat icon={Coins} label="LabX Points" value={number(model.achievements.pointsBalance)} note="Approved account points" tone="purple" />
         <DailySideQuestCard user={user} variant="coin-stat" />
         <Link className="db-ranks" to="/leaderboard" aria-label="View leaderboards: global and domain rankings">
           <Stat icon={Trophy} label="Global Rank" value={standing ? '#' + standing.global_rank : 'Unranked'} note="Across all founders" />

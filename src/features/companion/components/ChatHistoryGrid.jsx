@@ -111,16 +111,13 @@ export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRe
     <header className="chats-all__header">
       <div><span className="sharp-eyebrow">Your conversations</span><h2 id="chats-all-title">All chats</h2><p>Browse, rename, or remove your saved conversations.</p></div>
       <div className="chats-all__header-actions">
-        <div className="chats-all__search-count">
-          <label className="chats-grid-search"><Search size={17}/><span className="chats-sr-only">Search all chats</span><input type="search" aria-label="Search all chats" placeholder="Search" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }}/></label>
-          <span className="chats-all__count">{sessions.length} {sessions.length === 1 ? 'chat' : 'chats'}</span>
-        </div>
+        <label className="chats-grid-search"><Search size={17} aria-hidden="true"/><span className="chats-sr-only">Search all chats</span><input type="search" aria-label="Search all chats" placeholder="Search chats..." value={query} onChange={event => { setQuery(event.target.value); setPage(1) }}/></label>
         <button type="button" className="chats-back-to-chat" onClick={onBack}><ArrowLeft size={15}/>Back to chat</button>
       </div>
     </header>
     {filteredSessions.length
       ? <>
-        <div className="chats-table-scroll" role="region" aria-label="All chats table" tabIndex={0}>
+        <div className={`chats-table-scroll${visibleSessions.length >= 3 ? ' is-scrollable' : ''}`} role="region" aria-label="All chats table" tabIndex={0}>
           <table className="chats-table">
             <caption className="chats-sr-only">Saved chats, descriptions, creation dates, and actions</caption>
             <colgroup><col className="chats-table__name-column"/><col className="chats-table__description-column"/><col className="chats-table__date-column"/><col className="chats-table__actions-column"/></colgroup>

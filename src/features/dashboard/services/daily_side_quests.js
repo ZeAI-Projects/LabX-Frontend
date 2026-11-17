@@ -11,11 +11,13 @@ const formatDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', y
 const clean = (value) => typeof value === 'string' ? value.trim() : ''
 const accountId = (user) => clean(user?.id)
 const storageKey = (id) => `labx.side-quests.v1.${encodeURIComponent(id)}`
-const DEMO_USER_ID = 'demo-founder'
-const DEMO_HISTORY = Object.freeze([
-  Object.freeze({ questId: 'learning-note', daysAgo: 1 }),
-  Object.freeze({ questId: 'customer-question', daysAgo: 2 }),
-  Object.freeze({ questId: 'small-next-step', daysAgo: 3 }),
+const MOCK_HISTORY = Object.freeze([
+  Object.freeze({ daysAgo: 0, questIds: Object.freeze(['learning-note', 'customer-question']) }),
+  Object.freeze({ daysAgo: 1, questIds: Object.freeze(['learning-note']) }),
+  Object.freeze({ daysAgo: 2, questIds: Object.freeze(['customer-question', 'small-next-step']) }),
+  Object.freeze({ daysAgo: 3, questIds: Object.freeze(['small-next-step']) }),
+  Object.freeze({ daysAgo: 4, questIds: Object.freeze(['learning-note', 'small-next-step']) }),
+  Object.freeze({ daysAgo: 5, questIds: Object.freeze(['customer-question']) }),
 ])
 const broadcast = (userId) => {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SIDE_QUEST_CHANGE_EVENT, { detail: { userId } }))
@@ -24,20 +26,22 @@ const broadcast = (userId) => {
 // Side quests have their own sample coin ledger. They never write roadmap,
 // achievement, leaderboard, or LabX Points records.
 export function createDailySideQuestStore({ storage = localStore, now = () => Date.now(), emit = broadcast } = {}) {
-  function demoHistory() {
+  function mockHistory() {
     const [year, month, day] = formatDay.format(now()).split('-').map(Number)
     const istDayStart = Date.UTC(year, month - 1, day) - 330 * 60_000
-    return DEMO_HISTORY.map(({ questId, daysAgo }) => {
+    return MOCK_HISTORY.flatMap(({ daysAgo, questIds }) => questIds.map((questId) => {
       const quest = DAILY_SIDE_QUESTS.find((item) => item.id === questId)
-      const completedAt = new Date(istDayStart - daysAgo * 86_400_000 + 9 * 60 * 60_000).toISOString()
+      const scheduledTime = istDayStart - daysAgo * 86_400_000 + 9 * 60 * 60_000
+      const completedAt = new Date(Math.min(scheduledTime, now())).toISOString()
       return {
         completionDate: formatDay.format(Date.parse(completedAt)),
         questId,
         questName: quest.title,
         completedAt,
         coinsEarned: quest.reward,
+        isSample: true,
       }
-    })
+    }))
   }
 
   function ledgerFor(user) {
@@ -89,10 +93,12 @@ export function createDailySideQuestStore({ storage = localStore, now = () => Da
   return {
     read: (user) => snapshot(user),
     readHistory(user) {
+      if (!accountId(user)) return []
       const history = ledgerFor(user)
         .map(({ day, questId, questName, completedAt, coinsEarned }) => ({ completionDate: day, questId, questName, completedAt, coinsEarned }))
-        .sort((left, right) => Date.parse(right.completedAt) - Date.parse(left.completedAt))
-      return history.length || accountId(user) !== DEMO_USER_ID ? history : demoHistory()
+      const completedDays = new Set(history.map((entry) => entry.completionDate))
+      const sampleHistory = mockHistory().filter((entry) => !completedDays.has(entry.completionDate))
+      return [...history, ...sampleHistory].sort((left, right) => Date.parse(right.completedAt) - Date.parse(left.completedAt))
     },
     complete(user, questId, work, expectedDay) {
       const id = accountId(user)

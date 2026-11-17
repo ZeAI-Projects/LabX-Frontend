@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, Filter, Search } from 'lucide-react'
+import { Filter, Search } from 'lucide-react'
 import { EVENT_CATEGORIES, EVENT_CITIES } from '../services/mock_events.js'
 import './EventsDiscoveryControls.css'
 
-export function EventsSearchField({ value, onChange, onSubmit, label = 'Search events', placeholder = 'Search events…' }) {
+export function EventsSearchField({ value, onChange, onSubmit, label = 'Search events', placeholder = 'Search events...' }) {
   return <form className="events-search-field" role="search" aria-label={`${label} form`} onSubmit={(event) => { event.preventDefault(); onSubmit?.() }}>
-    <Search size={19} aria-hidden="true" />
+    <Search size={17} aria-hidden="true" />
     <input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} />
-    <button type="submit" aria-label="Submit event search" title="Search"><ArrowRight size={18} aria-hidden="true" /></button>
   </form>
 }
 

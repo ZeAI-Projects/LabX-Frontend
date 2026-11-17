@@ -150,7 +150,7 @@ try {
     if (await content().locator('.db-statistics').count()) {
       assert.equal(await stat('LabX Points').count(), 1, 'The founder Dashboard shows the account LabX Points balance')
       assert.equal(await stat('LabX Coins').count(), 1, 'The founder Dashboard shows lifetime Daily Quest coins separately')
-      assert.equal(await stat('LabX Points').evaluate((element) => element.closest('a')?.getAttribute('href')), '/achievements', 'LabX Points opens Achievements')
+      assert.equal(await stat('LabX Points').evaluate((element) => element.closest('a')), null, 'LabX Points is a static statistic')
       assert.equal(await readiness().count(), 1, 'Roadmap readiness appears in Roadmap Overview')
       assert.match(await readiness().innerText(), /^Roadmaps ready/)
       assert.equal(await stat('Roadmaps ready').evaluate((element) => element.closest('.db-stat')), null, 'Roadmaps Ready is no longer a KPI card')
