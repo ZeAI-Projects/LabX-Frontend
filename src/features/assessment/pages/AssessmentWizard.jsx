@@ -1,5 +1,6 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useProjects } from '../../projects/hooks/use_projects.js';
 import {
   ASSESSMENT_QUESTIONS, ASSESSMENT_QUESTION_COUNT, validateAssessmentStep,
@@ -85,7 +86,7 @@ export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
 
   return (
     <div className="assessment-wizard">
-      <Link className="assessment-project-back" to="/roadmap">&larr; All projects</Link>
+      <BackControl label="All projects" to="/roadmap" />
       <div className="assessment-progress-header" style={{ marginBottom: '24px', textAlign: 'center' }}>
         <p className="assessment-project-name">{project.name}</p>
         <h1 ref={headingRef} tabIndex={-1} style={{ fontSize: '1.8rem', fontWeight: '800', marginBottom: '8px' }}>
@@ -102,6 +103,7 @@ export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
       {questionsUpdated && <p className="assessment-update-notice" role="status">The assessment questions have been updated. Please answer the eight questions for this project.</p>}
 
       <div className="glass-card assessment-card" key={step} aria-busy={submitting}>
+        {reviewing && <BackControl label="Return to summary" onClick={() => navigate(resultPath || `/roadmap/${project.id}/result`)} />}
         {error && (
           <div role="alert" className="assessment-validation">
             {error}
@@ -124,12 +126,9 @@ export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
 
         <div className="assessment-controls" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '32px', paddingTop: '20px', borderTop: '1px solid var(--border-color)' }}>
           {step > 1 ? (
-            <button type="button" className="btn btn-secondary" disabled={submitting}
-              onClick={() => { setError(''); setDraft((previous) => ({ ...previous, step: previous.step - 1 })); }}>
-              Back
-            </button>
+            <BackControl label="Back" disabled={submitting} onClick={() => { setError(''); setDraft((previous) => ({ ...previous, step: previous.step - 1 })); }} />
           ) : <div />}
-          {reviewing && <button type="button" className="assessment-return" onClick={() => navigate(resultPath || `/roadmap/${project.id}/result`)}>Return to summary</button>}
+
           <button type="button" className="btn btn-primary" onClick={handleNext}
             disabled={submitting}>
             {submitting ? 'Saving assessment...' : step === ASSESSMENT_QUESTION_COUNT ? 'Review Answers' : 'Next Step'}

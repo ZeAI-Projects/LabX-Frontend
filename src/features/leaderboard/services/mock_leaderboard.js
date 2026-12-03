@@ -1,5 +1,6 @@
 import { SUPPORTED_DOMAIN_OPTIONS } from '../../assessment/services/mock_assessment.js'
 import { getAchievementsSnapshot } from '../../achievements/services/mock_achievements.js'
+import { REVIEW_DEMO_ID } from '../../authentication/services/review_demo_config.js'
 
 const freeze = (value) => {
   if (value && typeof value === 'object') {
@@ -111,6 +112,22 @@ const SAMPLE_FOUNDERS = freeze(sampleProfiles.map(([id, full_name, username, dom
     avatarColor: domain.color,
     bio,
   }
+}))
+
+const reviewNames = ['Aditi', 'Kabir', 'Leena', 'Omar', 'Tara', 'Dev', 'Mira', 'Arun']
+const reviewSurnames = ['Rao', 'Shah', 'Mehta', 'Das', 'Kapoor', 'Nair', 'Sen', 'Patel']
+// Complete every domain's demo podium without changing ordinary accounts' data.
+const REVIEW_FOUNDERS = freeze(LEADERBOARD_DOMAINS.flatMap((domain, domainIndex) => {
+  const existingCount = SAMPLE_FOUNDERS.filter(founder => founder.domain === domain.name).length
+  return Array.from({ length: Math.max(0, 3 - existingCount) }, (_, index) => ({
+    id: `review-founder-${domain.id}-${index}`, full_name: `${reviewNames[(domainIndex + index) % reviewNames.length]} ${reviewSurnames[(domainIndex * 3 + index) % reviewSurnames.length]}`,
+    username: `builder.${domain.id}.${index + 1}`, domain: domain.name, domains: [{ id: domain.id, name: domain.name }],
+    stage: ['Build', 'Validate', 'Discover'][index], level: 5 - index,
+    badges_count: 8 - index, total_points: 2400 - domainIndex * 30 - index * 350,
+    momentum: { currentStreakDays: 12 - index, activeDays: 28 - index, completedMissions: 21 - index * 5, completedMilestones: 7 - index, source: 'demo' },
+    is_current_user: false, avatarColor: domain.color,
+    bio: `A fictional founder testing practical ideas in ${domain.name.toLowerCase()} through customer research and small pilots.`,
+  }))
 }))
 
 function currentMemberships(user, projects) {
@@ -247,7 +264,8 @@ export function getLeaderboardSnapshot({
   const domain = selectedScope === 'domain' && selectedDomains.length === 1 ? selectedDomains[0] : null
   const requiresDomain = selectedScope === 'domain' && selectedDomains.length === 0
   const current = currentFounder(user, projects, selectedDomains[0] ?? null)
-  const founders = SAMPLE_FOUNDERS.filter((founder) => founder.id !== current?.id)
+  const samples = user?.id === REVIEW_DEMO_ID ? [...SAMPLE_FOUNDERS, ...REVIEW_FOUNDERS] : SAMPLE_FOUNDERS
+  const founders = samples.filter((founder) => founder.id !== current?.id)
   if (current) founders.push(current)
   const domainBoards = new Map(LEADERBOARD_DOMAINS.map((entry) => [entry.id,
     rankFounders(founders.filter((founder) => founder.domains.some((membership) => membership.id === entry.id))),

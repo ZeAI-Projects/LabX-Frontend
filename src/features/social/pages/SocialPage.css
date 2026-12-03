@@ -1,7 +1,7 @@
 .social-page { width: min(100%, 900px); margin: 0 auto; padding: 8px 0 32px; color: #dce8f5; }
 .social-page__heading { margin-bottom: 24px; }
 .social-page__eyebrow { display: inline-flex; align-items: center; gap: 7px; color: #79d8ec; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.social-page__heading h1 { margin: 8px 0 5px; color: #f1f7ff; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 850; }
+.social-page__heading h2 { margin: 8px 0 5px; color: #f1f7ff; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 850; }
 .social-page__heading p { color: #9aafc7; font-size: 14px; line-height: 1.65; }
 .social-page__view-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 15px; padding: 14px 17px; border: 1px solid #2b4058; border-radius: 11px; background: linear-gradient(120deg, #16283b, #121e2f); }
 .social-page__view-heading h2 { margin: 0; color: #eaf3ff; font-size: 15px; font-weight: 750; }

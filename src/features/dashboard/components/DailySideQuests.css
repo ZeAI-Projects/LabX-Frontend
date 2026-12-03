@@ -22,8 +22,8 @@
 .sq-dialog[open] { position: fixed; inset: 0; margin: auto; }
 .sq-dialog::backdrop { background: #050910ba; backdrop-filter: blur(7px); }
 .sq-dialog button:disabled, .sq-dialog textarea:disabled { cursor: wait; opacity: .6; }
-.sq-dialog-header { align-items: flex-start; }
-.sq-dialog-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.sq-dialog-header { align-items: flex-start; justify-content: flex-start; }
+.sq-dialog-actions { display: flex; margin-inline-start: auto; align-items: center; gap: 8px; flex-shrink: 0; }
 .sq-eyebrow { display: block; margin-bottom: 8px; color: #afa5d6; font-size: 10px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; }
 .sq-dialog-header h2 { font-size: clamp(21px, 3vw, 26px); letter-spacing: -.6px; }
 .sq-close { display: grid; place-items: center; flex-shrink: 0; min-width: 36px; min-height: 36px; padding: 6px; border: 1px solid #ffffff1a; border-radius: 9px; background: #ffffff06; color: #c0ccdd; }

@@ -4,10 +4,9 @@ import { useId, useState } from 'react';
 import { Check, Send } from 'lucide-react';
 import { collaborationStore } from '../services/roadmap_collaboration.js';
 import { assertMissionEditable, readMissionBrief } from '../services/mission_brief.js';
-import { useCollaborationAction } from './collaboration_ui.js';
 import './MissionOpportunityEditor.css';
 
-export function MissionOpportunityEditor({ project, mission, userId, onChange, readOnly = false, dialogLayout = false, onCancel }) {
+export function MissionOpportunityEditor({ project, mission, userId, onChange, action, readOnly = false, dialogLayout = false, onCancel }) {
   const id = useId();
   const [initial] = useState(() => {
     try {
@@ -21,7 +20,6 @@ export function MissionOpportunityEditor({ project, mission, userId, onChange, r
   const requirements = initial.opportunity?.skills || brief.expectedDeliverable;
   const [offers, setOffers] = useState(() => { try { return collaborationStore.listOpportunities(userId).filter(item => item.ownerId === userId && item.projectId === project.id && item.missionId === mission.id); } catch { return []; } });
   const published = offers.some(item => item.roles.includes(role));
-  const action = useCollaborationAction();
   const amount = Number(percentage);
   let available = 100;
   try { available = collaborationStore.getRemainingPool(project.id, mission.id, userId, role); } catch { /* Publishing reports unavailable projects. */ }

@@ -1,6 +1,8 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
+import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Award, BookOpen, Bookmark, Calendar, CheckCircle2, Coins, Compass, Flag, FolderPlus, HeartHandshake, Lock, MessageSquare, Mountain, Rocket, Route, Search, Shield, Sparkles, Target, Trophy, UserRound, Users, X, Zap } from 'lucide-react'
+import { ArrowRight, Award, BookOpen, Bookmark, Calendar, CheckCircle2, Coins, Compass, Flag, FolderPlus, HeartHandshake, Lock, MessageSquare, Mountain, Rocket, Route, Search, Shield, Sparkles, Target, Trophy, UserRound, Users, X, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { ACHIEVEMENTS_CHANGE_EVENT, getAchievementsSnapshot } from '../services/mock_achievements.js'
 import '../components/AchievementsPage.css'
@@ -24,7 +26,10 @@ function AchievementDialog({ labelledBy, title, onClose, children }) {
   }, [])
   return (
     <dialog ref={ref} className="achievements-dialog" aria-labelledby={labelledBy} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
-<header className="ui-dialog-heading"><h2 id={labelledBy}>{title}</h2><button autoFocus className="achievements-dialog__close ui-popup-back" type="button" title="Back from achievement details" onClick={onClose} aria-label="Back from achievement details"><ArrowLeft size={18} aria-hidden="true" /></button></header>
+      <header className="ui-dialog-heading">
+        <h2 id={labelledBy}>{title}</h2>
+        <PopupCloseButton label="Close achievement details" autoFocus onClick={onClose} />
+      </header>
       {children}
     </dialog>
   )
@@ -110,7 +115,7 @@ export function AchievementsPage() {
         </div>
         <div className="achievements-toolbar-controls"><div className="achievements-search">
           <Search size={17} aria-hidden="true" />
-          <input ref={searchInput} type="search" aria-label="Search achievements" placeholder="Search achievements" value={query} onChange={(event) => changeQuery(event.target.value)} />
+          <EnterSearchInput ref={searchInput} type="search" aria-label="Search achievements" placeholder="Search achievements" value={query} onChange={(event) => changeQuery(event.target.value)} />
           {query && <button type="button" onClick={clearSearch} aria-label="Clear achievement search"><X size={16} aria-hidden="true" /></button>}
         </div>
         <FilterPopover label="Filter achievements" count={Number(controls.category !== 'all')}

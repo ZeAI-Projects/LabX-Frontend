@@ -197,7 +197,7 @@ try {
     await active.getByLabel('Artifact URL (Figma, GitHub, Loom, Notion, Docs)', { exact: true }).fill('https://example.test/roadmap-evidence')
     await active.getByRole('button', { name: 'Transmit Mission Deliverable', exact: true }).click()
     await active.getByRole('heading', { name: 'Mission Completed Successfully', exact: true }).waitFor()
-    await active.getByRole('button', { name: 'Back to roadmap', exact: true }).click()
+    await active.getByRole('button', { name: 'Close mission result', exact: true }).click()
     await active.waitFor({ state: 'hidden' })
   }
   const layout = async (name, widths = [320, 390, 768, 1440, 1920]) => {
@@ -278,7 +278,7 @@ try {
   await first.getByLabel('Submission debrief / notes', { exact: true }).fill('Done')
   await first.getByRole('button', { name: 'Transmit Mission Deliverable', exact: true }).click()
   await first.getByRole('heading', { name: 'Mission Completed Successfully', exact: true }).waitFor()
-  await first.getByRole('button', { name: 'Back to roadmap', exact: true }).click()
+  await first.getByRole('button', { name: 'Close mission result', exact: true }).click()
   await page.reload()
   await openMission('Problem statement', 1)
   await dialog('Problem statement').getByText('Completed - View only', { exact: true }).waitFor()
@@ -454,7 +454,7 @@ try {
   await memberMission.getByLabel('Artifact URL (Figma, GitHub, Loom, Notion, Docs)', { exact: true }).fill('https://example.test/member-evidence')
   await memberMission.getByRole('button', { name: 'Save work', exact: true }).click()
   await memberMission.getByRole('heading', { name: 'Work Saved', exact: true }).waitFor()
-  await memberMission.getByRole('button', { name: 'Back to roadmap', exact: true }).click()
+  await memberMission.getByRole('button', { name: 'Close mission result', exact: true }).click()
   await memberMission.waitFor({ state: 'hidden' })
   await openCurrent('Audience segments')
   const submittedMemberMission = dialog('Audience segments')

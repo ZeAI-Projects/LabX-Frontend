@@ -1,7 +1,8 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { MissionPoints } from './MissionPoints.jsx';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Check, ChevronRight, ClipboardList, FlaskConical, Layers,
+  Check, ChevronRight, ClipboardList, FlaskConical, Layers,
   LockKeyhole, Play, Rocket,
 } from 'lucide-react';
 import { RoadmapScenery, RoadmapSummitFlag } from './RoadmapScenery.jsx';
@@ -266,7 +267,7 @@ export function RoadmapJourney({
 
   return <section className={`rmj-shell${project.memberView ? ' is-member-view' : ''}`} aria-label={`${project.name} roadmap journey`} style={{ '--stage-color': selectedStage.tier.color }}>
     <header className="rmj-header">
-      {headerBar && <div className="rmj-breadcrumb">{pageEntry ? <div className="rmj-breadcrumb-context"><button type="button" className="roadmap-back-button" onClick={() => setLevelPageId(null)}><ArrowLeft size={16} />Back to journey</button></div> : headerBar}</div>}
+      {headerBar && <div className="rmj-breadcrumb">{pageEntry ? <div className="rmj-breadcrumb-context"><BackControl label="Back to journey" onClick={() => setLevelPageId(null)} /></div> : headerBar}</div>}
       {project.memberView && <div className="rmj-title-row">
         <div className="rmj-project-title">
           <span className="rmj-eyebrow">{`${project.founderName || project.created_by || 'Founder'} Roadmap`}</span>

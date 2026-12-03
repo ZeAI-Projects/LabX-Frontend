@@ -1,5 +1,6 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Mail, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { sessionStore } from '../../../services/storage/local_storage.js';
@@ -88,12 +89,9 @@ export function VerifyEmail() {
   };
 
   return (
-    <AuthShell mode="verify" title="Enter OTP" subtitle="One more step to start your LabX journey." busy={busy}>
+    <AuthShell mode="verify" title="Enter OTP" subtitle="One more step to start your LabX journey." busy={busy} back={<BackControl label="Back to sign up" to="/register" onClick={() => sessionStore.removeItem(VERIFICATION_KEY)} />}>
       {!verification ? (
-        <>
-          <div className="auth-error-banner" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>Enter your sign-up details first to request a verification code.</span></div>
-          <Link className="btn-warp-create" to="/register">Back to sign up<ArrowRight size={17} aria-hidden="true" /></Link>
-        </>
+        <div className="auth-error-banner" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>Enter your sign-up details first to request a verification code.</span></div>
       ) : (
         <>
           <div className="verification-account"><Mail size={17} aria-hidden="true" /><span>{verification.email}</span></div>
@@ -120,10 +118,6 @@ export function VerifyEmail() {
               </button>
             </div>
           </form>
-          <p className="verification-footer">
-            Need to change your details?
-            <Link className="login-link" to="/register" onClick={() => sessionStore.removeItem(VERIFICATION_KEY)}>Back to sign up</Link>
-          </p>
         </>
       )}
     </AuthShell>

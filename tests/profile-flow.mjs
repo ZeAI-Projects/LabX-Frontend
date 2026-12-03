@@ -683,7 +683,7 @@ try {
   assert.equal(await page.locator('.pf-passport-card__disclaimer').evaluate((element) => getComputedStyle(element).color), 'rgb(255, 133, 133)', 'Passport preview disclaimer is red')
   assert.equal(await passportDialog.getByText('Explore the opportunities envisioned for the LabX Founder Passport.', { exact: true }).count(), 1, 'The identity panel explains the proposed experience')
   assert.equal(await passportDialog.getByRole('button', { name: /Flip passport|Show front/ }).count(), 0, 'Manual flip controls are not shown')
-  assert.equal(await passportDialog.getByRole('button', { name: 'Close Founder Passport preview', exact: true }).count(), 0, 'The close button is not shown')
+  assert.equal(await passportDialog.getByRole('button', { name: 'Close Founder Identity', exact: true }).locator('svg.lucide-x').count(), 1, 'The identity preview has an X to close it')
   const passportSpin = page.locator('.pf-passport-card--modal .pf-passport-card__spin')
   const reducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const initialSpin = await passportSpin.evaluate((element) => getComputedStyle(element).animationName)

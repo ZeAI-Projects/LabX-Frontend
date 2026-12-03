@@ -1,3 +1,4 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Award, BadgeCheck, Briefcase, CheckCircle2, Coins, Compass, FileText, Flag, Folder, Globe, GraduationCap, LockKeyhole, MapPin, Mountain, Pencil, Plus, Route, Shield, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react'
@@ -146,9 +147,10 @@ function BadgeSection({ achievements, publicView = false }) {
 
 function PublicProfileContent({ userId }) {
   const profile = readMockPublicProfile(userId)
-  if (!profile) return <div className="pf-page"><section className="pf-panel pf-profile-unavailable" role="status"><h2>Profile unavailable</h2><p>This public demo profile could not be found.</p></section></div>
+  if (!profile) return <div className="pf-page"><BackControl label="Back to profile" to="/profile" /><section className="pf-panel pf-profile-unavailable" role="status"><h2>Profile unavailable</h2><p>This public demo profile could not be found.</p></section></div>
 
   return <div className="pf-page pf-public-profile">
+    <BackControl label="Back to profile" to="/profile" />
     <section className="pf-dossier" aria-label={`${profile.full_name}'s public profile`}>
       <div className="pf-dossier-banner"><span className="pf-banner-grid" /><span className="pf-banner-orbit" /><span className="pf-banner-mark" aria-hidden="true">X</span><span className="pf-eyebrow"><Shield size={13} aria-hidden="true" />Public founder profile</span><span className="pf-dossier-label">FOUNDER PROFILE</span></div>
       <div className="pf-dossier-body"><ProfileIdentity profile={profile} completion={null} application={null} /></div>

@@ -1,9 +1,10 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { PercentageAllocated } from './PercentageAllocated.jsx';
 import { createPortal } from 'react-dom';
 import { OPPORTUNITY_ROLES, validPoolPercentage } from '../services/opportunity_rewards.js';
 import { useEffect, useRef, useId, useState } from 'react';
 import { collaborationStore } from '../services/roadmap_collaboration.js';
-import { ArrowLeft, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { mockAuth } from '../../authentication/services/mock_auth.js';
 
 export function MissionEmailInvite({ project, mission, userId, onCancel }) {
@@ -58,9 +59,12 @@ export function MissionEmailInvite({ project, mission, userId, onCancel }) {
   }
   const change = (key, setter) => event => { setter(event.target.value); setFields(current => ({ ...current, [key]: '' })); setError(''); };
   return createPortal(<dialog ref={dialogRef} className="roadmap-team-dialog mission-email-invite" aria-labelledby={id + '-title'} onCancel={event => { event.preventDefault(); onCancel(); }}>
-    <header className="roadmap-team-heading"><h2 ref={titleRef} tabIndex={-1} id={id + '-title'}>Invite Member</h2></header>
+    <header className="roadmap-team-heading">
+      <h2 ref={titleRef} tabIndex={-1} id={id + '-title'}>Invite Member</h2>
+      <PopupCloseButton label="Close invitation form" onClick={onCancel} />
+    </header>
     <p>Invite a member to <strong>{mission.name}</strong>. They will receive an in-app notification and can respond in Invitations.</p>
-    {sent ? <div className="mission-invite-success" role="status"><Check size={22} aria-hidden="true" /><h3>Invitation sent</h3><p>{email.trim()} has been invited as {role} with an allocation from the contributor pool.</p><button className="roadmap-back-button" type="button" onClick={onCancel}><ArrowLeft size={16} aria-hidden="true" />Back to mission</button></div> : <form onSubmit={submit} noValidate>
+    {sent ? <div className="mission-invite-success" role="status"><Check size={22} aria-hidden="true" /><h3>Invitation sent</h3><p>{email.trim()} has been invited as {role} with an allocation from the contributor pool.</p></div> : <form onSubmit={submit} noValidate>
       <label htmlFor={id + '-role'}>Role</label>
       <select ref={roleRef} id={id + '-role'} value={role} aria-invalid={Boolean(fields.role)} aria-describedby={fields.role ? id + '-role-error' : undefined} onChange={event => { change('role', setRole)(event); setEmail(''); setActiveEmail(-1); setSuggesting(false); }}><option value="">Select a role</option>{OPPORTUNITY_ROLES.map(item => <option key={item}>{item}</option>)}</select>
       {fields.role && <p className="mission-invite-error" id={id + '-role-error'} role="alert">{fields.role}</p>}

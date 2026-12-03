@@ -1,5 +1,6 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { cloneElement, useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, Info } from 'lucide-react'
+import { Info } from 'lucide-react'
 
 export function ProfileDialog({ title, onClose, children, wide = false, eyebrow = 'Your LabX profile' }) {
   const dialogRef = useRef(null)
@@ -32,7 +33,10 @@ export function ProfileDialog({ title, onClose, children, wide = false, eyebrow 
     }
   }
   return <dialog ref={dialogRef} className={`pf-dialog${wide ? ' pf-dialog--wide' : ''}`} aria-labelledby="pf-dialog-title" onKeyDown={trapFocus} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
-    <header className="pf-dialog-heading"><div><span className="pf-eyebrow">{eyebrow}</span><h2 id="pf-dialog-title" ref={headingRef} tabIndex={-1}>{title}</h2></div><button className="pf-icon-button ui-popup-back" type="button" title={`Back from ${title.toLowerCase()}`} aria-label={`Back from ${title.toLowerCase()}`} onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button></header>
+    <header className="pf-dialog-heading">
+      <div><span className="pf-eyebrow">{eyebrow}</span><h2 id="pf-dialog-title" ref={headingRef} tabIndex={-1}>{title}</h2></div>
+      <PopupCloseButton label={`Close ${title.toLowerCase()}`} onClick={onClose} />
+    </header>
     {children}
   </dialog>
 }

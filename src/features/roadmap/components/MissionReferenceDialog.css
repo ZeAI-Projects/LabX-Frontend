@@ -92,7 +92,9 @@ dialog.mission-email-invite { border-color: #315368; background: #101725; box-sh
 .mission-email-combobox [role=listbox] { position:absolute;top:100%;left:0;right:0;z-index:20;list-style:none;margin:4px 0 0;padding:5px;max-height:190px;overflow:auto;border:1px solid #34475d;border-radius:9px;background:#111c2b;box-shadow:0 12px 24px #0008; }
 .mission-email-combobox [role=option] { padding:10px;border-radius:6px;color:#d6e6f3;cursor:pointer;overflow-wrap:anywhere; }
 .mission-email-combobox [role=option]:hover,.mission-email-combobox [aria-selected=true] { background:#243b50;color:#a3e2ee; }
-.mission-icon-action a.rm-icon-button { display:grid;place-items:center;text-decoration:none; }
+.mission-dialog-navigation { display: flex; align-items: center; }
+.mission-dialog-navigation > .mission-icon-action .mission-action-tooltip { left: 0; right: auto; }
+.mission-dialog-navigation > .mission-icon-action .mission-action-tooltip::before { left: 10px; right: auto; }
 
 
 .mission-reference-head .mission-pills { align-items:center; }

@@ -88,7 +88,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await mission().getByRole('button', { name: 'Transmit Mission Deliverable', exact: true }).click();
   await mission().getByRole('heading', { name: /Mission Completed Successfully|Your work submitted/ }).waitFor();
-  await mission().getByRole('button', { name: 'Back to roadmap', exact: true }).click();
+  await mission().getByRole('button', { name: 'Close mission result', exact: true }).click();
   await login(fixture.member);
   assert.equal(await mission().getByLabel(notesLabel, { exact: true }).inputValue(), memberNotes, 'Founder completion preserves editable member draft');
   assert.equal(Object.keys((await readSnapshot()).founderWorkByMissionId || {}).length, 0, 'Founder private draft and submission are hidden from members');

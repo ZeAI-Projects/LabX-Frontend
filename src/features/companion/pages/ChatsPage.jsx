@@ -1,6 +1,8 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
+import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, History, MessageCircle, Plus, Search, ShieldCheck, Sparkles } from 'lucide-react'
+import { History, MessageCircle, Plus, Search, Sparkles } from 'lucide-react'
 import { useSharp } from '../context/sharp_context.js'
 import { SharpChat } from '../components/SharpChat.jsx'
 import { ChatHistoryGrid } from '../components/ChatHistoryGrid.jsx'
@@ -32,15 +34,15 @@ function HistoryPanel({ query, onQueryChange, onClose, onViewAll }) {
   function newChat() { sharp.newChat(); onClose?.() }
   function openChat(id) { sharp.openSession(id); onClose?.() }
   return <>
+    {onClose && <PopupCloseButton label="Close chat history" onClick={onClose} />}
     <button className="chats-new-button" type="button" disabled={sharp.busy} onClick={newChat}><Plus size={18}/>New chat</button>
-    <div className="chats-history-heading"><span><History size={17}/> Recent chats</span>{onClose && <button type="button" className="sharp-icon-button ui-popup-back" title="Back from chat history" aria-label="Back from chat history" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button>}</div>
-    <label className="chats-search"><Search size={16}/><input type="search" aria-label="Search chats" placeholder="Search chats" value={query} onChange={event => onQueryChange(event.target.value)}/></label>
+    <div className="chats-history-heading"><span><History size={17}/> Recent chats</span></div>
+    <label className="chats-search"><Search size={16}/><EnterSearchInput type="search" aria-label="Search chats" placeholder="Search chats" value={query} onChange={event => onQueryChange(event.target.value)}/></label>
     <div className="chats-history-list">
       {groups.filter(([, sessions]) => sessions.length).map(([label, sessions]) => <section className="chats-history-group" key={label}><h3>{label}</h3>{sessions.map(session => <button type="button" key={session.id} aria-label={`Open chat: ${session.title}`} aria-current={session.id === sharp.session.id ? 'page' : undefined} disabled={sharp.busy} onClick={() => openChat(session.id)}><MessageCircle size={16}/><span><strong>{session.title}</strong><small>{session.messages.filter(message => message.role === 'user').at(-1)?.content || 'Continue your conversation'}</small></span></button>)}</section>)}
       {!matches.length && <div className="chats-history-empty"><MessageCircle size={23}/><strong>{needle ? 'No recent chats found' : 'Your ideas, all together.'}</strong><p>{needle ? 'Try a different word or phrase.' : 'Start a conversation with Zenith. You can pick it up here anytime.'}</p>{needle && <button type="button" className="sharp-text-link" onClick={() => onQueryChange('')}>Clear search</button>}</div>}
     </div>
     <button className="chats-view-all" type="button" aria-label="View all chats" onClick={onViewAll}><span>View all chats</span><span aria-hidden="true">{saved.length}</span></button>
-    <footer className="chats-history-footer"><ShieldCheck size={16}/><p>Saved in this browser for your account.<span>{saved.length} {saved.length === 1 ? 'conversation' : 'conversations'}</span></p></footer>
   </>
 }
 
@@ -95,7 +97,7 @@ export function ChatsPage() {
         {showingAllChats
           ? <div className="chats-grid-pane"><ChatHistoryGrid sessions={allChats} activeId={sharp.session.id} busy={sharp.busy} onBack={returnToConversation} onOpen={id => sharp.openSession(id)} onRename={(id, chatTitle) => sharp.renameSession(id, chatTitle)} onDelete={id => sharp.deleteSession(id)}/></div>
           : <>
-            <header className="chats-conversation-header"><button className="sharp-icon-button chats-history-toggle" type="button" title="Open chat history" aria-label="Open chat history" aria-haspopup="dialog" aria-expanded={historyOpen} onClick={() => setHistoryOpen(true)}><History size={20}/></button><div className="chats-conversation-title"><span className="sharp-eyebrow"><Sparkles size={12}/> Zenith</span><h2 title={title}>{title}</h2></div><div className="chats-conversation-tools"><button type="button" className="sharp-icon-button chats-mobile-new" aria-label="New chat" onClick={() => sharp.newChat()} disabled={sharp.busy}><Plus size={18}/></button></div></header>
+            <header className="chats-conversation-header"><button className="sharp-icon-button chats-history-toggle" type="button" title="Open chat history" aria-label="Open chat history" aria-haspopup="dialog" aria-expanded={historyOpen} onClick={() => setHistoryOpen(true)}><History size={20}/></button><div className="chats-conversation-title"><span className="sharp-eyebrow"><Sparkles size={12}/> Zenith</span><h2 title={title}>{title}</h2></div></header>
             <div className="chats-chat-pane"><SharpChat key={sharp.session.id} workspace/></div>
           </>}
       </div>

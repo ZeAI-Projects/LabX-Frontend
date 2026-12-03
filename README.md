@@ -13,6 +13,10 @@ npm run dev
 
 Open the Local URL printed by Vite. Fonts and media are served locally. Create an account with **Sign up**, then use your registered email and password to **Sign in**.
 
+For a populated walkthrough, choose **Fill demo login** and sign in as `review@labx.demo` / `Demo1234!`. This local review account includes 17 assessed projects covering every current problem-area choice, one draft, varied roadmap progress, 23 conversations, saved and registered events, profile and Passport evidence, collaboration activity, social posts, and guild previews. Every leaderboard domain has at least three fictional founders in this account. New accounts keep their own data.
+
+Dashboard achievements show the three unearned badges with the highest completion percentages. Both event tabs show up to three future events, soonest first; **My events** includes only confirmed registrations. The review calendar adds fixed December 2026–January 2027 sessions, with six future registrations at initial seed time. Dates stay fixed and events move to Past after ending. Existing review seeds upgrade once on the next demo login, adding the new examples while preserving edits and earlier deletions.
+
 ## Projects and founder workflow
 
 1. Signed-out visits open **Sign in** directly, with **Sign up** available in the shared authentication tabs. Signed-in visits continue to their dashboard. The original introduction remains available at `/intro`; Skip and reduced-motion preferences return through the same entry route.

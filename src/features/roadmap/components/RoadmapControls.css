@@ -18,7 +18,8 @@
 .mission-published-roles li { display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #2e4058;border-radius:8px;background:#141f2e;font-size:12px; }
 .mission-invite-search-note { color:#9bb0ca;font-size:12px;line-height:1.5; }
 
-.roadmap-confirm-dialog .projects-dialog__body { flex:0 0 auto; }
+.roadmap-confirm-dialog[open] { justify-content: flex-start; overflow: hidden; }
+.roadmap-confirm-dialog .projects-dialog__body { flex: 0 1 auto; margin-block: auto; }
 .roadmap-confirm-dialog .projects-dialog__icon { width:32px;height:32px;margin-bottom:10px; }
 .roadmap-confirm-dialog .projects-dialog__body > h2 { margin-bottom:8px;font-size:18px; }
 .roadmap-confirm-dialog .projects-dialog__body > p { margin-bottom:12px;font-size:12px;line-height:1.5; }

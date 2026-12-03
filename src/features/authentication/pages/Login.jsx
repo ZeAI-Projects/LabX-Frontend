@@ -1,6 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Bookmark, BookmarkCheck, Check, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { getLoginDestination } from '../../../utils/onboarding.js';
 import { AuthShell } from '../components/AuthShell';
@@ -58,16 +58,16 @@ export const Login = () => {
   return (
     <AuthShell mode="signin" title="Sign in" subtitle="Welcome back. Continue your LabX journey." busy={loading}>
       {passwordResetNotice && <div className="auth-success-banner" role="status"><Check size={18} aria-hidden="true" /><p>Your password has been reset successfully. Please sign in with your new password.</p></div>}
-      {error && <div id="login-error" className="auth-error-banner" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error.message}</span></div>}
       <form onSubmit={handleSubmit} aria-busy={loading} noValidate>
         <div className="compact-auth-fields">
           <div className="gamified-field-group">
             <label className="gamified-field-label" htmlFor="login-email">Email Address<span className="required-mark" aria-hidden="true" /></label>
             <input ref={emailInput} type="email" id="login-email" name="email" autoComplete="email"
               autoCapitalize="none" spellCheck={false} className="gamified-input" required disabled={loading}
-              aria-invalid={error?.field === 'email'} aria-describedby={error?.field === 'email' ? 'login-error' : undefined}
+              aria-invalid={error?.field === 'email'} aria-describedby={error?.field === 'email' ? 'login-email-error' : undefined}
               value={email} onChange={(event) => { setEmail(event.target.value); setError(null); }}
-              placeholder="you@example.com" />
+              placeholder="Enter your email address" />
+            {error?.field === 'email' && <p id="login-email-error" className="auth-field-error" role="alert">{error.message}</p>}
           </div>
           <div className="gamified-field-group">
             <div className="compact-signin-password-label">
@@ -78,7 +78,7 @@ export const Login = () => {
             <div className="gamified-input-wrap">
               <input ref={passwordInput} type={showPassword ? 'text' : 'password'} id="login-password" name="password"
                 autoComplete="current-password" className="gamified-input" required disabled={loading}
-                aria-invalid={Boolean(error && error.field !== 'email')} aria-describedby={error && error.field !== 'email' ? 'login-error' : undefined}
+                aria-invalid={Boolean(error && error.field !== 'email')} aria-describedby={error && error.field !== 'email' ? 'login-password-error' : undefined}
                 value={password} onChange={(event) => { setPassword(event.target.value); setError(null); }}
                 placeholder="Enter your password" />
               <button type="button" className="input-action-icon" disabled={loading}
@@ -87,24 +87,26 @@ export const Login = () => {
                 {showPassword ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
             </div>
+            {error && error.field !== 'email' && <p id="login-password-error" className="auth-field-error" role="alert">{error.message}</p>}
           </div>
         </div>
         <div className="compact-auth-actions">
-          <button type="button" className={`signin-remember-control${rememberMe ? ' is-selected' : ''}`}
-            name="rememberMe" aria-label="Remember Me" aria-pressed={rememberMe} disabled={loading}
-            onClick={() => setRememberMe(value => !value)}>
-            <span className="signin-remember-control__icon" aria-hidden="true">
-              {rememberMe ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+          <label className="remember-terminal" htmlFor="login-remember-me">
+            <input id="login-remember-me" name="rememberMe" type="checkbox"
+              className="remember-terminal-input" checked={rememberMe} disabled={loading}
+              onChange={(event) => setRememberMe(event.target.checked)} />
+            <span className={`custom-checkbox ${rememberMe ? 'checked' : ''}`} aria-hidden="true">
+              {rememberMe && <Check size={12} strokeWidth={3} />}
             </span>
             <span>Remember Me</span>
-          </button>
+          </label>
           <button type="submit" className="btn-warp-create" disabled={loading}>
             {loading ? <><Sparkles size={16} aria-hidden="true" /><span>Signing in…</span></> : <><span>Sign in</span><ArrowRight size={17} aria-hidden="true" /></>}
           </button>
         </div>
       </form>
+      {/* TODO: Remove the demo login helper when authentication is connected to the backend. */}
       <div className="auth-review-demo">
-        <p>Review LabX with a populated demo account.</p>
         <button type="button" className="forgot-pass-link" disabled={loading} onClick={() => {
           setEmail(REVIEW_DEMO_CREDENTIALS.email);
           setPassword(REVIEW_DEMO_CREDENTIALS.password);

@@ -57,7 +57,7 @@ try {
   await request.locator('.mission-pill-state').filter({ hasText: 'ACCEPTED' }).waitFor();
   assert.equal(await request.locator('.mission-request-status').count(), 0);
   await shot('accepted-request');
-  await request.getByRole('button', { name: 'Close', exact: true }).click();
+  await request.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
 
   await page.goto(`${origin}/roadmap/${fixture.project.id}`);
   await page.locator('.rmj-mountain-road-progress').waitFor();
@@ -155,7 +155,7 @@ try {
   await page.locator('.mission-clickable-row').filter({ hasText: 'CareBridge' }).first().click();
   assert.equal(await request.locator('.mission-pill-state').innerText(), 'ACCEPTED');
   assert.equal(await request.locator('.mission-request-status').count(), 0);
-  await request.getByRole('button', { name: 'Close', exact: true }).click();
+  await request.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   const demo = await page.evaluate(async userId => {
     const { ROADMAP_VISUAL_JOINED_DATA } = await import('/src/features/projects/services/roadmap_visual_mock_data.js');
     const { roadmapProgressionMockStore } = await import('/src/features/roadmap/services/roadmap_progression_mock.js');

@@ -225,11 +225,11 @@ try {
   assert.equal(await sentPopup.getByRole('button', { name: /Approve|Decline|Review/ }).count(), 0);
   assert.equal(await sentPopup.locator('input,textarea,select').count(), 0);
   await page.screenshot({ path: `${output}/sent-request-details.png`, fullPage: true });
-  await sentPopup.getByRole('button', { name: 'Close', exact: true }).click();
+  await sentPopup.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await sentRow.focus();
   await sentRow.press('Enter');
   await sentPopup.waitFor();
-  await sentPopup.getByRole('button', { name: 'Close', exact: true }).click();
+  await sentPopup.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
 
   await button('Next page').click();
   await countIs('.mission-requests-table tbody tr.project-row', 2);
@@ -247,14 +247,18 @@ try {
       await page.waitForURL(url => url.searchParams.get('page') === '2');
       await countIs('.mission-requests-table tbody tr.project-row', 2);
     }
-    await row.getByRole('button', { name: 'Accept request', exact: true }).click();
+    await row.getByRole('button').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
     await row.getByText('Accepted', { exact: true }).waitFor();
   }
   if (!(await button('First page').isDisabled())) await button('First page').click();
   await page.waitForURL(url => !url.searchParams.has('page'));
   await countIs('.mission-requests-table tbody tr.project-row', 10);
   const declining = page.locator('.mission-requests-table tbody tr.project-row').first();
-  await declining.getByRole('button', { name: 'Decline request', exact: true }).click();
+  await declining.getByRole('button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await declining.getByText('Declined', { exact: true }).waitFor();
   await page.screenshot({ path: `${output}/invitations-desktop.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -287,7 +291,7 @@ try {
   await page.locator('.projects-assignment-mission').click();
   assert.equal(await page.getByLabel('Submission debrief / notes', { exact: true }).inputValue(), researchNotes);
   await button('Save work').click();
-  await button('Back to roadmap').click();
+  await button('Close mission result').click();
   await switchUser('owner@example.com');
   await page.goto(`${origin}/roadmap/${fixture.project.id}?milestone=${fixture.mission.id}&assignment=${researcherId}`);
   await page.getByRole('heading', { name: 'Mission Review and Approval', exact: true }).waitFor();
@@ -324,7 +328,7 @@ try {
   await page.getByLabel('Submission debrief / notes', { exact: true }).fill('Done');
   await button('Transmit Mission Deliverable').click();
   await page.getByRole('heading', { name: 'Mission Completed Successfully', exact: true }).waitFor();
-  await button('Back to roadmap').click();
+  await button('Close mission result').click();
   await page.reload();
   await page.goto(`${origin}/roadmap/demo/demo-roadmap-happora?milestone=discover-l1-m1`);
   await page.getByText('Done', { exact: true }).waitFor();

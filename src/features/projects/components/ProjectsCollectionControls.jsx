@@ -1,11 +1,12 @@
+import { showFloatingOptions } from '../../../components/common/floating_options.js'
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { paginationItems } from '../services/project_list.js';
 
-export function ProjectsPagination({ total, from, to, page, pages, onPageChange }) {
+export function ProjectsPagination({ total, from, to, page, pages, onPageChange, itemLabel = 'roadmaps', label = 'Projects pagination' }) {
   return <div className="projects-grid-pagination">
-    <p>Showing <strong>{from}–{to}</strong> of <strong>{total}</strong></p>
-    <nav aria-label="Projects pagination">
+    <p>Showing <strong>{from}–{to}</strong> of <strong>{total}</strong> {itemLabel}</p>
+    <nav aria-label={label}>
       <button type="button" className="projects-page-button" aria-label="First page" disabled={page === 1} onClick={() => onPageChange(1)}><ChevronFirst size={16} aria-hidden="true" /></button>
       <button type="button" className="projects-page-button" aria-label="Previous page" disabled={page === 1} onClick={() => onPageChange(page - 1)}><ChevronLeft size={16} aria-hidden="true" /></button>
       {paginationItems(page, pages).map((value) => typeof value === 'number'
@@ -77,13 +78,13 @@ export function ProjectFilterSelect({ label, value, options, onChange, multiple 
     }}>
       <span id={`${id}-value`}>{selectedLabel}</span><span className="projects-filter-select__chevron" aria-hidden="true" />
     </button>
-    {open && <div id={`${id}-options`} className="projects-filter-select__options" role="listbox" aria-multiselectable={multiple || undefined} aria-labelledby={`${id}-label`} onKeyDown={(event) => {
+    {open && <div id={`${id}-options`} className="projects-filter-select__options" popover="manual" ref={showFloatingOptions} role="listbox" aria-multiselectable={multiple || undefined} aria-labelledby={`${id}-label`} onKeyDown={(event) => {
       if (event.key === 'Escape') { event.preventDefault(); close(true); }
       else if (event.key === 'ArrowDown') { event.preventDefault(); moveFocus(activeIndex + 1); }
       else if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(activeIndex - 1); }
       else if (event.key === 'Home') { event.preventDefault(); moveFocus(0); }
       else if (event.key === 'End') { event.preventDefault(); moveFocus(options.length - 1); }
       else if (event.key === 'Tab') close();
-    }}>{options.map(([optionValue, optionLabel], index) => <button ref={(element) => { optionRefs.current[index] = element; }} key={optionValue} type="button" role="option" aria-selected={multiple ? optionValue ? selectedValues.includes(optionValue) : !selectedValues.length : value === optionValue} tabIndex={activeIndex === index ? 0 : -1} onClick={() => choose(optionValue)} title={optionLabel}><span className="projects-filter-option-label">{optionLabel}</span>{multiple && (optionValue ? selectedValues.includes(optionValue) : !selectedValues.length) && <Check size={12} className="projects-filter-tick" aria-hidden="true" />}</button>)}</div>}
+    }}>{options.map(([optionValue, optionLabel], index) => <button ref={(element) => { optionRefs.current[index] = element; }} key={optionValue} type="button" role="option" aria-selected={multiple ? optionValue ? selectedValues.includes(optionValue) : !selectedValues.length : value === optionValue} tabIndex={activeIndex === index ? 0 : -1} onClick={() => choose(optionValue)} title={optionLabel}><span className="projects-filter-option-label">{optionLabel}</span>{(multiple ? (optionValue ? selectedValues.includes(optionValue) : !selectedValues.length) : value === optionValue) && <Check size={12} className="projects-filter-tick" aria-hidden="true" />}</button>)}</div>}
   </div>;
 }

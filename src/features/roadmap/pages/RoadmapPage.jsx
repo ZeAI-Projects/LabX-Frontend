@@ -1,9 +1,11 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { MissionAttachmentList } from '../components/MissionAttachmentList.jsx';
 import { LeaveMissionConfirmation } from '../components/LeaveMissionConfirmation.jsx';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Clock3, LogOut, X } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Clock3, LogOut } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { roadmapStore } from '../services/roadmap_store.js';
 import { collaborationStore } from '../services/roadmap_collaboration.js';
@@ -31,7 +33,8 @@ export function RoadmapPage({ project, ownerId = project.owner_id }) {
 }
 
 function PageError({ message }) {
-  return <section className="rm-page rm-access-error"><h1>Roadmap unavailable</h1><p role="alert">{message}</p><Link to="/roadmap" className="roadmap-back-button"><ArrowLeft size={16} aria-hidden="true" />Back to roadmaps</Link></section>;
+  return <section className="rm-page rm-access-error">
+      <BackControl label="Back to roadmaps" to="/roadmap" /><h1>Roadmap unavailable</h1><p role="alert">{message}</p></section>;
 }
 
 function MissionExitAction({ assignment, userId }) {
@@ -66,7 +69,7 @@ function ReviewQueueDialog({ title, description, items, actionLabel, onClose, on
     onCancel={(event) => event.preventDefault()}>
     <header className="roadmap-review-heading">
       <div><span className="roadmap-team-kicker">Roadmap workspace</span><h2 id="roadmap-review-title">{title}</h2><p>{description}</p></div>
-      <button type="button" className="roadmap-team-close" aria-label="Close review queue" onClick={onClose}><X size={19} aria-hidden="true" /></button>
+      <PopupCloseButton label="Close review queue" onClick={onClose} />
     </header>
     {items.length ? <ul className="roadmap-review-list">{items.map((item) => <li key={item.id} className="mission-clickable-row" tabIndex={0} onClick={event => { if (!event.target.closest('button,a')) openMission(item); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); openMission(item); } }}>
       <div className="roadmap-review-item-heading">
@@ -85,7 +88,7 @@ function ReviewQueueDialog({ title, description, items, actionLabel, onClose, on
 function RoadmapBreadcrumb({ project, isOwner, ownerId, roadmap, onChange, onOpenReview, reviewCount, exitAction }) {
   return <>
     <div className="rmj-breadcrumb-context">
-      <Link className="roadmap-back-button" to={isOwner ? '/roadmap' : '/roadmap?view=joined'}><ArrowLeft size={14} />All roadmaps</Link>
+      <BackControl label="All roadmaps" to={isOwner ? '/roadmap' : '/roadmap?view=joined'} />
     </div>
     <div className="rmj-breadcrumb-actions">
       {isOwner && <RoadmapTeam project={project} roadmap={roadmap} onChange={onChange} ownerId={ownerId} />}
@@ -382,7 +385,7 @@ function MockRoadmapSession({ project, userId }) {
   };
   const headerBar = <>
     <div className="rmj-breadcrumb-context">
-      <Link className="roadmap-back-button" to={project.visualCollection === 'joined' ? '/roadmap?view=joined' : '/roadmap'}><ArrowLeft size={14} />All roadmaps</Link>
+      <BackControl label="All roadmaps" to={project.visualCollection === 'joined' ? '/roadmap?view=joined' : '/roadmap'} />
     </div>
     <div className="rmj-breadcrumb-actions">
       {project.memberView

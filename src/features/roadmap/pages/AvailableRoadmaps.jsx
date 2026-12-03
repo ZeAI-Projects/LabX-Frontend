@@ -82,7 +82,7 @@ export function MissionOpportunityPreview({ opportunity, user, onClose, onChange
 
   return createPortal(<dialog ref={dialogRef} className="roadmap-team-dialog mission-opportunity-preview mission-reference-dialog" aria-labelledby={titleId}
     onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <MissionDialogHeader hideClose allocation={opportunity} mission={{ ...opportunity.mission, name: missionName(opportunity) }} titleId={titleId} completed={completed} onClose={onClose} closeLabel="Close mission preview" />
+    <MissionDialogHeader allocation={opportunity} mission={{ ...opportunity.mission, name: missionName(opportunity) }} titleId={titleId} completed={completed} onClose={onClose} closeLabel="Close mission preview" />
     <div className="rm-dialog-content">
     <MissionOpportunityDetails opportunity={opportunity} />
     <form onSubmit={join}>
@@ -92,7 +92,6 @@ export function MissionOpportunityPreview({ opportunity, user, onClose, onChange
       {ownRequest && <p className="mission-preview-request"><RequestStatus status={ownRequest.status} /><span>{pending ? 'The owner will review your request.' : approved ? 'Your membership and mission assignment are confirmed.' : 'You can send a new request for this role.'}</span></p>}
       <CollaborationFeedback action={action} />
       <footer className="mission-preview-actions">
-        <button type="button" className="roadmap-team-button" onClick={onClose}>Close</button>
         {approved && <Link className="roadmap-team-button" to="/roadmap?view=joined" onClick={onClose}>Joined as Member<ArrowRight size={14} aria-hidden="true" /></Link>}
         <button type="submit" className="roadmap-team-button roadmap-team-button--primary" disabled={disabled} aria-busy={action.busy}>{completed ? 'Completed' : action.busy ? 'Sending…' : pending ? 'Request Sent' : approved ? 'Accepted' : filled && !owner ? 'Role filled' : 'Join'}</button>
       </footer>
@@ -152,7 +151,7 @@ export function AvailableRoadmaps() {
         <td data-label="Founder">{ownerName(opportunity)}</td>
         <td data-label="Role"><div className="mission-role-tags"><span>{opportunity.roles[0]}</span></div></td>
         <td data-label="Percentage allocated"><span className="mission-reward">{formatOfferedPercentage(opportunity.allocationPercentage)}</span></td>
-      </tr>)}</tbody></table></div><ProjectsPagination total={items.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} /></> : !snapshot.error && <div className="roadmap-collaboration-empty">{needle || Object.values(filters).some(Boolean) ? 'No missions match your search or filters.' : 'No mission opportunities have been published yet. Roadmap owners can publish opportunities from a mission popup.'}</div>}
+      </tr>)}</tbody></table></div><ProjectsPagination itemLabel="missions" total={items.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} /></> : !snapshot.error && <div className="roadmap-collaboration-empty">{needle || Object.values(filters).some(Boolean) ? 'No missions match your search or filters.' : 'No mission opportunities have been published yet. Roadmap owners can publish opportunities from a mission popup.'}</div>}
     {selected && <MissionOpportunityPreview key={`${user.id}:${selected.id}`} opportunity={selected} user={user} onClose={() => setSelectedId(null)} />}
   </section>;
 }

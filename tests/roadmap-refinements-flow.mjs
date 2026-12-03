@@ -96,7 +96,7 @@ try {
   await page.getByRole('button', { name: 'Invite Member', exact: true }).click();
   const invite = page.getByRole('dialog', { name: 'Invite Member', exact: true });
   assert.deepEqual(await invite.evaluate(formStyle), publishingStyle, 'Publish matches the Invite Member surface and field styling');
-  assert.equal(await invite.getByRole('button', { name: 'Close invitation' }).count(), 0);
+  assert.equal(await invite.getByRole('button', { name: 'Close invitation form' }).count(), 1);
   await invite.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.goto(origin + '/roadmap');
   await page.locator('.collection-description').waitFor();
@@ -127,20 +127,24 @@ try {
   await shot('browse-preview');
   await preview.getByRole('button', { name: 'Join', exact: true }).click();
   await preview.getByRole('button', { name: 'Request Sent', exact: true }).waitFor();
-  await preview.getByRole('button', { name: 'Close', exact: true }).click();
+  await preview.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await page.goto(origin + '/roadmap?view=sent');
   await page.locator('.mission-clickable-row').first().waitFor();
   await balancedSearch();
   await page.locator('.mission-clickable-row [data-label="Owner"]').first().click();
   preview = await compactPreview();
   await shot('sent-preview');
-  await preview.getByRole('button', { name: 'Close', exact: true }).click();
+  await preview.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await page.goto(origin + '/roadmap?view=available&section=invitations');
   const acceptRow = page.locator('.mission-clickable-row').filter({ hasText: 'Designer' });
-  await acceptRow.getByRole('button', { name: 'Accept invitation', exact: true }).click();
+  await acceptRow.getByRole('button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await acceptRow.getByText('Accepted', { exact: true }).waitFor();
   const declineRow = page.locator('.mission-clickable-row').filter({ hasText: 'Researcher' });
-  await declineRow.getByRole('button', { name: 'Decline request', exact: true }).click();
+  await declineRow.getByRole('button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await declineRow.getByText('Declined', { exact: true }).waitFor();
   assert.equal(await page.locator('dialog[open],.mission-request-list-feedback').count(), 0);
   await page.goto(origin + '/roadmap?view=joined');
@@ -159,7 +163,7 @@ try {
         await page.locator('.mission-clickable-row').first().click();
         const mobilePreview = await compactPreview();
         await shot(`sent-preview-${width}`);
-        await mobilePreview.getByRole('button', { name: 'Close', exact: true }).click();
+        await mobilePreview.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
       }
     }
   }
@@ -173,7 +177,7 @@ try {
   const leaveConfirmation = page.getByRole('dialog', { name: 'Leave this mission?', exact: true });
   await leaveConfirmation.waitFor();
   assert.equal(await leaveConfirmation.locator('button').count(), 2);
-  await leaveConfirmation.getByRole('button', { name: 'Back', exact: true }).click();
+  await leaveConfirmation.getByRole('button', { name: 'Close leave confirmation', exact: true }).click();
   await page.getByRole('button', { name: 'Leave this mission', exact: true }).click();
   await leaveConfirmation.getByRole('button', { name: 'Yes, leave', exact: true }).click();
   await page.waitForURL('**/roadmap?view=joined');
@@ -185,7 +189,7 @@ try {
   const sample = page.locator('.projects-table--assignments tbody tr').first();
   const sampleName = await sample.locator('[data-label="Project"]').innerText();
   await sample.locator('.projects-assignment-exit button').click();
-  await leaveConfirmation.getByRole('button', { name: 'Back', exact: true }).click();
+  await leaveConfirmation.getByRole('button', { name: 'Close leave confirmation', exact: true }).click();
   assert.equal(await sample.locator('[data-label="Project"]').innerText(), sampleName);
   await sample.locator('.projects-assignment-exit button').click();
   await shot('leave-confirmation');

@@ -1,6 +1,7 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, ClipboardList, FolderPlus, Route } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Check, ClipboardList, FolderPlus, Route } from 'lucide-react';
 import { useProjects } from '../hooks/use_projects.js';
 import '../components/Projects.css';
 
@@ -39,7 +40,7 @@ export function NewProjectPage() {
 
   return (
     <div className="projects-page projects-new">
-      <Link to="/roadmap" className="projects-back"><ArrowLeft size={17} aria-hidden="true" />All projects</Link>
+      <BackControl label="All projects" to="/roadmap" />
       <div className="projects-new__layout">
         <section className="projects-new__intro" aria-labelledby="new-project-title">
           <span className="projects-eyebrow">A new project. A new path.</span>

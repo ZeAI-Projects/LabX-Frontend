@@ -78,7 +78,7 @@ try {
   await invite.getByRole('heading', { name: 'Invitation sent', exact: true }).waitFor();
   assert.equal(await invite.locator('a[href^="mailto:"]').count(), 0);
   await page.screenshot({ path: `${output}/invitation-sent.png`, fullPage: true });
-  await invite.getByRole('button', { name: 'Back to mission', exact: true }).click();
+  await invite.getByRole('button', { name: 'Close invitation form', exact: true }).click();
   await page.getByRole('button', { name: 'Close mission', exact: true }).click();
   await page.getByRole('button', { name: 'Manage team', exact: true }).click();
   assert.equal(await page.getByText('Direct Member Invitation', { exact: true }).count(), 0);
@@ -113,7 +113,7 @@ try {
   await page.screenshot({ path: `${output}/invitation-mission.png`, fullPage: true });
   await preview.getByRole('button', { name: 'Accept', exact: true }).click();
   await preview.getByText('Accepted', { exact: true }).waitFor();
-  await preview.getByRole('button', { name: 'Close', exact: true }).click();
+  await preview.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await row.getByText('Accepted', { exact: true }).waitFor();
   assert.equal(await page.getByLabel('1 pending invitations', { exact: true }).count(), 0);
   await page.reload();
@@ -166,7 +166,9 @@ try {
   await switchUser(fixture.member.email);
   await page.goto(origin + '/roadmap?view=available&section=invitations');
   const second = page.locator('.mission-requests-table tbody tr').filter({ hasText: 'User context' }).filter({ hasText: 'Researcher' });
-  await second.getByRole('button', { name: 'Decline request', exact: true }).click();
+  await second.getByRole('button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   await second.getByText('Declined', { exact: true }).waitFor();
   assert.equal(await page.getByLabel('1 pending invitations', { exact: true }).count(), 0);
   const requestId = await page.evaluate(async () => {
@@ -188,7 +190,7 @@ try {
   assert.equal(await page.locator('.mission-requests-table').getByText('Approved', { exact: true }).count(), 0);
   await page.locator('.mission-requests-table .project-row__title-link').click();
   await page.locator('dialog[open]').getByText('Accepted', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: /^Close (mission preview|invitation|sent request)$/ }).click();
   for (const [view, label] of [['my', 'projects'], ['joined', 'assigned missions'], ['available', 'mission opportunities'], ['available&section=invitations', 'invitations'], ['sent', 'sent requests']]) {
     await page.goto(origin + '/roadmap' + (view === 'my' ? '' : '?view=' + view));
     await page.locator('.roadmap-collection-toolbar').waitFor();

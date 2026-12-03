@@ -156,7 +156,7 @@ a.pf-badge:hover { border-color: #c6aa67; background-color: #253146; }
 .pf-dialog { width: min(690px, calc(100% - 28px)); max-width: 690px; max-height: 91dvh; margin: auto; padding: 0; border: 1px solid #47758a; border-radius: 17px; background: #101e31; color: #dbe7f5; box-shadow: 0 24px 70px #000b, 0 0 32px #30a7c313; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #4d6b85 #101e31; }
 .pf-dialog--wide { width: min(840px, calc(100% - 28px)); max-width: 840px; }
 .pf-dialog::backdrop { background: #030a15cc; backdrop-filter: blur(7px); }
-.pf-dialog-heading { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 24px 27px 20px; border-bottom: 1px solid #2e455d; background: #14243af5; backdrop-filter: blur(12px); }
+.pf-dialog-heading { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-start; gap: 15px; padding: 24px 27px 20px; border-bottom: 1px solid #2e455d; background: #14243af5; backdrop-filter: blur(12px); }
 .pf-dialog-heading h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.4; margin: 5px 0 0; }
 .pf-dialog-heading .pf-eyebrow { font-size:12px; }
 .pf-dialog-content { padding: 24px 27px; }

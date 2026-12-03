@@ -1,5 +1,7 @@
 import { createSafeStorage, localStore } from '../../../services/storage/local_storage.js'
 import { OPPORTUNITY_PREVIEWS } from './opportunity_previews.js'
+import { REVIEW_DEMO_ID } from '../../authentication/services/review_demo_config.js'
+import { REVIEW_DEMO_EVENT_DETAILS } from '../../authentication/services/review_demo_catalog.js'
 
 export const EVENT_CATEGORIES = ['Hackathon', 'Workshop', 'Webinar', 'Training', 'Incubator', 'Accelerator', 'Residency', 'Mentoring', 'Job', 'Internship', 'Grant', 'Funding opportunity', 'Pitch event', 'Sponsored challenge', 'Community event', 'Guild event', 'Opportunity']
 export const EVENT_STORAGE_KEY = 'labx.demo.events.v1'
@@ -158,6 +160,10 @@ const DEMO_PAGINATION_EVENTS = [
   },
 ].map((event) => Object.freeze({ ...defaults, roles: ['founder'], eligibility: 'Demo founder accounts', ...event }))
 export const DEMO_FOUNDER_EVENTS = Object.freeze([...MOCK_EVENTS, ...DEMO_PAGINATION_EVENTS])
+export const REVIEW_DEMO_EVENTS = Object.freeze([
+  ...DEMO_FOUNDER_EVENTS,
+  ...REVIEW_DEMO_EVENT_DETAILS.map(event => Object.freeze({ ...defaults, ...event })),
+])
 
 export const EVENT_CITIES = Object.freeze([...new Set(MOCK_EVENTS.map((event) => event.city).filter(Boolean))].sort((a, b) => a.localeCompare(b)))
 
@@ -298,13 +304,14 @@ function outcomeFor(value) {
   return { ...result, rating: value.rating ?? null, certificate: certificateFor(value.certificate) }
 }
 
-export function createEventStore({ storage = localStore, now = Date.now, events = MOCK_EVENTS } = {}) {
+export function createEventStore({ storage = localStore, now = Date.now, events } = {}) {
   const store = storage?.readJSON ? storage : createSafeStorage(storage)
   const keyFor = (user) => {
     if (!user?.id) throw new Error('Log in to save an event.')
     return `${EVENT_STORAGE_KEY}:${encodeURIComponent(user.id)}`
   }
   function read(user) {
+    const catalog = events ?? getEventCatalogForUser(user)
     const stored = store.readJSON(keyFor(user), null)
     const demoPreview = isDemoFounder(user) && stored?.demoPreview !== false
     const data = demoPreview
@@ -320,7 +327,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
     // Read only valid records from this account's known listings. A corrupt date
     // must not reach the details formatter, and unknown IDs must not inflate counts.
     const registrations = Object.fromEntries(entries(data?.registrations).flatMap(([id, record]) => {
-      const event = events.find((item) => item.id === id && item.type === 'event')
+      const event = catalog.find((item) => item.id === id && item.type === 'event')
       const method = record?.method ?? 'internal'
       if (!event || !isRecord(record) || record.eventId !== id
         || !['registered', 'external_pending'].includes(record.status)
@@ -335,11 +342,11 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       }]]
     }))
     const reports = entries(data?.reports).filter(([id, record]) =>
-      events.some((event) => event.id === id) && isRecord(record)
+      catalog.some((event) => event.id === id) && isRecord(record)
       && REPORT_REASONS.includes(record.reason) && typeof record.notes === 'string'
       && record.notes.length <= 500 && isIsoDate(record.reportedAt))
     const outcomes = Object.fromEntries(entries(data?.outcomes).flatMap(([id, record]) => {
-      const event = events.find((item) => item.id === id)
+      const event = catalog.find((item) => item.id === id)
       if (registrations[id]?.status !== 'registered' || record?.status !== 'completed' || !isIsoDate(record.updatedAt)
         || Date.parse(record.updatedAt) < Date.parse(event.startsAt)
         || Date.parse(record.updatedAt) < Date.parse(registrations[id].registeredAt)) return []
@@ -350,7 +357,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       }
     }))
     const savedEvents = Object.fromEntries(entries(data?.savedEvents).flatMap(([id, record]) => {
-      if (!events.some((event) => event.id === id && event.type === 'event') || !isRecord(record)
+      if (!catalog.some((event) => event.id === id && event.type === 'event') || !isRecord(record)
         || record.eventId !== id || !isIsoDate(record.savedAt)) return []
       return [[id, { eventId: id, savedAt: record.savedAt }]]
     }))
@@ -364,8 +371,8 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       ...(demoPreview ? { demoPreview: true } : {}),
     }
   }
-  function findEvent(id) {
-    const event = events.find((item) => item.id === id)
+  function findEvent(id, user) {
+    const event = (events ?? getEventCatalogForUser(user)).find((item) => item.id === id)
     if (!event) throw new Error('This listing is unavailable.')
     return event
   }
@@ -381,7 +388,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
   return {
     read,
     setSaved(user, eventId, saved) {
-      const event = findEvent(eventId)
+      const event = findEvent(eventId, user)
       const data = read(user)
       if (event.type !== 'event') throw new Error('This listing is unavailable.')
       if (typeof saved !== 'boolean') throw new Error('Choose whether to save this event.')
@@ -392,7 +399,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       return data.savedEvents[eventId] ?? null
     },
     register(user, eventId) {
-      const event = findEvent(eventId)
+      const event = findEvent(eventId, user)
       const data = read(user)
       if (data.registrations[eventId]?.status === 'registered') return data.registrations[eventId]
       requireAvailable(event, user, null)
@@ -403,7 +410,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       return registration
     },
     beginExternal(user, eventId) {
-      const event = findEvent(eventId)
+      const event = findEvent(eventId, user)
       const data = read(user)
       if (data.registrations[eventId]?.status === 'registered') return data.registrations[eventId]
       requireAvailable(event, user, data.registrations[eventId])
@@ -415,7 +422,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       return registration
     },
     confirmExternal(user, eventId, reference) {
-      const event = findEvent(eventId)
+      const event = findEvent(eventId, user)
       const data = read(user)
       if (event.registrationMethod !== 'external') throw new Error('Register for this event on LabX.')
       if (data.registrations[eventId]?.status === 'registered') return data.registrations[eventId]
@@ -428,7 +435,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       return registration
     },
     setReminder(user, eventId, enabled) {
-      const event = findEvent(eventId)
+      const event = findEvent(eventId, user)
       const data = read(user)
       if (data.registrations[eventId]?.status !== 'registered') throw new Error('Register before saving a reminder.')
       if (enabled && eventPhase(event, now()) === 'past') throw new Error('This event has ended.')
@@ -437,7 +444,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       return data.registrations[eventId]
     },
     saveOutcome(user, eventId, value) {
-      const event = findEvent(eventId)
+      const event = findEvent(eventId, user)
       const data = read(user)
       if (data.registrations[eventId]?.status !== 'registered') throw new Error('Confirm registration before recording participation.')
       if (!event.roles.includes(user.role)) throw new Error('Not eligible')
@@ -448,7 +455,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       return outcome
     },
     report(user, eventId, reason, notes = '') {
-      findEvent(eventId)
+      findEvent(eventId, user)
       if (!REPORT_REASONS.includes(reason)) throw new Error('Select a reason for this report.')
       if (String(notes).length > 500) throw new Error('Keep report details to 500 characters.')
       const data = read(user)
@@ -463,6 +470,7 @@ export const eventStore = createEventStore()
 const demoFounderEventStore = createEventStore({ events: DEMO_FOUNDER_EVENTS })
 
 export function getEventCatalogForUser(user) {
+  if (user?.id === REVIEW_DEMO_ID && user.role === 'founder') return REVIEW_DEMO_EVENTS
   return isDemoFounder(user) ? DEMO_FOUNDER_EVENTS : MOCK_EVENTS
 }
 

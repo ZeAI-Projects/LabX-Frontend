@@ -1,6 +1,7 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, ArrowRight, Check, CircleDollarSign, GraduationCap } from 'lucide-react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { AlertCircle, ArrowRight, Check, CircleDollarSign, GraduationCap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { localStore } from '../../../services/storage/local_storage.js'
 import { useAuthEffects } from '../components/gamified/useAuthEffects.js'
@@ -113,7 +114,7 @@ function RoleProfileForm({ user, onComplete }) {
   return (
     <section className="role-onboarding" aria-labelledby="role-profile-title">
       <div className="role-onboarding__top">
-        <Link to="/dashboard" className="role-onboarding__back"><ArrowLeft size={16} aria-hidden="true" />Back to Dashboard</Link>
+        <BackControl label="Back to Dashboard" to="/dashboard" />
         <span className="role-onboarding__account">{user.email}</span>
       </div>
       <div className="role-onboarding__card">

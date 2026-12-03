@@ -346,6 +346,10 @@
 .db-dashboard-grid > .db-journey { grid-area:roadmap; }
 .db-dashboard-grid > .db-achievements { grid-area:achievements; }
 .db-dashboard-grid > .db-events { grid-area:events; }
+.db-events { display:flex;flex-direction:column; }
+.db-events .db-event-list { flex:1;display:grid;grid-template-rows:repeat(3,minmax(88px,1fr)); }
+.db-events .db-event-list > li { display:flex;align-items:center;min-width:0; }
+.db-events .db-event-row { width:100%; }
 @media(max-width:1200px) {
   .db-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .db-stat:last-child { grid-column:1 / -1;flex-direction:row;align-items:center; }

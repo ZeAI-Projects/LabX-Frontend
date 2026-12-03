@@ -1,5 +1,6 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { useEffect, useRef } from 'react';
-import { ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react';
+import { CheckCircle2, Sparkles } from 'lucide-react';
 import './MissionSuccess.css';
 
 const RETURN_DELAY_MS = 2400;
@@ -18,14 +19,13 @@ export function MissionSuccess({ title, message, onReturn }) {
 
   return <div className="rm-success-overlay">
     <div className="rm-success-card" role="status" aria-live="polite">
+      <PopupCloseButton label="Close mission result" autoFocus onClick={onReturn} />
       <span className="rm-success-spark rm-success-spark--one"><Sparkles size={18} aria-hidden="true" /></span>
       <span className="rm-success-spark rm-success-spark--two"><Sparkles size={14} aria-hidden="true" /></span>
       <span className="rm-success-icon"><CheckCircle2 size={38} aria-hidden="true" /></span>
       <h2>{title}</h2>
       <p>{message}</p>
-      <button type="button" className="roadmap-back-button" autoFocus onClick={onReturn}>
-        <ArrowLeft size={16} aria-hidden="true" />Back to roadmap
-      </button>
+
       <span className="rm-success-return">Returning to your roadmap…</span>
     </div>
   </div>;

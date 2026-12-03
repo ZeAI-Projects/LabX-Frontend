@@ -4,7 +4,7 @@ import { projectStore } from '../../projects/services/project_store.js'
 import { collaborationStore } from '../../roadmap/services/roadmap_collaboration.js'
 import { roadmapStore } from '../../roadmap/services/roadmap_store.js'
 import { getAchievementsSnapshot } from '../../achievements/services/mock_achievements.js'
-import { eventStore, MOCK_EVENTS } from '../../events/services/mock_events.js'
+import { eventStore, getEventCatalogForUser } from '../../events/services/mock_events.js'
 import { passportStore } from '../../profile/services/passport_store.js'
 import { MISSION_WORKFLOW_LABELS } from '../../roadmap/services/mission_review.js'
 import { NOTIFICATION_SAMPLES } from './notification_samples.js'
@@ -31,7 +31,7 @@ const empty = () => ({ items: [], unreadCount: 0, readCount: 0 })
 export function createNotificationStore({
   storage = localStore, auth = mockAuth, projects: projectSource = projectStore,
   collaboration = collaborationStore, roadmaps = roadmapStore, achievements = getAchievementsSnapshot,
-  events = eventStore, eventCatalog = MOCK_EVENTS, passports = passportStore, now = Date.now, sampleNotifications = [],
+  events = eventStore, eventCatalog, passports = passportStore, now = Date.now, sampleNotifications = [],
   notify = () => globalThis.window?.dispatchEvent(new Event(NOTIFICATIONS_CHANGE_EVENT)),
 } = {}) {
   const local = storage?.readJSON ? storage : createSafeStorage(storage)
@@ -203,7 +203,7 @@ export function createNotificationStore({
 
     const eventData = read(() => events.read(user), {})
     for (const [eventId, registration] of entries(eventData.registrations)) {
-      const event = eventCatalog.find((item) => item.id === eventId && item.roles?.includes(user.role))
+      const event = (eventCatalog ?? getEventCatalogForUser(user)).find((item) => item.id === eventId && item.roles?.includes(user.role))
       if (!event) continue
       const href = `/events?event=${encodeURIComponent(eventId)}`
       const confirmed = registration.status === 'registered'

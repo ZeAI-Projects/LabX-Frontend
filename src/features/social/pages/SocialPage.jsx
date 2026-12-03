@@ -4,7 +4,7 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { profileStore } from '../../profile/services/profile_store.js'
 import { ProfileAvatar } from '../../profile/components/ProfileDialog.jsx'
-import { mockPosts } from '../services/mock_social.js'
+import { getSocialPosts } from '../services/mock_social.js'
 import './SocialPage.css'
 
 function PostCard({ post, author }) {
@@ -35,13 +35,13 @@ export function SocialPage() {
 
   return <section className="social-page">
     <header className="social-page__heading">
-      <span className="social-page__eyebrow"><Users size={15} aria-hidden="true" />Founder community</span>
-      <h1>Social</h1>
-      <p>Share what you are building and learn from other founders.</p>
+      <span className="social-page__eyebrow"><Users size={15} aria-hidden="true" />Demo community</span>
+      <h2>Community updates</h2>
+      <p>Sample updates from the ventures in your review account.</p>
     </header>
     {myPosts && <header className="social-page__view-heading"><h2>My Posts</h2><p>Your posts shared with the LabX community.</p></header>}
     <section className="social-page__feed" aria-label={myPosts ? 'My posts' : 'Social posts'}>
-      {mockPosts.map((post) => <PostCard key={post.id} post={post} author={author} />)}
+      {getSocialPosts(user).map((post) => <PostCard key={post.id} post={post} author={author} />)}
     </section>
   </section>
 }

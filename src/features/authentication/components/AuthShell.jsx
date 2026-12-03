@@ -5,7 +5,7 @@ import { HologramX } from './gamified/HologramX';
 import './Register.css';
 import './AuthShell.css';
 
-export function AuthShell({ mode, title, subtitle, busy = false, children }) {
+export function AuthShell({ mode, title, subtitle, busy = false, back, children }) {
   const navigate = useNavigate();
   const signingIn = mode === 'signin';
 
@@ -16,8 +16,8 @@ export function AuthShell({ mode, title, subtitle, busy = false, children }) {
 
   return (
     <div className={`gamified-auth-container compact-auth-page auth-mode-${mode}`}>
-    <ParticleNetwork />
-    <div className="auth-top-hud" />
+      <ParticleNetwork />
+      <div className="auth-top-hud">{back}</div>
       <div className="gamified-card-shell">
         <div className="card-laser-scanner" />
         <div className="showcase-panel">

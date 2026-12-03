@@ -1,0 +1,37 @@
+/* Give the icon a comfortable target without drawing a button around it. */
+body :is(a, button).ui-back-control,
+body button.ui-popup-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  justify-self: start;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent-cyan, #06b6d4);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+body button.ui-popup-close {
+  margin-inline-start: auto;
+  justify-self: end;
+  align-self: flex-start;
+}
+
+body :is(.ui-back-control, .ui-popup-close):hover {
+  color: #a5edf6;
+}
+
+body :is(.ui-back-control, .ui-popup-close):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+:is(.ui-back-control, .ui-popup-close):disabled { opacity: .45; cursor: default; }

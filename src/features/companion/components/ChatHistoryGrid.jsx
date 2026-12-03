@@ -1,7 +1,13 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
+import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
+import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
+import { ProjectsPagination } from '../../projects/components/ProjectsCollectionControls.jsx'
+import { PROJECTS_PER_PAGE as PAGE_SIZE } from '../../projects/services/project_list.js'
+import '../../projects/components/Projects.css'
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Check, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, MessageCircle, Pencil, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, MessageCircle, Pencil, Search, Trash2, X } from 'lucide-react'
 
-const PAGE_SIZE = 10
+const EMPTY_DATES = { start: '', end: '' }
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 function descriptionFor(session) {
@@ -20,10 +26,19 @@ function timestamp(value) {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
-function paginationItems(page, pages) {
-  if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1)
-  const values = [...new Set([1, pages, ...Array.from({ length: 5 }, (_, index) => Math.min(pages - 2, Math.max(3, page)) - 2 + index)])].sort((a, b) => a - b)
-  return values.flatMap((value, index) => index && value - values[index - 1] > 1 ? [`gap-${value}`, value] : [value])
+function ChatDateFilter({ dates, onApply }) {
+  const [draft, setDraft] = useState(dates)
+  const invalid = Boolean(draft.start && draft.end && draft.start > draft.end)
+
+  return <FilterPopover label="Toggle chat filters" count={Number(Boolean(dates.start)) + Number(Boolean(dates.end))}
+    onOpen={() => setDraft(dates)} onApply={() => onApply(draft)} applyDisabled={invalid}
+    note={invalid ? 'End date must be on or after start date.' : undefined}
+    onClear={() => { setDraft(EMPTY_DATES); onApply(EMPTY_DATES) }}>
+    <label>Start date<input type="date" value={draft.start} max={draft.end || undefined}
+      onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
+    <label>End date<input type="date" value={draft.end} min={draft.start || undefined}
+      onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
+  </FilterPopover>
 }
 
 function SortableHeader({ field, sort, direction, onSort, children }) {
@@ -51,7 +66,11 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
     setDeleting(false)
   }
 
-  return <tr className={session.id === activeId ? 'is-active' : undefined}>
+  const canOpen = !busy && !editing && !deleting
+  return <tr className={session.id === activeId ? 'is-active' : undefined}
+    data-clickable={canOpen || undefined} onClick={event => {
+      if (canOpen && !event.target.closest('button, input, form')) onOpen(session.id)
+    }}>
     <th scope="row" data-label="Chat" className="chats-table__name">
       {editing
         ? <form className="chats-table__rename" onSubmit={saveTitle}>
@@ -60,7 +79,7 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
           <button className="sharp-icon-button" type="submit" aria-label="Save chat name" disabled={busy || !title.trim()}><Check size={16}/></button>
           <button className="sharp-icon-button" type="button" aria-label="Cancel rename" onClick={() => { setTitle(session.title); setEditing(false) }}><X size={16}/></button>
         </form>
-        : <span title={session.title}>{session.title}</span>}
+        : <button type="button" className="chats-table__title" disabled={!canOpen} onClick={() => onOpen(session.id)}>{session.title}</button>}
     </th>
     <td className="chats-table__description" data-label="Description" title={description}>{description}</td>
     <td className="chats-table__date" data-label="Created at"><time dateTime={session.createdAt}>{createdLabel(session.createdAt)}</time></td>
@@ -68,7 +87,6 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
       {deleting
         ? <div className="chats-table__confirm"><span>Delete?</span><button type="button" className="chats-table__confirm-delete" onClick={confirmDelete} disabled={busy}>Delete</button><button type="button" onClick={() => setDeleting(false)} disabled={busy}>Cancel</button></div>
         : <div className="chats-table__action-group">
-          <button type="button" className="chats-table__open" onClick={() => onOpen(session.id)} disabled={busy}><MessageCircle size={14}/>Open</button>
           <button type="button" className="sharp-icon-button" title="Edit chat" aria-label={`Edit chat: ${session.title}`} onClick={() => { setTitle(session.title); setEditing(true) }} disabled={busy}><Pencil size={15}/></button>
           <button type="button" className="sharp-icon-button chats-table__delete" title="Delete chat" aria-label={`Delete chat: ${session.title}`} onClick={() => setDeleting(true)} disabled={busy}><Trash2 size={15}/></button>
         </div>}
@@ -78,12 +96,21 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
 
 export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRename, onDelete }) {
   const [query, setQuery] = useState('')
+  const [dates, setDates] = useState(EMPTY_DATES)
   const [sort, setSort] = useState('createdAt')
   const [direction, setDirection] = useState('desc')
   const [page, setPage] = useState(1)
   const filteredSessions = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
+    // Use local midnights so the range matches the displayed creation date, including DST changes.
+    const start = dates.start ? new Date(dates.start + 'T00:00:00').getTime() : -Infinity
+    const end = new Date(dates.end + 'T00:00:00')
+    const endExclusive = dates.end ? end.setDate(end.getDate() + 1) : Infinity
     const filtered = sessions.filter(session => {
+      if (dates.start || dates.end) {
+        const created = Date.parse(session.createdAt)
+        if (!(created >= start && created < endExclusive)) return false
+      }
       const description = descriptionFor(session)
       return !needle || `${session.title} ${description} ${createdLabel(session.createdAt)}`.toLocaleLowerCase().includes(needle)
     })
@@ -94,7 +121,7 @@ export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRe
       return (direction === 'asc' ? comparison : -comparison) || collator.compare(a.id, b.id)
     })
     return filtered
-  }, [sessions, query, sort, direction])
+  }, [sessions, query, dates, sort, direction])
   const pages = Math.max(1, Math.ceil(filteredSessions.length / PAGE_SIZE))
   const currentPage = Math.min(page, pages)
   const from = filteredSessions.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0
@@ -109,18 +136,19 @@ export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRe
 
   return <section className="chats-all" aria-labelledby="chats-all-title">
     <header className="chats-all__header">
-      <div><span className="sharp-eyebrow">Your conversations</span><h2 id="chats-all-title">All chats</h2><p>Browse, rename, or remove your saved conversations.</p></div>
+      <div className="chats-all__heading">
+        <BackControl label="Back to chat" onClick={onBack} />
+        <h2 id="chats-all-title">All chats</h2>
+      </div>
       <div className="chats-all__header-actions">
-        <div className="chats-all__search-count">
-          <label className="chats-grid-search"><Search size={17}/><span className="chats-sr-only">Search all chats</span><input type="search" aria-label="Search all chats" placeholder="Search" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }}/></label>
-        </div>
-        <button type="button" className="chats-back-to-chat" onClick={onBack}><ArrowLeft size={15}/>Back to chat</button>
+        <label className="chats-grid-search"><Search size={17}/><span className="chats-sr-only">Search all chats</span><EnterSearchInput type="search" aria-label="Search all chats" placeholder="Search" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }}/></label>
+        <ChatDateFilter dates={dates} onApply={next => { setDates(next); setPage(1) }} />
       </div>
     </header>
     <div className="ui-mobile-sort"><label>Sort chats<select aria-label="Sort chats" value={sort} onChange={event => changeSort(event.target.value)}><option value="title">Chat name</option><option value="description">Description</option><option value="createdAt">Created at</option></select></label><button type="button" className="ui-button" onClick={() => { setDirection(current => current === 'asc' ? 'desc' : 'asc'); setPage(1) }}>{direction === 'asc' ? 'Ascending' : 'Descending'}</button></div>
     {filteredSessions.length
       ? <>
-        <div className={`chats-table-scroll${visibleSessions.length >= 3 ? ' is-scrollable' : ''}`} role="region" aria-label="All chats table" tabIndex={0}>
+        <div className="chats-table-scroll" role="region" aria-label="All chats table" tabIndex={0}>
           <table className="chats-table">
             <caption className="chats-sr-only">Saved chats, descriptions, creation dates, and actions</caption>
             <colgroup><col className="chats-table__name-column"/><col className="chats-table__description-column"/><col className="chats-table__date-column"/><col className="chats-table__actions-column"/></colgroup>
@@ -133,19 +161,9 @@ export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRe
             <tbody>{visibleSessions.map(session => <ChatRow key={session.id} session={session} activeId={activeId} busy={busy} onOpen={onOpen} onRename={onRename} onDelete={onDelete}/>)}</tbody>
           </table>
         </div>
-        <div className="chats-grid-pagination">
-          <p>Showing <strong>{from}–{to}</strong> of <strong>{filteredSessions.length}</strong> chats</p>
-          <nav aria-label="Chat history pagination">
-            <button type="button" className="chats-page-button" aria-label="First page" disabled={currentPage === 1} onClick={() => setPage(1)}><ChevronFirst size={16}/></button>
-            <button type="button" className="chats-page-button" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16}/></button>
-            {paginationItems(currentPage, pages).map(value => typeof value === 'number'
-              ? <button type="button" className="chats-page-button chats-page-button--number" key={value} aria-label={`Page ${value}`} aria-current={currentPage === value ? 'page' : undefined} onClick={() => setPage(value)}>{value}</button>
-              : <span className="chats-page-gap" key={value} aria-hidden="true">…</span>)}
-            <button type="button" className="chats-page-button" aria-label="Next page" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16}/></button>
-            <button type="button" className="chats-page-button" aria-label="Last page" disabled={currentPage === pages} onClick={() => setPage(pages)}><ChevronLast size={16}/></button>
-          </nav>
-        </div>
+        <ProjectsPagination total={filteredSessions.length} from={from} to={to} page={currentPage} pages={pages}
+          onPageChange={setPage} itemLabel="chats" label="Chat history pagination" />
       </>
-      : <div className="chats-history-empty"><MessageCircle size={23}/><strong>{query.trim() ? 'No chats match your search' : 'No saved chats yet'}</strong><p>{query.trim() ? 'Try a different name, description, or date.' : 'Start a conversation and it will appear here.'}</p></div>}
+      : <div className="chats-history-empty"><MessageCircle size={23}/><strong>{query.trim() || dates.start || dates.end ? 'No chats match your search or filters' : 'No saved chats yet'}</strong><p>{query.trim() || dates.start || dates.end ? 'Try another search or date range.' : 'Start a conversation and it will appear here.'}</p></div>}
   </section>
 }

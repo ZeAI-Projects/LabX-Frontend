@@ -51,7 +51,7 @@
 .assessment-result__number { flex-shrink: 0; color: #5f7790; font-size:12px; font-weight: 700; }
 .assessment-result__answer dd { margin: 6px 0 0 21px; color: #edf3ff; font-size:14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 
-.assessment-result__actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 19px; padding-top: 18px; border-top: 1px solid #ffffff12; }
+.assessment-result__actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 19px; padding-top: 18px; border-top: 1px solid #ffffff12; }
 .assessment-result__back { display: inline-flex; align-items: center; min-height: 44px; color: #a5f3fc; font-size:14px; }
 .assessment-result__back:hover { color: #e1fbff; }
 .assessment-result__back:focus-visible { outline: 2px solid #67e8f9; outline-offset: 4px; border-radius: 4px; }

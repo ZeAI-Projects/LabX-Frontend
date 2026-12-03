@@ -108,7 +108,7 @@ function ChatComposer({ compact, workspace, founderWorkspace, busy, usage, notic
       </div>
       <button className="sharp-send" type="submit" disabled={!draft.trim() || busy || usage >= PREVIEW_LIMIT} aria-label="Send message"><ArrowUp size={19}/></button>
     </form>
-    <p className="sharp-preview-label">Frontend preview · Sample replies{!compact && ` · ${usage}/${PREVIEW_LIMIT} today`}</p>
+    {!workspace && <p className="sharp-preview-label">Frontend preview · Sample replies{!compact && ` · ${usage}/${PREVIEW_LIMIT} today`}</p>}
   </div>
 }
 

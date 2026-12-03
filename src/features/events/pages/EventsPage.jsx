@@ -1,9 +1,11 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import collaborationPhoto from '../assets/collaboration.jpg'
 import conferencePhoto from '../assets/conference.jpg'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Award, Bell, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
+import { ArrowUpRight, Award, Bell, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { EVENT_CHANGE_EVENT, MAX_CERTIFICATE_BYTES, REPORT_REASONS, eventPhase, getEventCatalogForUser, getEventStoreForUser, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../services/mock_events.js'
 import '../components/EventsPage.css'
@@ -20,7 +22,7 @@ const CERTIFICATE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/
 const VIEW_NAMES = { upcoming: 'Upcoming broadcasts', ongoing: 'Happening now', saved: 'Saved Events', my: 'My Events', completed: 'Completed participation', past: 'Past-event history' }
 const PAGE_SIZE = 10
 const COLLECTION_VIEWS = ['saved', 'completed', 'past']
-function EventsPopup({ dialogRef, titleId, returnFocusRef, onClose, className = '', notification, children }) {
+function EventsPopup({ dialogRef, titleId, returnFocusRef, className = '', notification, children }) {
   useEffect(() => {
     const dialog = dialogRef.current
     const opener = document.activeElement
@@ -34,7 +36,6 @@ function EventsPopup({ dialogRef, titleId, returnFocusRef, onClose, className = 
   }, [dialogRef, returnFocusRef])
   return <dialog ref={dialogRef} className={`events-dialog ${className}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
     <div className="events-dialog__body">
-      <button autoFocus type="button" className="events-dialog__close ui-popup-back" title="Back from events popup" aria-label="Back from events popup" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button>
       {children}
     </div>
     {notification}
@@ -325,10 +326,16 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   }
 
   return (
-      <div ref={detailsRef} className={`events-detail-panel${panel !== 'details' || onBack ? ' has-back' : ''}`}>
-        {(panel !== 'details' || onBack) && <button type="button" className="events-dialog__back" aria-label={panel !== 'details' ? 'Back to event details' : backLabel} onClick={() => panel !== 'details' ? showPanel('details') : onBack()}><ArrowLeft size={20} aria-hidden="true" /></button>}
-        <span className="events-eyebrow"><Radio size={14} aria-hidden="true" />{event.category} · {event.format}</span>
-        <h2 id="event-dialog-title" tabIndex={-1} ref={headingRef}>{title}</h2>
+      <div ref={detailsRef} className="events-detail-panel">
+        <header className="events-popup-heading">
+          {(panel !== 'details' || onBack) && <BackControl label={panel === 'details' ? backLabel : 'Back to event details'}
+            onClick={panel === 'details' ? onBack : () => showPanel('details')} />}
+          <div>
+            <span className="events-eyebrow"><Radio size={14} aria-hidden="true" />{event.category} · {event.format}</span>
+            <h2 id="event-dialog-title" tabIndex={-1} ref={headingRef}>{title}</h2>
+          </div>
+          <PopupCloseButton label="Close events popup" onClick={onClose} />
+        </header>
         {error && <p ref={errorRef} tabIndex={-1} className="events-feedback events-feedback--error" role="alert">{error}</p>}
         {notice && <p className="events-feedback" role="status">{notice}</p>}
         {panel === 'details' && <>
@@ -377,7 +384,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
             <li><span className="events-step-number" aria-hidden="true">02</span><div><h3>Record your confirmation</h3><p>Enter a sample reference to try the tracker. This is your own record, not verification from the organizer or a payment provider.</p><label className="events-field"><span>Confirmation reference<span className="events-required" aria-hidden="true">*</span></span><input aria-label="Confirmation reference" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} required placeholder="e.g. REGISTRATION-01" /></label></div></li>
           </ol>
           {!availability.allowed && <p className="events-note">{availability.label}. A new confirmation cannot be recorded.</p>}
-          <div className="events-dialog__actions"><button type="button" className="events-button ui-popup-back" aria-label="Back to event details" title="Back to event details" onClick={() => showPanel('details')}><ArrowLeft size={18} aria-hidden="true" /></button><button type="submit" className="events-button events-button--primary" disabled={!availability.allowed || !reference.trim()}>Save external confirmation</button></div>
+          <div className="events-dialog__actions"><button type="submit" className="events-button events-button--primary" disabled={!availability.allowed || !reference.trim()}>Save external confirmation</button></div>
         </form>}
         {panel === 'participation' && <form onSubmit={saveParticipation}>
           <p className="events-dialog__description">{event.title}</p>
@@ -403,7 +410,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
           <label className="events-field"><span>Reason<span className="events-required" aria-hidden="true">*</span></span><select aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required><option value="">Select a reason</option>{REPORT_REASONS.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label className="events-field">Additional details (optional)<textarea aria-label="Additional details (optional)" rows={4} value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} maxLength={500} placeholder="Tell us what needs attention" /></label>
           <p className="events-note">The report is saved locally. It is not submitted to moderators or the organizer.</p>
-          <div className="events-dialog__actions"><button type="button" className="events-button ui-popup-back" aria-label="Back to event details" title="Back to event details" onClick={() => showPanel('details')}><ArrowLeft size={18} aria-hidden="true" /></button><button type="submit" className="events-button events-button--primary" disabled={!reason}>Save report</button></div>
+          <div className="events-dialog__actions"><button type="submit" className="events-button events-button--primary" disabled={!reason}>Save report</button></div>
         </form>}
       </div>
   )
@@ -673,16 +680,19 @@ function EventsContent({ user }) {
       {filtered.length === 0 ? <EventEmptyState view={view} savedCount={savedCount} /> : <div key={currentPage} className="events-grid">{visible.map((event) => <EventCard key={event.id} event={event} registration={saved.registrations[event.id]} outcome={outcomes[event.id]} saved={Boolean(savedEvents[event.id])} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} />)}</div>}
       <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} itemLabel="events" onPageChange={changePage} label="Event pages" className="events-pagination" showBoundaryControls={false} />
       <p className="events-page-footnote"><Radio size={13} aria-hidden="true" />{saved.demoPreview ? 'Demo preview includes sample registrations and participation records · ' : 'Sample broadcast network · '}All times in IST · No real registrations, payments, or messages</p>
-      {(collectionView || selected) && <EventsPopup dialogRef={popupRef} titleId={selected ? 'event-dialog-title' : 'events-collection-title'} returnFocusRef={resultsHeadingRef} onClose={closePopup} className={collectionView ? 'events-collection-dialog' : ''} notification={<EventSaveToast key={toastId} notification={saveToast} />}>
+      {(collectionView || selected) && <EventsPopup dialogRef={popupRef} titleId={selected ? 'event-dialog-title' : 'events-collection-title'} returnFocusRef={resultsHeadingRef} className={collectionView ? 'events-collection-dialog' : ''} notification={<EventSaveToast key={toastId} notification={saveToast} />}>
         {collectionView && <div className="events-collection-content" hidden={Boolean(selected)}>
-          <h2 id="events-collection-title" ref={collectionHeadingRef} tabIndex={-1}>{VIEW_NAMES[collectionView]}</h2>
+          <header className="events-popup-heading">
+            <h2 id="events-collection-title" ref={collectionHeadingRef} tabIndex={-1}>{VIEW_NAMES[collectionView]}</h2>
+            <PopupCloseButton label="Close events popup" autoFocus onClick={closePopup} />
+          </header>
           <EventsSearchField label={`Search ${VIEW_NAMES[collectionView].toLowerCase()}`} placeholder={`Search ${VIEW_NAMES[collectionView].toLowerCase()}...`} value={collectionQuery} onChange={searchCollection} onSubmit={() => collectionHeadingRef.current?.focus({ preventScroll: true })} />
           {saveFeedback && <p className="events-feedback events-feedback--error" role="alert">{saveFeedback.text}</p>}
           <p className="events-collection-count" role="status">{collectionEvents.length} {collectionEvents.length === 1 ? 'event' : 'events'}</p>
           {collectionEvents.length ? <EventList events={visibleCollection} registrations={saved.registrations} outcomes={outcomes} savedEvents={savedEvents} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} label={VIEW_NAMES[collectionView]} /> : <EventEmptyState view={collectionView} savedCount={savedCount} />}
           {collectionEvents.length > visibleCollection.length && <div className="events-show-more"><p className="events-note">Showing {visibleCollection.length} of {collectionEvents.length} events</p><button type="button" className="events-button" onClick={showMore}>Show more<ChevronDown size={16} aria-hidden="true" /></button></div>}
         </div>}
-        {selected && <EventDetails key={selected.id} event={selected} user={user} registration={saved.registrations[selected.id]} outcome={outcomes[selected.id]} saved={Boolean(savedEvents[selected.id])} now={now} dialogRef={popupRef} onChanged={refresh} onSaved={notifySaved} onViewMyEvents={viewMyEvents} onBack={collectionView ? backToCollection : null} backLabel={collectionView ? `Back to ${VIEW_NAMES[collectionView]}` : undefined} />}
+        {selected && <EventDetails key={selected.id} event={selected} user={user} registration={saved.registrations[selected.id]} outcome={outcomes[selected.id]} saved={Boolean(savedEvents[selected.id])} now={now} dialogRef={popupRef} onChanged={refresh} onSaved={notifySaved} onViewMyEvents={viewMyEvents} onClose={closePopup} onBack={collectionView ? backToCollection : null} backLabel={collectionView ? `Back to ${VIEW_NAMES[collectionView]}` : undefined} />}
       </EventsPopup>}
     </div>
   )

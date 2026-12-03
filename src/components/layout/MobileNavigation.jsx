@@ -1,6 +1,7 @@
+import { PopupCloseButton } from '../common/PopupCloseButton.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Award, Bell, Bot, Calendar, Home, LogOut, Map, Menu, MessageCircle, Trophy, User, Users } from 'lucide-react'
+import { Award, Bell, Bot, Calendar, Home, LogOut, Map, Menu, MessageCircle, Trophy, User, Users } from 'lucide-react'
 import './MobileNavigation.css'
 import { ProfileAvatar } from '../common/ProfileAvatar.jsx'
 import { notificationPopupLocation } from '../../features/notifications/services/notification_navigation.js'
@@ -69,7 +70,7 @@ export function MobileNavigation({ user, onSignOut }) {
           <div className="mobile-menu__handle" aria-hidden="true" />
           <header>
             <div><span>LABX BY ZEAI</span><h2 id="mobile-menu-title">Your workspace</h2></div>
-            <button type="button" className="ui-popup-back" autoFocus title="Back from navigation" aria-label="Back from navigation" onClick={close}><ArrowLeft size={18} aria-hidden="true" /></button>
+            <PopupCloseButton label="Close navigation" autoFocus onClick={close} />
           </header>
           <nav aria-label="All pages" className="mobile-menu__links">
             {links.map(([path, label, Icon]) => path === '/notifications'

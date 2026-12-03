@@ -1,5 +1,6 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { Check, ClipboardCheck, Crown, Plus, Users, X } from 'lucide-react';
+import { Check, ClipboardCheck, Crown, Plus, Users } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { collaborationStore } from '../services/roadmap_collaboration.js';
 import { createMockRoadmap } from '../services/mock_roadmap.js';
@@ -63,7 +64,10 @@ function TeamDialog({ project, roadmap, user, onClose, onChange }) {
   useEffect(() => { const trigger = document.activeElement; const dialog = dialogRef.current; dialog.showModal(); return () => { dialog.close(); if (trigger?.isConnected) trigger.focus(); }; }, []);
   function changed() { refresh(); onChange?.(); }
   return <dialog ref={dialogRef} className="roadmap-team-dialog roadmap-team-panel" aria-labelledby="roadmap-team-title" onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <header className="roadmap-team-heading"><div><h2 id="roadmap-team-title">Roadmap team</h2><p>{project.name}</p></div><button type="button" className="roadmap-team-close" onClick={onClose} aria-label="Close roadmap team"><X size={20} /></button></header>
+    <header className="roadmap-team-heading">
+      <div><h2 id="roadmap-team-title">Roadmap team</h2><p>{project.name}</p></div>
+      <PopupCloseButton label="Close roadmap team" onClick={onClose} />
+    </header>
     <div className="roadmap-team-content">
     <p className="roadmap-team-note">{isOwner ? 'Manage members and assign missions.' : 'View your team and assigned missions.'}</p>
     {readError && <p className="roadmap-team-error" role="alert">{readError}</p>}

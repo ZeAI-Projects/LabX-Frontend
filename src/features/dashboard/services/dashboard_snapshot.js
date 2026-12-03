@@ -2,7 +2,7 @@ import { ASSESSMENT_QUESTION_COUNT, ASSESSMENT_VERSION, DOMAIN_OPTIONS, SUPPORTE
 import { normalizeAssessmentDraft } from '../../assessment/services/assessment_draft.js'
 import { getAchievementsSnapshot } from '../../achievements/services/mock_achievements.js'
 import { getLeaderboardSnapshot } from '../../leaderboard/services/mock_leaderboard.js'
-import { MOCK_EVENTS, getRegistrationAvailability } from '../../events/services/mock_events.js'
+import { getEventCatalogForUser, getRegistrationAvailability } from '../../events/services/mock_events.js'
 import { ROADMAP_STAGE_NAMES } from '../../roadmap/services/mock_roadmap.js'
 import { createRoadmapSnapshot } from '../../roadmap/services/roadmap_workflow.js'
 
@@ -113,7 +113,7 @@ function eventPreviews(user, events, registrations, now) {
   const upcoming = (Array.isArray(events) ? events : [])
     .filter((event) => event?.type === 'event' && text(event.id)
       && Array.isArray(event.roles) && event.roles.includes(user.role)
-      && timestamp(event.startsAt) && timestamp(event.endsAt) > now
+      && timestamp(event.startsAt) > now
       && timestamp(event.endsAt) > timestamp(event.startsAt))
     .slice()
     .sort((left, right) => timestamp(left.startsAt) - timestamp(right.startsAt) || compareText(left.id, right.id))
@@ -127,7 +127,7 @@ function eventPreviews(user, events, registrations, now) {
       return {
         ...clone(event),
         href: '/events',
-        phase: timestamp(event.startsAt) <= now ? 'ongoing' : 'upcoming',
+        phase: 'upcoming',
         isRegistered: Boolean(registration),
         registration,
         availability: getRegistrationAvailability(event, user, registration, now),
@@ -142,7 +142,7 @@ function eventPreviews(user, events, registrations, now) {
 // Registrations must be the current account's eventStore.read(user).registrations.
 // Achievement totals include the current founder's persisted demo recognition.
 // This selector never awards points, completes work, or infers assignments.
-export function getDashboardSnapshot({ user = null, projects = [], registrations = {}, events = MOCK_EVENTS, now = Date.now() } = {}) {
+export function getDashboardSnapshot({ user = null, projects = [], registrations = {}, events = getEventCatalogForUser(user), now = Date.now() } = {}) {
   const isFounder = user?.role === 'founder' && Boolean(text(user.id))
   const owned = ownedProjects(user, projects)
   const summaries = owned.map(summarizeProject)
@@ -161,4 +161,10 @@ export function getDashboardSnapshot({ user = null, projects = [], registrations
     ...eventPreviews(user, events, registrations, now),
     profile: profileSnapshot(user),
   })
+}
+
+export function getUpcomingBadges(badges) {
+  return badges.filter((badge) => !badge.isEarned)
+    .sort((a, b) => b.current / b.target - a.current / a.target || a.name.localeCompare(b.name))
+    .slice(0, 3)
 }

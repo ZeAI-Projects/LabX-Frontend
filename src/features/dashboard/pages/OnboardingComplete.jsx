@@ -6,7 +6,7 @@ import { useProjects } from '../../projects/hooks/use_projects.js'
 import { EVENT_CHANGE_EVENT, eventStore } from '../../events/services/mock_events.js'
 import { ACHIEVEMENTS_CHANGE_EVENT } from '../../achievements/services/mock_achievements.js'
 import { Medal } from '../../../components/common/Medal.jsx'
-import { getDashboardSnapshot } from '../services/dashboard_snapshot.js'
+import { getDashboardSnapshot, getUpcomingBadges } from '../services/dashboard_snapshot.js'
 import { getRoleLabel } from '../../../utils/roles.js'
 import { HeroCrystal } from '../components/HeroCrystal.jsx'
 import { DailySideQuestCard } from '../components/DailySideQuests.jsx'
@@ -99,42 +99,21 @@ function ProjectJourney({ project, readyCount, projectCount, draftCount }) {
 }
 
 function AchievementPanel({ achievements }) {
-  const badges = achievements.badges
-  const next = badges.find(badge => !badge.isEarned) ?? null
   const badgeTotal = achievements.badges.length
-  const earned = badges.map((badge, index) => ({ badge, index }))
-    .filter(({ badge }) => badge.isEarned)
-    .sort((a, b) => Date.parse(b.badge.earnedAt) - Date.parse(a.badge.earnedAt) || b.index - a.index)
-  const nextIndex = badges.findIndex(badge => badge.id === next?.id)
-  const recent = []
-  if (next) {
-    if (earned.length) recent.push(earned[0].badge)
-    recent.push(next)
-    if (nextIndex >= 0) recent.push(...badges.slice(nextIndex + 1).filter(badge => !badge.isEarned))
-  } else {
-    recent.push(...earned.slice(0, 3).map(entry => entry.badge))
-  }
-  const remainingBadges = nextIndex >= 0
-    ? [...badges.slice(nextIndex + 1).filter(badge => !badge.isEarned), ...badges.filter(badge => !badge.isEarned)]
-    : badges
-  for (const badge of [...remainingBadges, ...earned.map(entry => entry.badge)]) {
-    if (recent.length >= 3) break
-    if (!recent.some(item => item.id === badge.id)) recent.push(badge)
-  }
-  const recentBadges = recent.slice(0, 3)
+  const upcomingBadges = getUpcomingBadges(achievements.badges)
   return <section className="db-panel db-achievements" aria-label="Achievement collection">
     <SectionTitle icon={Award} title="Achievements"><TextLink to="/achievements">View achievements</TextLink></SectionTitle>
     <div className="db-metric-pair"><div><strong data-dashboard-stat="Earned badges">{number(achievements.earnedBadgeCount)}</strong><span>Badges earned</span></div><div><strong>{number(Math.max(0, badgeTotal - achievements.earnedBadgeCount))}</strong><span>Still to unlock</span></div></div>
     <Progress value={achievements.earnedBadgeCount} max={badgeTotal} label="Achievement collection progress" />
-    {recentBadges.length ? <div className="db-badge-shelf" aria-label="Three most recent achievements">{recentBadges.map(badge => {
+    {upcomingBadges.length ? <div className="db-badge-shelf" aria-label="Unearned badges, highest completion first">{upcomingBadges.map(badge => {
       const Icon = badgeIcons[badge.icon] || Trophy
-      return <article key={badge.id} className={`db-badge-card${badge.isEarned ? ' is-earned' : ''}${badge.id === next?.id ? ' is-current' : ''}`} aria-label={`${badge.name}, ${badge.isEarned ? 'earned' : badge.id === next?.id ? 'in progress' : 'locked'}`}>
-        <div className="db-badge-card__top"><span className="db-badge-card__state">{badge.isEarned ? <CheckCircle2 size={12} aria-hidden="true"/> : <LockKeyhole size={11} aria-hidden="true"/>}{badge.isEarned ? 'Earned' : badge.id === next?.id ? 'In progress' : 'Locked'}</span><span>{badge.metric === 'quests' ? 'Mission' : 'Milestone'}</span></div>
-        <span className="db-badge-card__medal"><Medal icon={Icon} earned={badge.isEarned} tone={badge.metric === 'milestones' ? 'gold' : 'violet'} size={55}/></span>
+      return <article key={badge.id} className={`db-badge-card${badge.current > 0 ? ' is-current' : ''}`} aria-label={`${badge.name}, unearned, ${badge.progress}% complete`}>
+        <div className="db-badge-card__top"><span className="db-badge-card__state"><LockKeyhole size={11} aria-hidden="true"/>{badge.current > 0 ? 'In progress' : 'Locked'}</span><span>{badge.progress}%</span></div>
+        <span className="db-badge-card__medal"><Medal icon={Icon} earned={false} tone={badge.tone} size={55}/></span>
         <strong>{badge.name}</strong>
         <p>{badge.description}</p>
         <span className="db-badge-card__progress" role="progressbar" aria-label={`${badge.name} progress`} aria-valuenow={badge.current} aria-valuemin={0} aria-valuemax={badge.target}><span style={{ width: `${badge.progress}%` }}/></span>
-        <small>{badge.isEarned ? `Earned ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(badge.earnedAt))}` : `${badge.current} / ${badge.target} ${badge.metric === 'quests' ? 'approved missions' : 'level milestones'}`}</small>
+        <small>{badge.metric === 'roadmapProgress' ? `${badge.current}% / ${badge.target}% roadmap progress` : `${badge.current} / ${badge.target} ${badge.progressLabel}`}</small>
       </article>
     })}</div> : <p className="db-footnote">{achievements.earnedBadgeCount ? 'Every available badge earned.' : 'Complete approved quests to start your collection.'}</p>}
   </section>
@@ -231,6 +210,6 @@ export function OnboardingComplete() {
         <EventsPanel upcoming={model.upcomingEvents} registered={model.registeredEvents} />
       </div>
     </> : <RoleDashboard user={user} model={model} firstName={firstName} />}
-    <footer className="db-footer"><Sparkles size={13} aria-hidden="true" /><span>{isFounder ? 'Roadmap progress belongs to the selected project. Points and badges reflect your account.' : 'Your saved preferences are private to this account.'}</span></footer>
+    {!isFounder && <footer className="db-footer"><Sparkles size={13} aria-hidden="true" /><span>Your saved preferences are private to this account.</span></footer>}
   </div>
 }

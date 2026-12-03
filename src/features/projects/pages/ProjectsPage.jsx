@@ -1,8 +1,9 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx';
 import { CollectionToolbar } from '../../roadmap/components/CollectionToolbar.jsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, ChevronRight, FolderPlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, FolderPlus, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { useProjects } from '../hooks/use_projects.js';
 import { formatRoadmapDate, projectDetails, projectDomains, PROJECT_SORTS, PROJECT_STATUSES, selectAllProjects, selectProjects, UNSET_DOMAIN, filterValues } from '../services/project_list.js';
@@ -179,8 +180,8 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
 
   return (
     <dialog ref={dialogRef} className={`projects-dialog${isDelete ? ' roadmap-confirm-dialog' : ''}`} aria-labelledby="project-dialog-title" aria-describedby="project-dialog-description" onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
+      <PopupCloseButton label="Close dialog" disabled={saving} onClick={dismiss} />
       <div className="projects-dialog__body">
-        {!isDelete && <button type="button" className="projects-dialog__close" aria-label="Close dialog" disabled={saving} onClick={dismiss}><X size={20} /></button>}
         <span className={`projects-dialog__icon${isDelete ? ' projects-dialog__icon--danger' : ''}`} aria-hidden="true">{isDelete ? <Trash2 size={22} /> : <Pencil size={22} />}</span>
         <h2 id="project-dialog-title">{isDelete ? isDemo ? 'Remove demo roadmap?' : 'Delete roadmap?' : 'Rename roadmap'}</h2>
         <p id="project-dialog-description">{isDelete

@@ -1,3 +1,6 @@
+import { REVIEW_DEMO_ID } from '../../authentication/services/review_demo_config.js'
+import { REVIEW_DEMO_PROJECTS } from '../../authentication/services/review_demo_catalog.js'
+
 export const mockFollowers = [
   { id: 'ava-chen', full_name: 'Ava Chen', username: 'ava.builds' },
   { id: 'marcus-reed', full_name: 'Marcus Reed', username: 'marcus.reed' },
@@ -40,3 +43,12 @@ export const mockPosts = [
     comments: 4,
   },
 ]
+const reviewPosts = REVIEW_DEMO_PROJECTS.map((project, index) => ({
+  id: `review-post-${project.slug}`,
+  content: `${project.name}: our latest ${project.domain.toLowerCase()} experiment started with five customer conversations. We are testing a smaller prototype, recording what people find useful, and choosing one measurable outcome for the next pilot.`,
+  time: `${index + 1} ${index === 0 ? 'day' : 'days'} ago`, likes: 12 + index * 3, comments: 2 + index % 7,
+}))
+
+export function getSocialPosts(user) {
+  return user?.id === REVIEW_DEMO_ID ? [...mockPosts, ...reviewPosts] : mockPosts
+}

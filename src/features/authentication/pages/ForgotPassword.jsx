@@ -1,6 +1,7 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Shield } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowRight, Shield } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { sessionStore } from '../../../services/storage/local_storage.js';
 import { HologramX } from '../components/gamified/HologramX';
@@ -15,9 +16,7 @@ export function PasswordRecoveryShell({ title, subtitle, step = 1, children }) {
     <div className={`gamified-auth-container compact-auth-page password-recovery-container${step === 2 ? " is-reset" : ""}`}>
       <ParticleNetwork />
       <div className="auth-top-hud">
-        <Link className="recovery-exit-link" to="/register">
-          <ArrowLeft size={14} aria-hidden="true" />Back to sign up
-        </Link>
+        <BackControl label="Back to sign up" to="/register" />
       </div>
       <div className="gamified-card-shell">
         <div className="card-laser-scanner" />
@@ -35,6 +34,7 @@ export function PasswordRecoveryShell({ title, subtitle, step = 1, children }) {
           <p className="auth-brand-note"><Shield size={14} aria-hidden="true" /><span>One Ecosystem. Infinite Opportunities.</span></p>
         </div>
         <div className="form-panel">
+          <BackControl label="Back to sign in" to="/login" />
           <ol className="recovery-steps" aria-label="Password recovery progress">
             <li className={step === 1 ? 'current' : 'complete'} aria-current={step === 1 ? 'step' : undefined}>
               <span aria-hidden="true">1</span>Email address
@@ -129,9 +129,6 @@ export function ForgotPassword() {
           <span>{loading ? 'Sending code…' : 'Send six-digit code'}</span><ArrowRight size={18} aria-hidden="true" />
         </button>
       </form>
-      <div className="form-footer-login">
-        <Link className="login-link recovery-back-link" to="/login"><ArrowLeft size={15} aria-hidden="true" />Back to sign in</Link>
-      </div>
     </PasswordRecoveryShell>
   );
 }

@@ -144,7 +144,7 @@ try {
     await mission().getByLabel('Submission debrief / notes', { exact: true }).fill(`${evidence} ${note}`);
     await mission().getByRole('button', { name: 'Save revised work', exact: true }).click();
     await mission().getByRole('heading', { name: 'Work Saved', exact: true }).waitFor();
-    await mission().getByRole('button', { name: 'Back to roadmap', exact: true }).click();
+    await mission().getByRole('button', { name: 'Close mission result', exact: true }).click();
     await mission().waitFor({ state: 'hidden' });
     await openMemberWork();
     await status('Resubmitted to Founder');
@@ -168,7 +168,7 @@ try {
   await mission().getByLabel('Artifact URL (Figma, GitHub, Loom, Notion, Docs)', { exact: true }).fill('https://example.test/research-v1');
   await mission().getByRole('button', { name: 'Save work', exact: true }).click();
   await mission().getByRole('heading', { name: 'Work Saved', exact: true }).waitFor();
-  await mission().getByRole('button', { name: 'Back to roadmap', exact: true }).click();
+  await mission().getByRole('button', { name: 'Close mission result', exact: true }).click();
   await mission().waitFor({ state: 'hidden' });
   await openMemberWork();
   await status('Submitted to Founder');

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Mail, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { sessionStore } from '../../../services/storage/local_storage.js';
 import { useAuthEffects } from '../components/gamified/useAuthEffects';
@@ -124,7 +124,6 @@ export function ResetPassword() {
         <>
           <div className="auth-error-banner" role="alert"><AlertCircle size={17} /><span>Enter your registered email first to request a six-digit code.</span></div>
           <Link className="btn-warp-create" to="/forgot-password">Request a new code<ArrowRight size={18} aria-hidden="true" /></Link>
-          <div className="form-footer-login"><Link className="login-link" to="/login">Back to sign in</Link></div>
         </>
       ) : (
         <>
@@ -210,10 +209,6 @@ export function ResetPassword() {
               <span>{loading ? 'Resetting password…' : 'Reset New Password'}</span><ArrowRight size={18} aria-hidden="true" />
             </button>
           </form>
-          <div className="form-footer-login">
-            <p>Need to change your details?</p>
-            <Link className="login-link recovery-back-link" to="/login"><ArrowLeft size={15} aria-hidden="true" />Back to sign in</Link>
-          </div>
         </>
       )}
     </PasswordRecoveryShell>

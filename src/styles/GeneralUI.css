@@ -73,7 +73,6 @@ html body .app-shell--standard-ui .db-roadmap-picker select { color: transparent
 .ui-filter-panel { position: fixed; inset: auto; z-index: 1000; box-sizing: border-box; margin: 0; padding: 0; overflow: hidden; border: 1px solid #3a5065; border-radius: 12px; background: #131e2c; color: #d8e6f3; box-shadow: 0 18px 45px #0007; font-family: inherit; }
 .ui-filter-panel:popover-open { display: flex; flex-direction: column; }
 .ui-filter-panel > header, .ui-filter-panel > footer { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 10px 12px; }
-.ui-filter-panel > header { justify-content: space-between; }
 .ui-filter-panel h3 { margin: 0; color: #e2ebf4; font-size: 15px; }
 .ui-filter-panel > footer { justify-content: flex-end; border-top: 1px solid #2a3e51; }
 .ui-filter-fields { min-height: 0; overflow: auto; margin: 0 12px; padding: 2px 0 10px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: var(--filter-column-width, 192px); gap: 10px; align-items: start; scroll-snap-type: x proximity; }
@@ -81,11 +80,10 @@ html body .app-shell--standard-ui .db-roadmap-picker select { color: transparent
 .ui-filter-note { margin: 0; padding: 0 18px 12px; color: #96a9c1; font-size: 12px; line-height: 1.5; }
 .ui-filter-navigation { display: flex; margin-right: auto; gap: 6px; padding: 0; }
 .ui-filter-navigation button:disabled { opacity: .4; cursor: default; }
-.ui-popup-back { display: inline-flex; align-items: center; gap: 6px; }
 .ui-filter-fields :is(label, .lb-filter-field) { display: flex; flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 4px; margin: 0; color: #9fb0c6; font-size: 11px; font-weight: 600; }
 html body .ui-filter-fields :is(select, input, .lb-select-trigger) { box-sizing: border-box; width: 100%; min-width: 0; height: 34px; min-height: 34px; padding: 6px 8px; border: 1px solid #3f566e; border-radius: 7px; background: #131e2c; color: #dce7f3; color-scheme: dark; font: inherit; font-size: 12px; }
 html body .ui-filter-panel .ui-button { min-height: 30px; height: 30px; padding: 5px 10px; font-size: 12px; }
-html body .ui-filter-panel button.ui-popup-back, html body .ui-filter-navigation .ui-button { width: 30px; min-width: 30px; padding: 5px; }
+html body .ui-filter-navigation .ui-button { width: 30px; min-width: 30px; padding: 5px; }
 html body .ui-filter-fields select::picker(select) { padding: 6px; max-height: min(240px, 50dvh); }
 html body .ui-filter-fields select option { min-height: 34px; padding: 8px 10px; font-size: 12px; }
 .ui-filter-fields :is(select, input, button):focus-visible, .ui-filter-trigger:focus-visible { outline: 2px solid #7cd3e3; outline-offset: 2px; }
@@ -140,14 +138,14 @@ html body .app-shell--standard-ui .events-page .events-secondary-views button[ar
 body:has(.app-shell--standard-ui) :is(.pf-dialog, .events-dialog, .achievements-dialog, .lb-dialog, .notification-detail, .chats-history-dialog) { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); border-radius: 16px; }
 body:has(.app-shell--standard-ui) :is(.pf-dialog-heading, .notifications-dialog-heading, .notification-detail__heading, .ui-dialog-heading) { position: sticky; top: 0; z-index: 5; background: #142133; }
 body:has(.app-shell--standard-ui) :is(.pf-dialog-heading, .pf-dialog-content, .pf-dialog-actions, .notification-detail__body, .notification-detail__actions) { padding: 16px 20px; }
-body:has(.app-shell--standard-ui) .ui-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -20px -20px 16px; padding: 14px 20px; border-bottom: 1px solid #34485e; }
+body:has(.app-shell--standard-ui) .ui-dialog-heading { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: -20px -20px 16px; padding: 14px 20px; border-bottom: 1px solid #34485e; }
 body:has(.app-shell--standard-ui) .ui-dialog-heading h2 { margin: 0; padding: 0; font-size: 19px; }
 body:has(.app-shell--standard-ui) .ui-dialog-heading .achievements-dialog__close { position: static; flex-shrink: 0; }
 body:has(.app-shell--standard-ui) .achievements-page .achievements-dialog { padding: 20px; }
 body:has(.app-shell--standard-ui) .achievements-badge-facts { gap: 12px; margin-block: 16px; }
 body:has(.app-shell--standard-ui) .events-dialog__body { padding: 20px; }
-body:has(.app-shell--standard-ui) .events-dialog__close { position: sticky; top: 12px; float: right; z-index: 8; margin: -6px -6px 0 8px; }
-body:has(.app-shell--standard-ui) .events-dialog h2 { position: sticky; top: 0; z-index: 5; margin-block: 12px; padding: 12px 42px 12px 0; background: #101c2e; }
+.events-popup-heading { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; margin-bottom: 14px; padding-block: 8px; background: #101c2e; }
+.events-dialog .events-popup-heading h2 { padding: 0; margin: 0; }
 body:has(.app-shell--standard-ui) .events-dialog__actions { gap: 8px; margin-top: 16px; }
 .ui-mobile-sort { display: none; }
 
@@ -163,7 +161,8 @@ body:has(.app-shell--standard-ui) .events-dialog__actions { gap: 8px; margin-top
   .app-shell--standard-ui .chats-all__header-actions { justify-content: flex-start; }
   .app-shell--standard-ui .chats-all__search-count { flex: 1 1 100%; }
   .app-shell--standard-ui .chats-grid-search { width: 100%; }
-  .app-shell--standard-ui :is(.lb-table-scroll, .chats-table-scroll) { height: auto; max-height: none; overflow: visible; border: 0; background: none; }
+  .app-shell--standard-ui :is(.lb-table-scroll, .chats-table-scroll) { border: 0; background: none; }
+  .app-shell--standard-ui .lb-table-scroll { height: auto; max-height: none; overflow: visible; }
   .app-shell--standard-ui .lb-table-scroll table, .app-shell--standard-ui .chats-table { display: block; min-width: 0 !important; width: 100%; }
   .app-shell--standard-ui :is(.lb-table-scroll, .chats-table) :is(thead, colgroup) { display: none; }
   .app-shell--standard-ui :is(.lb-table-scroll, .chats-table) tbody { display: grid; gap: 8px; }
@@ -214,19 +213,9 @@ html body select:focus-visible { outline: 2px solid #7cd3e355; outline-offset: 2
   .achievements-toolbar-controls { width: 100%; }
   .achievements-toolbar-controls .achievements-search { flex: 1; width: auto; }
 }
-/* An explicit Back action is the dismissal control for every popup. */
-html body button.ui-popup-back {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 8px;
-  border: 1px solid #40586c; border-radius: 9px; background: #1c3042;
-  color: #c6e3ee; font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer;
-}
-html body button.ui-popup-back > svg { flex: 0 0 18px; }
 .pf-passport-overlay .pf-passport-popup { padding-top: 16px; row-gap: 16px; }
 .pf-passport-toolbar { position: sticky; top: 0; grid-column: 1 / -1; display: flex; justify-content: flex-end; padding: 8px; background: #101b29; border-radius: 10px; z-index: 3; }
-/* Reserve heading space for the wider Back button. */
-.events-dialog__content > h2, .events-collection-content > h2 { padding-right: 48px; }
-.lb-dialog > h2, .projects-dialog h2 { padding-right: 48px; }
+.projects-dialog h2 { padding-right: 48px; }
 
 /* Keep the composer compact even when a roadmap has a long name. */
 .chats-roadmap-control { position: relative; display: block; flex: 0 0 112px; width: 112px; min-width: 0; }
@@ -246,3 +235,32 @@ html body .chats-page .sharp-send { width: 34px; min-width: 34px; height: 34px; 
   .chats-roadmap-control { flex-basis: 104px; width: 104px; }
   html body .chats-page .sharp-composer > form { gap: 6px; }
 }
+
+/* Shared grid filters grow vertically; dropdown menus float above the panel. */
+.ui-filter-fields { grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-columns:auto;overflow:visible;scroll-snap-type:none; }
+.ui-filter-panel { overflow:visible; }
+.ui-filter-panel .ui-filter-navigation { display:none; }
+html body .ui-filter-fields :is(select,input,.lb-select-trigger,.projects-filter-select__trigger) { width:100%;min-width:0;height:34px;min-height:34px;padding:7px 9px;font-size:12px;border-radius:7px;box-sizing:border-box; }
+.ui-filter-fields .projects-filter-select { min-width:0; }
+.ui-filter-fields .projects-filter-select__trigger > span:first-child { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+html body :is(.lb-select-menu,.projects-filter-select__options)[popover] { position:fixed;inset:auto;margin:0;padding:6px;overflow:auto;border:1px solid #354761;border-radius:9px;background:#131e2c;color:#dce7f3;box-shadow:0 10px 28px #0008; }
+html body :is(.lb-select-menu,.projects-filter-select__options)[popover]:not(:popover-open) { display:none; }
+html body :is(.lb-select-menu,.projects-filter-select__options)[popover] :is(button,[role=option]), html body select option { min-height:34px;padding:7px 9px;font-size:12px; }
+html body select:not([multiple]) { min-height:34px;font-size:12px;border-radius:7px;padding:7px 9px; }
+
+/* Keep the filter bounded while dropdowns use the top layer. */
+.ui-filter-panel { overflow:hidden; }
+.ui-filter-fields { overflow:auto; }
+.ui-filter-panel .projects-filter-label { display:block;margin-bottom:4px;color:#9fb0c6;font-size:11px; }
+html body .ui-filter-panel .filter-action-box { display:inline-flex;align-items:center;justify-content:center;min-width:76px;min-height:32px;padding:6px 12px;border:1px solid #37506c;border-radius:7px;background:#1a2b42;color:#c9e2f0;font:inherit;font-size:11px;font-weight:600;cursor:pointer; }
+html body .ui-filter-panel .filter-action-box--primary { background:#65d5e7;color:#08242e;border-color:#65d5e7; }
+html body .ui-filter-panel .filter-action-box:hover { border-color:#70cbdc;background:#223b53; }
+html body .ui-filter-panel .filter-action-box--primary:hover { background:#97e5ef;color:#08242e; }
+
+/* Compact reference dropdown with blue rows and a selected checkmark. */
+html body :is(.lb-select-menu,.projects-filter-select__options)[popover] { box-sizing:border-box;padding:5px;border:1px solid #344355;border-radius:10px;background:#15202c;color:#b9d7ed;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 16px 35px #0005; }
+html body :is(.lb-select-menu,.projects-filter-select__options)[popover] :is(.lb-select-option,[role=option]) { display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:5px 8px;border:0;border-radius:6px;background:transparent;color:#b9d7ed;font-size:12px;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer; }
+html body :is(.lb-select-menu,.projects-filter-select__options)[popover] :is([aria-selected=true],[aria-pressed=true]) { background:#243947;color:#b0effb; }
+html body :is(.lb-select-menu,.projects-filter-select__options)[popover] :is(.lb-select-option,[role=option]):is(:hover,:focus-visible) { background:#203747;outline:2px solid #7cd3e3;outline-offset:-2px; }
+html body .projects-filter-select__options[popover] .projects-filter-option-label { flex:1;min-width:0;white-space:normal; }
+html body .projects-filter-select__options[popover] .projects-filter-tick { flex:0 0 13px;width:13px;height:13px;margin-left:auto;color:#8de8ff; }

@@ -1,8 +1,9 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { CollectionToolbar } from '../components/CollectionToolbar.jsx';
 import { LeaveMissionConfirmation } from '../components/LeaveMissionConfirmation.jsx';
 import { useId, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, LogOut, Search, X } from 'lucide-react';
+import { ArrowRight, Check, LogOut, Search, X } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { ProjectsPagination, SortHeading } from '../../projects/components/ProjectsCollectionControls.jsx';
 import { formatRoadmapDate, PROJECTS_PER_PAGE, UNSET_DOMAIN, filterValues, matchesFilter } from '../../projects/services/project_list.js';
@@ -206,7 +207,7 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
           })}</tbody>
         </table>
       </div>
-      <ProjectsPagination total={filteredAssignments.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} />
+      <ProjectsPagination itemLabel="missions" total={filteredAssignments.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} />
     </> : hasFilters ? <section className="projects-no-results" aria-labelledby="joined-missions-no-results-title"><Search size={28} aria-hidden="true" /><h3 id="joined-missions-no-results-title">No missions match your filters</h3><p>Try another mission, roadmap, founder, status, or domain.</p><button type="button" className="projects-button" onClick={clearFilters}>Clear search and filters</button></section> : !error && <div className="roadmap-collaboration-empty">No missions have been assigned to you yet. Accepted roadmap assignments will appear here.</div>}
   </section>;
   return <section className="roadmap-collaboration-list" aria-labelledby={titleId}>
@@ -259,9 +260,9 @@ export function JoinedRoadmapRoute() {
   if (!user || user.role !== 'founder') return <Navigate to="/dashboard" replace />;
   let access;
   try { access = collaborationStore.getAccess(projectId, ownerId, user.id); } catch { /* Same unavailable state for missing and unauthorized projects. */ }
-  if (!access) return <section className="roadmap-collaboration-list"><h1>Roadmap unavailable</h1><p>This project is no longer available or you have not joined its team.</p><Link className="roadmap-team-button" to="/roadmap?view=available">Available Roadmaps</Link></section>;
+  if (!access) return <section className="roadmap-collaboration-list"><BackControl label="Available Roadmaps" to="/roadmap?view=available" /><h1>Roadmap unavailable</h1><p>This project is no longer available or you have not joined its team.</p></section>;
   if (access.role === 'owner') return <Navigate to={`/roadmap/${encodeURIComponent(projectId)}`} replace />;
-  if (!access.project.assessment_completed) return <section className="roadmap-collaboration-list"><h1>{access.project.name}</h1><p>The owner needs to complete this project’s assessment before its roadmap is ready.</p><Link className="roadmap-back-button" to="/roadmap?view=joined"><ArrowLeft size={16} aria-hidden="true" />Back to joined roadmaps</Link></section>;
+  if (!access.project.assessment_completed) return <section className="roadmap-collaboration-list"><BackControl label="Back to joined roadmaps" to="/roadmap?view=joined" /><h1>{access.project.name}</h1><p>The owner needs to complete this project’s assessment before its roadmap is ready.</p></section>;
   return <RoadmapPage key={`${ownerId}:${projectId}`} project={{
     ...access.project,
     founderName: access.project.created_by || access.project.owner_name || 'Founder',

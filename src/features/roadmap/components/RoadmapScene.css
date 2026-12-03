@@ -7,8 +7,6 @@
 .rm-reference .rmj-header { padding: 9px clamp(14px,2.2vw,34px) 12px; border: 0; background: none; }
 .rm-reference .rmj-breadcrumb { display: flex; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 32px; height: auto; margin: 0 0 9px; padding: 0; }
 .rm-reference .rmj-breadcrumb-context { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; }
-.rm-reference .rmj-breadcrumb-context > a { color: #8eafc7; }
-.rm-reference .rmj-breadcrumb-context > a:hover { color: #b9edf6; }
 .rm-reference .rmj-breadcrumb-project { color: var(--text-muted); font-size: inherit; }
 .rm-reference .rmj-breadcrumb-actions { position: static; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .rm-reference .rmj-title-row { margin: 0; }

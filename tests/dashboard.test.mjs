@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getDashboardSnapshot } from '../src/features/dashboard/services/dashboard_snapshot.js'
+import { getDashboardSnapshot, getUpcomingBadges } from '../src/features/dashboard/services/dashboard_snapshot.js'
 import { ASSESSMENT_VERSION, createEmptyAnswers, DOMAIN_OPTIONS, evaluateAssessment } from '../src/features/assessment/services/mock_assessment.js'
 import { MOCK_EVENTS } from '../src/features/events/services/mock_events.js'
 import { createRoadmapSnapshot } from '../src/features/roadmap/services/roadmap_workflow.js'
@@ -223,33 +223,32 @@ test('roadmap requires a completed project and valid domain, stage and level', (
   assert.equal(mixed.readyCount + mixed.draftCount + mixed.unavailableCount, mixed.projectCount)
 })
 
-test('role-eligible event previews keep actual dates and availability, including ongoing events', () => {
+test('role-eligible event previews show three future events with their actual availability', () => {
   const founder = getDashboardSnapshot({ user: demo, now })
-  assert.deepEqual(founder.upcomingEvents.map(({ id }) => id), ['prototype-hackathon', 'showcase-closed', 'climate-sprint'])
-  assert.deepEqual(founder.upcomingEvents.map(({ availability }) => availability.label), ['Registration closed', 'Registration closed', 'Fully booked'])
-  assert.deepEqual(founder.upcomingEvents.map(({ phase }) => phase), ['ongoing', 'upcoming', 'upcoming'])
-  assert.ok(founder.upcomingEvents.every((event) => !event.availability.allowed && event.href === '/events'))
+  assert.deepEqual(founder.upcomingEvents.map(({ id }) => id), ['showcase-closed', 'climate-sprint', 'fundraising-webinar'])
+  assert.deepEqual(founder.upcomingEvents.map(({ availability }) => availability.label), ['Registration closed', 'Fully booked', 'Register'])
+  assert.ok(founder.upcomingEvents.every(event => event.phase === 'upcoming' && Date.parse(event.startsAt) > now && event.href === '/events'))
   const mentor = getDashboardSnapshot({ user: { id: 'mentor', role: 'mentor' }, now })
-  assert.deepEqual(mentor.upcomingEvents.map(({ id }) => id), ['prototype-hackathon', 'mentor-circle', 'climate-sprint'])
-  assert.deepEqual(mentor.upcomingEvents[1].availability, { allowed: true, label: 'Register' })
+  assert.deepEqual(mentor.upcomingEvents.map(({ id }) => id), ['mentor-circle', 'climate-sprint', 'fundraising-webinar'])
+  assert.deepEqual(mentor.upcomingEvents[0].availability, { allowed: true, label: 'Register' })
   const investor = getDashboardSnapshot({ user: { id: 'investor', role: 'investor' }, now })
   assert.deepEqual(investor.upcomingEvents.map(({ id }) => id), ['fundraising-webinar', 'venture-job', 'funding-forum'])
   assert.ok(investor.upcomingEvents.every((event) => event.roles.includes('investor') && event.availability.allowed))
   assert.deepEqual(getDashboardSnapshot({ now }).upcomingEvents, [])
   assert.deepEqual(
     getDashboardSnapshot({ user: demo, now: Date.parse('2026-12-01T00:00:00Z') }).upcomingEvents.map(({ id }) => id),
-    ['founder-demo-night', 'venture-residency-briefing'],
+    ['demo-product-meetup', 'founder-demo-night', 'demo-funding-readiness'],
   )
 })
 
 test('registered preview selects before truncating and excludes expired or ineligible listings', () => {
   const registrations = Object.fromEntries([
-    'prototype-hackathon', 'impact-grant', 'residency-opportunity', 'past-pitch-workshop', 'mentor-circle', 'community-transmission', 'unknown',
+    'prototype-hackathon', 'impact-grant', 'residency-opportunity', 'founder-demo-night', 'past-pitch-workshop', 'mentor-circle', 'community-transmission', 'unknown',
   ].map((id) => [id, registration(id)]))
   const snapshot = getDashboardSnapshot({ user: demo, registrations, now })
-  assert.deepEqual(snapshot.registeredEvents.map(({ id }) => id), ['prototype-hackathon', 'impact-grant', 'residency-opportunity'])
+  assert.deepEqual(snapshot.registeredEvents.map(({ id }) => id), ['impact-grant', 'residency-opportunity', 'founder-demo-night'])
   assert.ok(snapshot.registeredEvents.every((event) => event.isRegistered && !event.availability.allowed && event.availability.label === 'Registered'))
-  assert.equal(snapshot.upcomingEvents[0].isRegistered, true)
+  assert.equal(snapshot.upcomingEvents[0].isRegistered, false)
   assert.equal(snapshot.upcomingEvents[1].isRegistered, false)
   const otherAccount = getDashboardSnapshot({ user: fresh, now })
   assert.deepEqual(otherAccount.registeredEvents, [])
@@ -274,17 +273,18 @@ test('malformed registrations and event dates cannot create a dashboard registra
   ]
   const snapshot = getDashboardSnapshot({ user: demo, events, registrations: invalid, now })
   assert.deepEqual(snapshot.registeredEvents, [])
-  assert.deepEqual(snapshot.upcomingEvents.map(({ id }) => id), ['prototype-hackathon', 'showcase-closed', 'climate-sprint'])
+  assert.deepEqual(snapshot.upcomingEvents.map(({ id }) => id), ['showcase-closed', 'climate-sprint', 'fundraising-webinar'])
   assert.ok(snapshot.upcomingEvents.every((event) => !event.isRegistered && event.registration === null))
 })
 
-test('events end exactly at endsAt and registration closes exactly at deadline', () => {
+test('dashboard excludes events exactly when they start and respects registration deadlines', () => {
   const event = {
     ...MOCK_EVENTS[0], id: 'boundary', startsAt: '2026-10-21T12:00:00Z',
     endsAt: '2026-10-21T13:00:00Z', deadline: '2026-10-20T04:30:00Z',
   }
   assert.equal(getDashboardSnapshot({ user: demo, events: [event], now: now - 1 }).upcomingEvents[0].availability.allowed, true)
   assert.deepEqual(getDashboardSnapshot({ user: demo, events: [event], now }).upcomingEvents[0].availability, { allowed: false, label: 'Registration closed' })
+  assert.deepEqual(getDashboardSnapshot({ user: demo, events: [event], now: Date.parse(event.startsAt) }).upcomingEvents, [])
   assert.deepEqual(getDashboardSnapshot({ user: demo, events: [event], now: Date.parse(event.endsAt) }).upcomingEvents, [])
 })
 
@@ -321,7 +321,7 @@ test('profile completion requires saved flag and valid required fields', () => {
 
 test('snapshot outputs are immutable and do not freeze or mutate caller data', () => {
   const own = readyProject('owned')
-  const event = { ...MOCK_EVENTS[0], roles: ['founder'] }
+  const event = { ...MOCK_EVENTS[0], roles: ['founder'], startsAt: '2026-10-21T09:00:00+05:30' }
   const saved = registration(event.id)
   const user = { ...demo, onboarding_profile: { expertise: 'Before' } }
   const snapshot = getDashboardSnapshot({ user, projects: [own], events: [event], registrations: { [event.id]: saved }, now })
@@ -338,4 +338,18 @@ test('snapshot outputs are immutable and do not freeze or mutate caller data', (
   assert.deepEqual(snapshot.upcomingEvents[0].roles, ['founder'])
   assert.equal(snapshot.registeredEvents[0].registration.reminder, false)
   assert.equal(getDashboardSnapshot({ user: fresh, now }).achievements.pointsBalance, 0)
+})
+
+test('dashboard picks only the three closest unearned badges without mutating the catalog', () => {
+  const badges = Object.freeze([
+    { id: 'earned', name: 'Earned', isEarned: true, current: 100, target: 100 },
+    { id: 'large', name: 'Large target', isEarned: false, current: 40, target: 100 },
+    { id: 'small', name: 'Small target', isEarned: false, current: 8, target: 10 },
+    { id: 'near', name: 'Almost done', isEarned: false, current: 19, target: 20 },
+    { id: 'zero', name: 'Not started', isEarned: false, current: 0, target: 1 },
+  ].map(Object.freeze))
+  assert.deepEqual(getUpcomingBadges(badges).map(badge => badge.id), ['near', 'small', 'large'])
+  assert.deepEqual(getUpcomingBadges(badges.slice(0, 2)).map(badge => badge.id), ['large'])
+  assert.deepEqual(getUpcomingBadges(badges.slice(0, 1)), [])
+  assert.deepEqual(getUpcomingBadges([]), [])
 })

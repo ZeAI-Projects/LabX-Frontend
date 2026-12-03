@@ -1,5 +1,6 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Pencil, LockKeyhole } from 'lucide-react';
 import { useProjects } from '../../projects/hooks/use_projects.js';
 import { ASSESSMENT_QUESTIONS, ASSESSMENT_VERSION, validateAssessmentStep } from '../services/mock_assessment.js';
@@ -40,6 +41,7 @@ export const AssessmentResult = ({ result, project, onSaveDraft, onCompleteProje
   };
   return <section className="assessment-result" aria-labelledby="assessment-result-title">
     <div className="glass-card assessment-result__card">
+      <BackControl label="All projects" to="/roadmap" />
       <header className="assessment-result__header">
         <span className="assessment-result__complete-icon" aria-hidden="true"><CheckCircle2 size={23}/></span>
         <div><p className="assessment-result__project-name">{project.name}</p><h1 id="assessment-result-title" className="assessment-result__title">Your assessment summary</h1></div>
@@ -52,7 +54,6 @@ export const AssessmentResult = ({ result, project, onSaveDraft, onCompleteProje
       </div>)}</dl>
       {!submitted && <p className="assessment-result__notice assessment-submit-note"><LockKeyhole size={13} aria-hidden="true"/>Answers are locked after final submission.</p>}
       <footer className="assessment-result__actions">
-        <Link className="assessment-result__back" to="/roadmap">All projects</Link>
         <div className="assessment-summary-buttons">
           {!submitted && <button type="button" className="btn btn-secondary" onClick={edit} disabled={busy}><Pencil size={15}/>Edit Answers</button>}
           <button type="button" className="btn btn-primary assessment-result__continue" disabled={busy} onClick={submitted ? ()=>navigate(base) : submit}>

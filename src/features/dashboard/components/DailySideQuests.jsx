@@ -1,5 +1,7 @@
+import { BackControl } from '../../../components/common/BackControl.jsx'
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Coins, History, Lightbulb, MessageCircle, Target, X } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Coins, History, Lightbulb, MessageCircle, Target } from 'lucide-react'
 import { dailySideQuestStore, DAILY_SIDE_QUESTS, SIDE_QUEST_CHANGE_EVENT } from '../services/daily_side_quests.js'
 import './DailySideQuests.css'
 
@@ -89,14 +91,14 @@ function QuestHistoryDialog({ user, onBack, onClose }) {
 
   return <dialog ref={dialogRef} className={`sq-dialog sq-history-dialog${closing ? ' is-closing' : ''}`} aria-labelledby={`${prefix}-title`} onKeyDown={trapFocus} onCancel={(event) => { event.preventDefault(); dismiss(onClose) }}>
     <header className="sq-dialog-header">
+      <BackControl label="Back to daily quests" onClick={() => dismiss(onBack)} disabled={closing} />
       <div>
         <span className="sq-eyebrow">Your daily milestones</span>
         <h2 id={`${prefix}-title`}><History size={23} aria-hidden="true" />Quest History</h2>
         <p className="sq-history-total">{hasSampleHistory ? `${savedCount} saved · ${sampleCount} sample` : `${savedCount} completed`}</p>
       </div>
       <div className="sq-dialog-actions">
-        <button type="button" className="sq-close" aria-label="Back to daily quests" title="Back to daily quests" onClick={() => dismiss(onBack)} disabled={closing}><ArrowLeft size={20} aria-hidden="true" /></button>
-        <button type="button" className="sq-close" aria-label="Close quest history" title="Close and return to dashboard" onClick={() => dismiss(onClose)} disabled={closing}><X size={21} aria-hidden="true" /></button>
+        <PopupCloseButton label="Close quest history" onClick={() => dismiss(onClose)} disabled={closing} />
       </div>
     </header>
     {hasSampleHistory && <p className="sq-history-preview">Sample dates are previews; they do not change saved completions or your coin balance.</p>}
@@ -213,7 +215,7 @@ function DailyQuestDialog({ user, snapshot, onSnapshot, onClose, onOpenHistory, 
       <div><span className="sq-eyebrow">A little extra, every day</span><h2 id={`${prefix}-title`}><Target size={24} aria-hidden="true" />Daily Quests</h2></div>
       <div className="sq-dialog-actions">
         <button type="button" className="sq-close" aria-label="Quest History" title="Quest History" onClick={onOpenHistory} disabled={busy}><History size={20} aria-hidden="true" /></button>
-        <button type="button" className="sq-close" aria-label="Close daily quests" onClick={onClose} disabled={busy}><X size={21} aria-hidden="true" /></button>
+        <PopupCloseButton label="Close daily quests" onClick={onClose} disabled={busy} />
       </div>
     </header>
     <p id={`${prefix}-description`} className="sq-intro">Small side quests for extra LabX coins. Choose a mission and complete it here.</p>

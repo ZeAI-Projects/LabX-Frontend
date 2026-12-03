@@ -1,7 +1,10 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
+import { showFloatingOptions } from '../../../components/common/floating_options.js'
+import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ArrowDown, ArrowDownUp, ArrowRight, ArrowUp, Compass, Crown, Globe2, Info, Medal, Search, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react'
+import { ArrowDown, ArrowDownUp, ArrowRight, ArrowUp, Compass, Crown, Globe2, Info, Medal, Search, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { useProjects } from '../../projects/hooks/use_projects.js'
 import { getLeaderboardSnapshot, LEADERBOARD_DOMAINS } from '../services/mock_leaderboard.js'
@@ -243,7 +246,7 @@ function ThemedSelect({ value, options, onChange, ariaLabel, className = '' }) {
     <button ref={trigger} type="button" className="lb-select-trigger" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
       <span>{selected?.label ?? ''}</span><span className="lb-select-chevron" aria-hidden="true" />
     </button>
-    {open && <div className="lb-select-menu" role="listbox" aria-label={ariaLabel} aria-activedescendant={`lb-option-${ariaLabel.replace(/[^a-z0-9]/gi, '-')}-${selected?.value ?? 'empty'}`}>
+    {open && <div className="lb-select-menu" popover="manual" ref={showFloatingOptions} role="listbox" aria-label={ariaLabel} aria-activedescendant={`lb-option-${ariaLabel.replace(/[^a-z0-9]/gi, '-')}-${selected?.value ?? 'empty'}`}>
       {options.map(option => <button key={option.value || 'empty'} id={`lb-option-${ariaLabel.replace(/[^a-z0-9]/gi, '-')}-${option.value || 'empty'}`} type="button" role="option" aria-selected={option.value === value} className="lb-select-option" onClick={() => selectOption(option)}>{option.label}</button>)}
     </div>}
   </div>
@@ -281,7 +284,7 @@ function ThemedMultiSelect({ selectedValues, options, onChange, onClear, ariaLab
     <button ref={trigger} type="button" className="lb-select-trigger" aria-label={ariaLabel} aria-controls={menuId} aria-expanded={open} onClick={() => setOpen(current => !current)}>
       <span>{label}</span><span className="lb-select-chevron" aria-hidden="true" />
     </button>
-    {open && <div id={menuId} className="lb-select-menu" role="group" aria-label={`${ariaLabel} options`}>
+    {open && <div id={menuId} className="lb-select-menu" popover="manual" ref={showFloatingOptions} role="group" aria-label={`${ariaLabel} options`}>
       {onClear && <button type="button" className={`lb-select-clear${selectedValues.length ? '' : ' lb-select-clear--hidden'}`} disabled={!selectedValues.length} aria-hidden={!selectedValues.length} onClick={onClear}>Clear selection</button>}
       {options.map(option => <button key={option.value} type="button" className="lb-select-option" aria-pressed={selectedValues.includes(option.value)} onClick={() => onChange(option.value)}>{option.label}</button>)}
     </div>}
@@ -360,7 +363,7 @@ function Dialog({ titleId, closeLabel = 'Close founder details', onClose, childr
         first?.focus()
       }
     }}>
-    <button type="button" autoFocus className="lb-dialog-close ui-popup-back" title={closeLabel.replace(/^Close /, 'Back from ')} aria-label={closeLabel.replace(/^Close /, 'Back from ')} onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button>
+    <PopupCloseButton label={closeLabel} autoFocus onClick={onClose} />
     {children}
   </dialog>
 }
@@ -651,7 +654,7 @@ export function LeaderboardPage() {
             <div className="lb-ranking-title-row">
               <h2 ref={tableHeading} tabIndex={-1} id="lb-rankings-title">{mode === 'labx' ? 'LabX Rankings' : 'LabX Pulse Rankings'}<span className="lb-count">{isFiltering ? matchedCount : totalFounders}</span></h2>
               <div className="lb-ranking-tools">
-                <form className="lb-compact-search" role="search" onSubmit={submitSearch}><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search founders" placeholder="Search founders..." value={searchDraft} onChange={event => { setSearchDraft(event.target.value); setSearch(event.target.value.trim()); resetRankingSort() }} maxLength={100} enterKeyHint="search" /></form>
+                <form className="lb-compact-search" role="search" onSubmit={submitSearch}><Search size={16} aria-hidden="true" /><EnterSearchInput type="search" aria-label="Search founders" placeholder="Search founders..." value={searchDraft} onChange={event => { setSearchDraft(event.target.value); setSearch(event.target.value.trim()); resetRankingSort() }} maxLength={100} enterKeyHint="search" /></form>
                 <FilterPopover label="Toggle ranking filters" count={activeFilterCount}
                   onOpen={() => setDraftFilters({ domains: scope === 'global' ? filterDomainIds : selectedDomainIds, stage: stageFilter, level: levelFilter })}
                   onClear={() => { resetFilters(); if (scope === 'domain') setDomainSelection([]); setDraftFilters({ domains: [], stage: '', level: '' }) }}

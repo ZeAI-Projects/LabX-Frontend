@@ -1,6 +1,8 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
+import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowDownUp, ArrowLeft, ArrowRight, Award, Bell, CalendarDays, CheckCheck, CheckCircle2, CircleAlert, Clock3, Inbox, Mail, Route, Search, UserRound, UsersRound, X } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, Award, Bell, CalendarDays, CheckCheck, CheckCircle2, CircleAlert, Clock3, Inbox, Mail, Route, Search, UserRound, UsersRound, X } from 'lucide-react'
 import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
 import { Pagination } from '../../../components/common/Pagination.jsx'
 import { useAuth } from '../../../hooks/use_auth.js'
@@ -67,7 +69,10 @@ function NotificationDropdown({ label, Icon, count = 0, children, compact = fals
       <Icon size={18} aria-hidden="true" />{count > 0 && <span className="notifications-filter-count" aria-hidden="true">{count}</span>}
     </button>
     {open && <section id={panelId} className={`notifications-popover${compact ? ' notifications-popover--sort' : ''}`} aria-label={label}>
-      <header><h3>{label}</h3><button className="notifications-icon-button ui-popup-back" type="button" title={`Back from ${label.toLowerCase()}`} aria-label={`Back from ${label.toLowerCase()}`} onClick={close}><ArrowLeft size={18} aria-hidden="true" /></button></header>
+      <header>
+        <h3>{label}</h3>
+        <PopupCloseButton label={`Close ${label.toLowerCase()}`} onClick={close} />
+      </header>
       {children}
     </section>}
   </div>
@@ -128,7 +133,10 @@ function NotificationDetail({ item, onClose, onReadChange, now, fallbackRef }) {
   }, [fallbackRef])
 
   return <dialog className="notification-detail" data-category={item?.category} ref={dialogRef} aria-label="Notification details" onKeyDown={keepFocusInside} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
-    <header className="notification-detail__heading"><span className="notification-category-icon" aria-hidden="true"><Icon size={21} /></span><span>{item ? label : 'Notification'}</span><button type="button" className="notifications-icon-button ui-popup-back" title="Back from notification details" aria-label="Back from notification details" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button></header>
+    <header className="notification-detail__heading">
+      <span className="notification-category-icon" aria-hidden="true"><Icon size={21} /></span><span>{item ? label : 'Notification'}</span>
+      <PopupCloseButton label="Close notification details" onClick={onClose} />
+    </header>
     <div className="notification-detail__body">
       {item && <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</time>}
       {item?.isSample && <span className="notification-sample">Sample notification</span>}
@@ -138,7 +146,6 @@ function NotificationDetail({ item, onClose, onReadChange, now, fallbackRef }) {
       {item?.read && item.expiresAt && <p className="notification-expiry"><Clock3 size={14} aria-hidden="true" />{expiryLabel(item, now)} · {new Date(item.expiresAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
     </div>
     <footer className="notification-detail__actions">
-      <button type="button" className="notifications-secondary-button ui-popup-back" aria-label="Back to inbox" title="Back to inbox" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button>
       {item && <button type="button" className="notifications-secondary-button" onClick={() => { onReadChange([item.id], !item.read); onClose() }}>{item.read ? <Mail size={16} aria-hidden="true" /> : <CheckCheck size={16} aria-hidden="true" />}{item.read ? 'Mark as unread' : 'Mark as read'}</button>}
       {item?.href && <Link className="notifications-mark-button" to={item.href}>{item.actionLabel || 'View update'}<ArrowRight size={15} aria-hidden="true" /></Link>}
     </footer>
@@ -252,7 +259,7 @@ export function NotificationsPopup() {
   return <dialog id="notifications-popup" className="notifications-dialog" ref={dialogRef} aria-label="Notifications" onKeyDown={keepFocusInside} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
     <header className="notifications-dialog-heading">
       <div className="notifications-dialog-title"><span><Bell size={21} aria-hidden="true" /></span><div><h2>Notifications</h2><p>Your latest updates, in one place.</p></div></div>
-      <div className="notifications-dialog-heading-actions"><button type="button" className="notifications-icon-button ui-popup-back" title="Back from notifications" aria-label="Back from notifications" ref={closeRef} onClick={close}><ArrowLeft size={18} aria-hidden="true" /></button></div>
+      <PopupCloseButton label="Close notifications" ref={closeRef} onClick={close} />
     </header>
     <div className="notifications-page">
       {feedback && <div className={`notifications-feedback${feedback.error ? ' is-error' : ''}`} role={feedback.error ? 'alert' : 'status'}><CheckCircle2 size={17} aria-hidden="true" /><p>{feedback.message}</p>{feedback.ids && <button type="button" onClick={undo}>Undo</button>}<button type="button" className="notifications-icon-button" title="Dismiss notification message" aria-label="Dismiss notification message" onClick={() => setFeedback(null)}><X size={15} aria-hidden="true" /></button></div>}
@@ -263,7 +270,7 @@ export function NotificationsPopup() {
             <button type="button" className="notifications-read-toggle" aria-label={`Read notifications (${readCount})`} title={`Read notifications (${readCount})`} aria-pressed={view === 'read'} onClick={() => changeView(view === 'read' ? 'inbox' : 'read')}><CheckCheck size={20} aria-hidden="true" />{readCount > 0 && <b aria-hidden="true">{readCount}</b>}</button>
           </nav>
           <div className="notifications-tools">
-            <label className="notifications-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search notifications" placeholder="Search updates…" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} /></label>
+            <label className="notifications-search"><Search size={16} aria-hidden="true" /><EnterSearchInput type="search" aria-label="Search notifications" placeholder="Search updates…" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} /></label>
             <FilterPopover label="Filter notifications" count={filterCount} onOpen={() => setDraftFilters(filters)} onClear={() => { clearFilters(); setDraftFilters(defaultFilters) }} onApply={() => { setFilters(draftFilters); setPage(1) }}>
               <label>Notification category<select aria-label="Notification category" value={draftFilters.category} onChange={(event) => updateFilter('category', event.target.value)}><option value="all">All categories</option>{Object.entries(categories).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label>Time range<select aria-label="Time range" value={draftFilters.period} onChange={(event) => updateFilter('period', event.target.value)}><option value="all">All time</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option></select></label>

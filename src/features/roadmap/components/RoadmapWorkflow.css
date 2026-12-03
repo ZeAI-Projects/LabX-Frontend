@@ -168,7 +168,7 @@ html.roadmap-dialog-open::before { position: fixed; z-index: 2000; inset: 0; bac
 .roadmap-review-dialog::-webkit-scrollbar { display: none; }
 .roadmap-review-dialog::backdrop { background: #020713c7; }
 .roadmap-review-dialog :is(button, a):focus-visible { outline: 2px solid #7fe6f6; outline-offset: 3px; }
-.roadmap-review-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.roadmap-review-heading { display: flex; align-items: flex-start; gap: 16px; }
 .roadmap-review-heading > div { min-width: 0; }
 .roadmap-review-heading h2 { margin: 7px 0; color: #edf5ff; font-size: 1.28rem; }
 .roadmap-review-heading p { margin: 0; color: #9db1c8; font-size: .76rem; line-height: 1.6; }

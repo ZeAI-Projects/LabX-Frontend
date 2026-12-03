@@ -1,6 +1,7 @@
+import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, Clock, Download, FileCheck2, FileText, Globe, LockKeyhole, MessageSquare, RefreshCw, Send, Shield, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, Calendar, Check, CheckCircle2, Clock, Download, FileCheck2, FileText, Globe, LockKeyhole, MessageSquare, RefreshCw, Send, Shield, Sparkles, Users } from 'lucide-react'
 import { ProfileDialog, ProfileField, ProfileInfoButton } from './ProfileDialog.jsx'
 import { passportStore } from '../services/passport_store.js'
 import { PASSPORT_PREVIEW_BENEFITS } from '../services/passport_benefits.js'
@@ -316,7 +317,7 @@ export function PassportPanel({ user, profile, application, projects, onChanged 
     </section>
     {createPortal(<div className={`pf-passport-overlay${previewOpen ? ' pf-passport-overlay--open' : ''}`} aria-hidden={!previewOpen} inert={!previewOpen}>
       <section ref={popupRef} className="pf-passport-popup" id="pf-passport-preview-dialog" role="dialog" tabIndex={-1} aria-modal="true" aria-labelledby="pf-passport-popup-title" aria-describedby="pf-passport-popup-description">
-        <header className="pf-passport-toolbar"><button type="button" className="ui-button ui-popup-back" onClick={closePreview} title="Back from Founder Identity" aria-label="Back from Founder Identity"><ArrowLeft size={18} aria-hidden="true" /></button></header>
+        <header className="pf-passport-toolbar"><PopupCloseButton label="Close Founder Identity" onClick={closePreview} /></header>
         <div
           className={`pf-passport-popup__card${previewEntered ? ' pf-passport-popup__card--entered' : ''}`}
           ref={popupCardRef}

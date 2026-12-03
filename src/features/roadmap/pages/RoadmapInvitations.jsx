@@ -3,10 +3,10 @@ import { formatOfferedPercentage } from '../services/opportunity_rewards.js';
 import { PercentageAllocated } from '../components/PercentageAllocated.jsx';
 import { MissionDialogHeader } from '../components/MissionDialogHeader.jsx';
 import { CollectionToolbar } from '../components/CollectionToolbar.jsx';
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, X } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { ProjectsPagination, SortColumn } from '../../projects/components/ProjectsCollectionControls.jsx';
 import { PROJECTS_PER_PAGE, matchesFilter } from '../../projects/services/project_list.js';
@@ -48,7 +48,7 @@ function RequestReview({ request, user, onClose, received }) {
   };
   const respond = (response) => action.run(() => respondToRequest(request, response, user.id), '');
   return createPortal(<dialog ref={dialogRef} className="roadmap-team-dialog mission-opportunity-preview mission-reference-dialog" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <MissionDialogHeader hideClose allocation={opportunity} mission={{ ...opportunity.mission, name: missionName(request) }} titleId={titleId} requestStatus={request.status} onClose={onClose} closeLabel={received ? 'Close request review' : 'Close sent request'} />
+    <MissionDialogHeader allocation={opportunity} mission={{ ...opportunity.mission, name: missionName(request) }} titleId={titleId} requestStatus={request.status} onClose={onClose} closeLabel={received ? 'Close invitation' : 'Close sent request'} />
     <div className="rm-dialog-content">
     <p className="mission-preview-request"><span>{request.applicantName} · {requestedRole(request)}</span></p>
     <MissionOpportunityDetails opportunity={opportunity} />
@@ -56,18 +56,15 @@ function RequestReview({ request, user, onClose, received }) {
     <p className="mission-request-note">Requested {collaborationDate(request.createdAt)}{request.respondedAt && ` · Reviewed ${collaborationDate(request.respondedAt)}`}</p>
     {received && opportunity.missionCompleted && request.status === 'pending' && <p className="roadmap-team-note">This mission is completed. New participants can no longer be accepted.</p>}
     <CollaborationFeedback action={action} />
-    <footer className="mission-preview-actions"><button type="button" className="roadmap-team-button" onClick={onClose}>Close</button>
-      {received && request.status === 'pending' && <><button type="button" className="roadmap-team-button" disabled={action.busy} onClick={() => respond('declined')}>Decline</button><button type="button" className="roadmap-team-button roadmap-team-button--primary" disabled={action.busy || request.opportunity?.missionCompleted} onClick={() => respond('accepted')}><Check size={14} aria-hidden="true" />{action.busy ? 'Saving…' : 'Accept'}</button></>}
-    </footer>
+    {received && request.status === 'pending' && <footer className="mission-preview-actions">
+      <button type="button" className="roadmap-team-button" disabled={action.busy} onClick={() => respond('declined')}>Decline</button><button type="button" className="roadmap-team-button roadmap-team-button--primary" disabled={action.busy || request.opportunity?.missionCompleted} onClick={() => respond('accepted')}><Check size={14} aria-hidden="true" />{action.busy ? 'Saving…' : 'Accept'}</button>
+    </footer>}
     </div>
   </dialog>, document.body);
 }
 
-function RequestRow({ request, received, user, onReview }) {
-  const action = useCollaborationAction();
-  const respond = (response) => action.run(() => respondToRequest(request, response, user.id), '');
-  return <Fragment>
-    <tr className="project-row mission-clickable-row" tabIndex={0} onClick={event => { if (!event.target.closest('button,a')) onReview(request.id); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); onReview(request.id); } }} aria-label={`${received ? request.applicantName : request.project.name}: ${missionName(request)}, ${requestedRole(request)}`}>
+function RequestRow({ request, received, onReview }) {
+  return <tr className="project-row mission-clickable-row" tabIndex={0} onClick={event => { if (!event.target.closest('button,a')) onReview(request.id); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); onReview(request.id); } }} aria-label={`${received ? request.applicantName : request.project.name}: ${missionName(request)}, ${requestedRole(request)}`}>
       {received && <td data-label="Applicant"><div className="mission-request-cell"><strong>{request.applicantName}</strong><small>{isInvitation(request) ? 'Mission invitation' : 'Join request'} - {collaborationDate(request.createdAt)}</small></div></td>}
       <td data-label="Project / roadmap"><div className="mission-request-cell"><strong>{request.project.name}</strong><small>{request.opportunity?.roadmapName || `${request.project.name} Roadmap`}</small></div></td>
       <th scope="row" data-label="Mission"><div className="mission-request-cell"><button type="button" className="project-row__title-link" onClick={event => { event.stopPropagation(); onReview(request.id); }}>{missionName(request)}</button></div></th>
@@ -75,12 +72,7 @@ function RequestRow({ request, received, user, onReview }) {
       <td data-label="Requested role"><div className="mission-request-cell">{requestedRole(request)}</div></td>
       <td data-label="Percentage allocated"><span className="mission-reward">{formatOfferedPercentage(request.opportunity?.allocationPercentage)}</span></td>
       <td data-label="Status"><RequestStatus status={request.status} acceptedLabel="Accepted" /></td>
-      {received && <td data-label="Response"><div className="mission-request-row-actions">
-        {request.status === 'pending' && <><button type="button" className="roadmap-team-button roadmap-team-button--primary mission-response-icon" aria-label={isInvitation(request) ? 'Accept invitation' : 'Accept request'} title={isInvitation(request) ? 'Accept invitation' : 'Accept request'} disabled={action.busy || request.opportunity?.missionCompleted} onClick={() => respond('accepted')}><Check size={18} aria-hidden="true" /></button><button type="button" className="roadmap-team-button mission-response-icon" aria-label="Decline request" title="Decline request" disabled={action.busy} onClick={() => respond('declined')}><X size={18} aria-hidden="true" /></button></>}
-      </div></td>}
-    </tr>
-    {(action.error || action.notice) && <tr><td colSpan={received ? 7 : 6} className="mission-request-list-feedback"><CollaborationFeedback action={action} /></td></tr>}
-  </Fragment>;
+  </tr>;
 }
 
 export function RoadmapInvitations({ sent = false }) {
@@ -132,9 +124,8 @@ export function RoadmapInvitations({ sent = false }) {
         {sent && <colgroup>{['project', 'mission', 'owner', 'role', 'allocation', 'status'].map(field => <col key={field} className={`requests-column--${field}`} />)}</colgroup>}
         <thead><tr>
         {[...(sent ? [] : [['from', 'From']]), ['project', 'Project / roadmap'], ['mission', 'Mission'], ...(sent ? [['owner', 'Owner']] : []), ['role', 'Requested role'], ['allocation', 'Percentage allocated'], ['status', 'Status']].map(([field, label]) => <SortColumn key={field} field={field} label={label} accessory={field === 'allocation' ? <PercentageAllocated iconOnly /> : undefined} sort={sort} onSort={value => { setSort(value); updatePage(1); }} />)}
-        {!sent && <th scope="col"><span className="projects-sr-only">Response</span></th>}
-      </tr></thead><tbody>{items.slice(from - 1, to).map((request) => <RequestRow key={`${user.id}:${request.id}`} request={request} user={user} received={view === 'received'} onReview={setReviewId} />)}</tbody></table></div>
-        <ProjectsPagination total={items.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} />
+      </tr></thead><tbody>{items.slice(from - 1, to).map((request) => <RequestRow key={`${user.id}:${request.id}`} request={request} received={view === 'received'} onReview={setReviewId} />)}</tbody></table></div>
+        <ProjectsPagination itemLabel={sent ? "requests" : "invitations"} total={items.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} />
       </> : !snapshot.error && <div className="roadmap-collaboration-empty">{needle || Object.values(filters).some(Boolean) ? 'No requests match your search or filters.' : view === 'received' ? 'No received requests yet. Publish a mission opportunity to invite applicants to your roadmap.' : <>No sent requests yet. <Link to="/roadmap?view=available">Browse Opportunities<ArrowRight size={14} aria-hidden="true" /></Link></>}</div>}
     </div>
     {reviewRequest && <RequestReview key={`${view}:${reviewRequest.id}`} request={reviewRequest} user={user} received={view === 'received'} onClose={() => setReviewId(null)} />}
