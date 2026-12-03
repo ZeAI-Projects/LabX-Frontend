@@ -1,0 +1,27 @@
+.roadmap-back-button.roadmap-back-button {
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;gap:6px;
+  width:auto;min-height:36px;height:36px;padding:0 12px;border:1px solid #405975;border-radius:9px;
+  background:#1a2b3e;color:#bed4e7;font-size:11px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer;
+}
+.roadmap-back-button.roadmap-back-button:hover { border-color:#52718f;background:#263b51;color:#dbe7f5; }
+.roadmap-back-button.roadmap-back-button:focus-visible { outline:2px solid #75cce0;outline-offset:3px; }
+.roadmap-back-button > svg { width:16px;height:16px;flex:0 0 auto; }
+
+.roadmap-exit-dialog[open],.roadmap-confirm-dialog[open] { box-sizing:border-box;display:flex;flex-direction:column;justify-content:safe center;align-items:center;position:fixed;inset:0;margin:auto;width:min(380px,calc(100vw - 32px),calc(100dvh - 32px));height:min(380px,calc(100vw - 32px),calc(100dvh - 32px));max-height:calc(100dvh - 32px);padding:24px;border-radius:12px;text-align:center;overflow:auto; }
+.roadmap-exit-dialog .roadmap-team-heading,.roadmap-exit-dialog .roadmap-team-toolbar { justify-content:center;width:100%; }
+.roadmap-exit-dialog .roadmap-team-toolbar { flex-wrap:wrap; }
+.roadmap-confirm-dialog .projects-dialog__body { box-sizing:border-box;width:100%;padding:0;text-align:center; }
+.roadmap-confirm-dialog .projects-dialog__icon { margin-inline:auto; }
+.roadmap-confirm-dialog .projects-dialog__actions { justify-content:center; }
+.roadmap-confirm-dialog .projects-delete-progress { text-align:left; }
+.mission-published-roles { display:grid;gap:6px;margin:12px 0;padding:0;list-style:none; }
+.mission-published-roles li { display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #2e4058;border-radius:8px;background:#141f2e;font-size:12px; }
+.mission-invite-search-note { color:#9bb0ca;font-size:12px;line-height:1.5; }
+
+.roadmap-confirm-dialog .projects-dialog__body { flex:0 0 auto; }
+.roadmap-confirm-dialog .projects-dialog__icon { width:32px;height:32px;margin-bottom:10px; }
+.roadmap-confirm-dialog .projects-dialog__body > h2 { margin-bottom:8px;font-size:18px; }
+.roadmap-confirm-dialog .projects-dialog__body > p { margin-bottom:12px;font-size:12px;line-height:1.5; }
+.roadmap-confirm-dialog .projects-delete-progress { margin:12px 0;padding:10px; }
+.roadmap-confirm-dialog .projects-dialog__actions { margin-top:12px;gap:8px; }
+.roadmap-confirm-dialog .projects-dialog__actions > button { min-height:36px;padding:8px 12px;font-size:12px; }

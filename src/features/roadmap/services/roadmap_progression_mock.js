@@ -1,3 +1,4 @@
+import { getMissionRewardSnapshot } from './opportunity_rewards.js';
 import { localStore } from '../../../services/storage/local_storage.js';
 import { createMockRoadmap, ROADMAP_MOCK_MISSION_IDS, ROADMAP_STAGE_NAMES } from './mock_roadmap.js';
 import { MAX_MISSION_UPLOAD_BYTES, MAX_MISSION_UPLOADS } from './roadmap_upload_store.js';
@@ -108,7 +109,7 @@ function readProgress(storage, key, project) {
   const value = storage.readJSON(key, null);
   if (value === null) {
     const completedMissionIds = initialCompletedIds(project);
-    return { completedMissionIds, submissionsByMissionId: initialSubmissions(project, completedMissionIds) };
+    return { completedMissionIds, submissionsByMissionId: initialSubmissions(project, completedMissionIds), founderWorkByMissionId: {} };
   }
   const validIds = new Set(ROADMAP_MOCK_MISSION_IDS);
   if (!value || typeof value !== 'object' || Array.isArray(value)
@@ -119,19 +120,21 @@ function readProgress(storage, key, project) {
   }
   const completedMissionIds = [...new Set(value.completedMissionIds)];
   const sampleSubmissions = initialSubmissions(project, completedMissionIds);
+  // Seed the sample member only on first use, never invent another submission as progress advances.
+  for (const [id, entry] of Object.entries(sampleSubmissions)) if (entry.status === 'submitted') delete sampleSubmissions[id];
   const submissionsByMissionId = { ...sampleSubmissions, ...value.submissionsByMissionId };
   for (const id of completedMissionIds) {
     const saved = value.submissionsByMissionId[id];
-    if (!saved) continue;
+    if (!saved || saved.status === 'submitted') continue;
     const sample = sampleSubmissions[id] || {};
     submissionsByMissionId[id] = {
       ...sample,
       ...saved,
       attachments: Array.isArray(saved.attachments) && saved.attachments.length ? saved.attachments : sample.attachments || [],
-      labxPointsAwarded: saved.labxPointsAwarded || sample.labxPointsAwarded || 100,
+      labxPointsAwarded: saved.labxPointsAwarded ?? sample.labxPointsAwarded ?? 100,
     };
   }
-  return { ...value, completedMissionIds, submissionsByMissionId };
+  return { ...value, completedMissionIds, submissionsByMissionId, founderWorkByMissionId: value.founderWorkByMissionId && typeof value.founderWorkByMissionId === 'object' && !Array.isArray(value.founderWorkByMissionId) ? value.founderWorkByMissionId : {} };
 }
 
 export function createRoadmapProgressionMockStore(storage = localStore) {
@@ -158,6 +161,7 @@ export function createRoadmapProgressionMockStore(storage = localStore) {
         })),
       })),
       submissionsByMissionId: progress.submissionsByMissionId,
+      founderWorkByMissionId: progress.founderWorkByMissionId,
     };
   }
 
@@ -170,7 +174,13 @@ export function createRoadmapProgressionMockStore(storage = localStore) {
     const isAssignedMission = project.visualCollection === 'joined'
       && project.assignedMissionId === missionId
       && !progress.completedMissionIds.includes(missionId);
-    if (!mission || progress.completedMissionIds.includes(missionId)) {
+    const founderWork = submission?.workOwner === 'founder';
+    const existingMemberWork = progress.submissionsByMissionId[missionId];
+    const memberWorkExists = existingMemberWork?.status === 'submitted' || existingMemberWork?.workOwner === 'member' || Boolean(existingMemberWork?.submittedBy);
+    const reviewingMember = submission?.workOwner === 'member-review' && existingMemberWork?.status === 'submitted';
+    const ownCompleted = progress.founderWorkByMissionId?.[missionId]?.status === 'completed';
+    const canContributeAfterMemberCompletion = founderWork && memberWorkExists && !ownCompleted;
+    if (project.status === 'completed' || !mission || (progress.completedMissionIds.includes(missionId) && !reviewingMember && !canContributeAfterMemberCompletion) || (founderWork && ownCompleted)) {
       throw new Error('This mission is already completed and can only be viewed.');
     }
     if (status === 'submitted') {
@@ -182,15 +192,15 @@ export function createRoadmapProgressionMockStore(storage = localStore) {
       }
     } else if (project.visualCollection === 'joined') {
       throw new Error('Members submit missions for founder review; only the founder can complete them.');
-    } else if (mission.state !== 'active') {
+    } else if (mission.state !== 'active' && !reviewingMember && !canContributeAfterMemberCompletion) {
       throw new Error('Only the next unlocked mission can be completed.');
     }
     const notes = typeof submission?.notes === 'string' ? submission.notes.trim() : '';
     const attachments = Array.isArray(submission?.attachments) ? submission.attachments : [];
-    if (notes.length < 80 || notes.length > 10000) {
+    if (submission?.submissionMode !== 'manual' && (notes.length < 80 || notes.length > 10000)) {
       throw new Error('Add 80–10,000 characters about your work before submitting this mission.');
     }
-    if (!attachments.length || attachments.length > MAX_MISSION_UPLOADS) {
+    if ((submission?.submissionMode !== 'manual' && !attachments.length) || attachments.length > MAX_MISSION_UPLOADS) {
       throw new Error(`Upload between 1 and ${MAX_MISSION_UPLOADS} supporting files before submitting this mission.`);
     }
     for (const attachment of attachments) {
@@ -201,26 +211,31 @@ export function createRoadmapProgressionMockStore(storage = localStore) {
       }
     }
     const completedMissionIds = status === 'completed'
-      ? [...progress.completedMissionIds, missionId]
+      ? [...new Set([...progress.completedMissionIds, missionId])]
       : progress.completedMissionIds;
-    const submissionsByMissionId = {
-      ...progress.submissionsByMissionId,
-      [missionId]: {
-        notes,
-        attachments,
-        status,
-        ...(status === 'completed' ? { labxPointsAwarded: 100 } : {}),
-        savedAt: new Date().toISOString(),
-      },
+    const rewardAllocation = progress.submissionsByMissionId[missionId]?.rewardAllocation || getMissionRewardSnapshot(storage, project.owner_id || userId, project.id, missionId, mission.labxPoints || 100);
+    const savedWork = {
+      notes: notes.slice(0, 10000),
+      url: typeof submission?.url === 'string' && /^https?:\/\//i.test(submission.url) ? submission.url.slice(0, 2000) : '',
+      attachments, status,
+      ...(status === 'completed' ? { rewardAllocation, labxPointsAwarded: rewardAllocation.founderRetainedPoints } : {}),
+      ...(reviewingMember ? { workOwner: 'member', submittedBy: existingMemberWork.submittedBy, submittedAt: existingMemberWork.submittedAt } : {}),
+      savedAt: new Date().toISOString(),
     };
-    storage.writeJSONStrict(key, { completedMissionIds, submissionsByMissionId });
+    const submissionsByMissionId = founderWork
+      ? progress.submissionsByMissionId
+      : { ...progress.submissionsByMissionId, [missionId]: savedWork };
+    const founderWorkByMissionId = founderWork
+      ? { ...progress.founderWorkByMissionId, [missionId]: savedWork }
+      : progress.founderWorkByMissionId;
+    storage.writeJSONStrict(key, { ...progress, completedMissionIds, submissionsByMissionId, founderWorkByMissionId });
     return read(project, userId);
   }
 
   return {
     read,
     submitMission: (project, userId, missionId, submission) => saveSubmission(project, userId, missionId, submission, 'submitted'),
-    completeMission: (project, userId, missionId, submission) => saveSubmission(project, userId, missionId, submission, 'completed'),
+    completeMission: (project, userId, missionId, submission) => saveSubmission(project, userId, missionId, submission, submission?.workOwner === 'founder' && submission?.workStatus === 'draft' ? 'draft' : 'completed'),
   };
 }
 

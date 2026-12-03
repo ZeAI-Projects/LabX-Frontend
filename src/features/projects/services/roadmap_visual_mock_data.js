@@ -564,6 +564,10 @@ const entries = [
   },
 ];
 
+for (const [index, project] of entries.entries()) {
+  if (project.visualCollection !== 'my') project.allocationPercentage = [50, 40, 30, 60, 25][index % 5];
+}
+
 export const ROADMAP_VISUAL_MOCK_DATA = entries;
 export const ROADMAP_VISUAL_MY_DATA = entries.filter(({ visualCollection }) => visualCollection === 'my');
 export const ROADMAP_VISUAL_JOINED_DATA = entries.filter(({ visualCollection }) => visualCollection === 'joined');

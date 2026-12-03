@@ -269,13 +269,6 @@
   transform: translateY(-50%);
   transition: opacity .2s ease,transform .2s ease,visibility .2s ease;
 }
-.rmj-level-stop:not(.is-locked):hover .rmj-level-card,
-.rmj-level-stop:not(.is-locked):focus-within .rmj-level-card,
-.rmj-level-stop.is-locked.is-rejected .rmj-level-card {
-  visibility: visible;
-  opacity: 1;
-}
-.rmj-mountain-canvas:has(.rmj-level-stop:hover) .rmj-level-stop:not(:hover) .rmj-level-card { visibility: hidden; opacity: 0; transition: none; }
 .rmj-level-stop.is-card-above .rmj-level-card {
   top: -12px;
   left: clamp(8px,calc(var(--node-x) - 11%),calc(100% - clamp(180px,20vw,240px) - 8px));
@@ -369,8 +362,9 @@
 .rmj-mission-page-heading h2 { margin: 1px 0 0; font-size: clamp(1.3rem,2.1vw,1.8rem); }
 .rmj-mission-page-heading p { margin-top: 5px; }
 .rmj-mission-page-list {
-  flex: 1 1 auto;
-  grid-auto-rows: minmax(0,1fr);
+  flex: 0 1 auto;
+  grid-auto-rows: minmax(110px,auto);
+  align-content: start;
   min-width: 0;
   max-width: 100%;
   min-height: 0;
@@ -380,7 +374,7 @@
   scrollbar-width: none;
 }
 .rmj-mission-page-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.rmj-mission-page-list.is-scrollable { grid-auto-rows: minmax(200px,auto); overflow-y: auto; }
+.rmj-mission-page-list.is-scrollable { grid-auto-rows: minmax(110px,auto); overflow-y: auto; }
 .rmj-mission-tile { min-height: 0; border: 0; border-radius: 12px; background: linear-gradient(145deg,#112338e8,#0d1a2ae8); box-shadow: 0 8px 24px #02091442; transition: transform .2s ease,background .2s ease; }
 .rmj-mission-page-list:not(.is-scrollable) .rmj-mission-tile { padding: 12px; }
 .rmj-mission-tile:hover { transform: translateY(-2px); background: linear-gradient(145deg,#142c40,#0e1e30); }
@@ -440,3 +434,9 @@
 @media (max-width: 480px) {
   .rmj-mission-page-list { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Compact mission tabs match the roadmap collection controls. */
+.rmj-mission-page-list .rmj-mission-tile { min-height: 110px; padding: 12px 14px; border: 1px solid #2b4055; border-radius: 8px; box-shadow: none; }
+.rmj-mission-page-list .rmj-mission-copy { margin-top: 12px; }
+.rmj-mission-page-list .rmj-mission-copy strong { font-size: .85rem; }
+.rmj-mission-page-list .rmj-mission-copy p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .7rem; }

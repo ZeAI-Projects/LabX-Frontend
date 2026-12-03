@@ -49,6 +49,10 @@
 .project-row h2, .project-row__domain, .project-row__creator { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-row__title-link { display:block;max-width:100%;overflow:hidden;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;cursor:pointer; }
 .project-row__title-link:hover { color:#9cebf5;text-decoration:none; }
+/* Keep a real link for keyboard/new-tab navigation while making the whole card open it. */
+.project-row--navigable { position:relative;isolation:isolate; }
+.project-row--navigable .project-row__title-link:focus-visible { outline:2px solid #8ceaf4;outline-offset:3px;border-radius:4px; }
+.project-row--navigable :is(.project-progress__trigger,.project-row__action) { position:relative;z-index:2; }
 .project-row__domain { margin: 3px 0 0; color: #8fa7c2; font-size:12px; line-height: 1.5; }
 .project-row__creator { display: block; color: #b5c6dc; font-size:14px; }
 .project-row__date { color: #9eb2cc; font-size:12px; white-space: nowrap; }
@@ -255,6 +259,7 @@
 .projects-compact-search > button { display:grid;place-items:center;flex:0 0 28px;height:26px;padding:0;border:0;border-radius:5px;background:#1e3248;color:#c5e4f2;cursor:pointer;transition:background-color 160ms ease,color 160ms ease,transform 160ms ease; }
 .projects-compact-search > button:hover { transform:translateY(-1px);background:#34617a;color:#e3f8ff; }
 .projects-filter-anchor { position:relative;flex:0 0 auto; }
+.projects-controls-actions { display:flex;align-items:center;gap:8px; }
 .projects-filter-button { position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #ffffff16;border-radius:8px;background:#0b1422;color:#a8bdd3;cursor:pointer;transition:color 160ms ease,border-color 160ms ease,background-color 160ms ease,transform 160ms ease,box-shadow 160ms ease; }
 .projects-filter-button:hover,.projects-filter-button.is-active { transform:translateY(-1px);border-color:#58bfd28c;background:#123340;color:#a5eff8;box-shadow:0 5px 15px #37c5dc20; }
 .projects-filter-count { position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#45aebf;color:#06131b;font-size:10px;font-weight:750; }
@@ -686,3 +691,15 @@
   .app-shell .founder-world--roadmap .project-row__open { width:max-content;max-width:100%;min-width:140px;white-space:nowrap; }
   .app-shell .founder-world--roadmap .project-preview-details { grid-template-columns: 1fr; }
 }
+
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__mission { width:20%; }
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__project { width:18%; }
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__creator { width:12%; }
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__date { width:10%; }
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__allocation { width:10%; }
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__status { width:12%; }
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__actions { width:8%; }
+
+.projects-table--assignments [data-label="Allocation (%)"] { white-space:nowrap;font-size:12px; }
+
+.app-shell .founder-world--roadmap .projects-table--assignments .projects-table__sort { max-width:100%;white-space:normal; }

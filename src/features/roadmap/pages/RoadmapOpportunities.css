@@ -1,0 +1,187 @@
+.roadmap-opportunities,.roadmap-invitations { min-width:0;color:#d9e5f4; }
+.available-roadmaps-workspace { min-width:0; }
+.available-roadmaps-workspace .available-roadmaps-tabs { margin:8px 0 0; }
+.mission-collection-heading { display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,408px);align-items:center;gap:7px 20px;margin:23px 0 20px; }
+.mission-collection-heading h2 { display:flex;align-items:center;gap:9px;margin:0;font-size:1rem; }
+.mission-collection-heading h2 > span { padding:3px 8px;border:1px solid #2d3d54;border-radius:6px;background:#142034;color:#adc4dd;font-size:12px;font-weight:500; }
+.mission-collection-heading p { grid-column:1 / -1;margin:0;color:#9bb0ca;font-size:12px;line-height:1.7; }
+.mission-opportunity-search { display:flex;align-items:center;gap:9px;min-width:290px;padding:0 12px;border:1px solid #344a64;border-radius:8px;background:#101c2e;color:#90a9c4; }
+.mission-opportunity-search input { width:100%;min-width:0;min-height:42px;border:0;background:transparent;color:#d9e5f4;font:inherit;font-size:12px; }
+.mission-opportunity-search:focus-within { border-color:#7ed9e7; }
+.mission-opportunity-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px; }
+.mission-opportunity-card { position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;padding:21px;border:1px solid #2d455f;border-radius:12px;background:linear-gradient(145deg,#142437,#101b2c);transition:border-color .15s,background .15s;overflow-wrap:anywhere; }
+.mission-opportunity-card:hover,.mission-opportunity-card:focus-within { border-color:#56859a;background:#16293d; }
+.mission-card-topline { display:flex;justify-content:space-between;align-items:center;gap:12px;color:#93adca;font-size:11px; }
+.mission-open-label { flex-shrink:0;padding:4px 7px;border:1px solid #2a554c;border-radius:5px;background:#17403966;color:#a3ddca;font-size:10px; }
+.mission-opportunity-card h3 { margin:18px 0 7px;font-size:15px;line-height:1.6; }
+.mission-card-open { padding:0;border:0;background:none;color:#e5effa;font:inherit;text-align:left;cursor:pointer; }
+.mission-card-open::after { content:'';position:absolute;inset:0;z-index:1;border-radius:12px; }
+.mission-card-open:focus-visible { outline:none; }
+.mission-card-open:focus-visible::after { outline:2px solid #8ceaf4;outline-offset:3px; }
+.mission-card-roadmap { margin:0;color:#8abecf;font-size:11px; }
+.mission-card-owner { display:flex;flex-wrap:wrap;gap:5px;margin:13px 0;color:#8da5c1;font-size:11px;line-height:1.6; }
+.mission-card-owner strong { color:#c0d2e6;font-weight:500; }
+.mission-card-description { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 0 19px;color:#a5bad2;font-size:12px;line-height:1.8; }
+.mission-card-roles { margin-top:auto; }
+.mission-card-roles > span { display:flex;align-items:center;gap:6px;margin-bottom:9px;color:#8faac5;font-size:11px; }
+.mission-role-tags { display:flex;flex-wrap:wrap;gap:6px; }
+.mission-role-tags > span { padding:5px 8px;border:1px solid #344d67;border-radius:6px;background:#1c3047;color:#b9d2e8;font-size:11px;line-height:1.4;overflow-wrap:anywhere; }
+.mission-card-footer { display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid #2b4059; }
+.mission-card-footer strong { display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#f0d28c;font-size:14px;font-weight:650; }
+.mission-card-footer strong span { font-size:10px;font-weight:400; }
+.mission-card-footer > span { display:flex;align-items:center;gap:5px;color:#8aceda;font-size:10px; }
+.mission-request-status { display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid #6cb8cc33;border-radius:6px;font-size:11px;line-height:1.4;white-space:nowrap; }
+.mission-request-status--pending { color:#e7c995;border-color:#d2b36b33;background:#c69e5210; }
+.mission-request-status--approved { color:#a5e1cc;border-color:#64bf9d40;background:#62c6a10b; }
+.mission-request-status--declined { color:#e8a9b7;border-color:#da8a9d35;background:#bb607e0c; }
+.mission-opportunity-preview { width:min(680px,calc(100vw - 28px)); }
+.mission-preview-context { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:23px 0;padding:17px;border:1px solid #2c465e;border-radius:9px;background:#13273b; }
+.mission-preview-context dt { color:#91abc5;font-size:11px;margin-bottom:7px; }
+.mission-preview-context dd { margin:0;color:#d5e5f3;font-size:13px;line-height:1.6;overflow-wrap:anywhere; }
+.mission-preview-context .mission-reward { display:flex;align-items:center;gap:6px;color:#efd090;font-weight:600; }
+.mission-preview-section { margin:18px 0; }
+.mission-preview-section h3 { margin:0 0 9px;font-size:13px; }
+.mission-preview-section p { margin:6px 0;color:#aebfd5;font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere; }
+.mission-preview-section p strong { color:#ccdeed;font-weight:500; }
+.mission-preview-field { display:grid;gap:7px;margin:20px 0; }
+.mission-preview-field label span { color:#8da5c1; }
+.mission-preview-request { display:flex;align-items:center;gap:10px;margin:18px 0; }
+.mission-preview-request > span:last-child { color:#a4bbd4;font-size:12px;line-height:1.7; }
+.mission-preview-actions { display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding-top:18px;margin-top:22px;border-top:1px solid #2d435d; }
+.mission-opportunity-preview button:disabled { cursor:not-allowed;opacity:.55; }
+.mission-invitation-tabs { display:flex;gap:8px;border-bottom:1px solid #2c405a;margin-bottom:20px; }
+.mission-invitation-tabs button { min-height:44px;padding:12px 15px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9cb0ca;font:inherit;font-size:13px;cursor:pointer; }
+.mission-invitation-tabs button[aria-selected=true] { color:#9ce3ee;border-bottom-color:#85dbe8;background:linear-gradient(0deg,#65cbd913,transparent); }
+.mission-invitation-tabs button span { margin-left:6px;color:#7e9bb8;font-size:11px; }
+.mission-requests-table { min-width:1000px;table-layout:auto; }
+.mission-requests-table th,.mission-requests-table td { text-align:left; }
+.mission-requests-table .project-row__title-link { white-space:normal;line-height:1.6; }
+.mission-request-cell { display:grid;gap:6px;font-size:12px;line-height:1.55; }
+.mission-request-cell strong { color:#d3e2f2;font-weight:500; }
+.mission-request-cell small { color:#8fa7c2;font-size:11px; }
+.mission-request-row-actions { display:flex;gap:7px;align-items:center; }
+.mission-request-row-actions .roadmap-team-button { min-height:32px;padding:6px 9px;font-size:11px; }
+.mission-request-list-feedback { padding:0 14px!important; }
+.mission-request-list-feedback p { margin:10px 0; }
+.mission-request-note { margin:13px 0;color:#94aec9;font-size:12px;line-height:1.7; }
+.mission-direct-invitations { margin-top:28px;padding-top:18px;border-top:1px solid #2b4059; }
+.mission-direct-invitations > summary { padding:6px 0;color:#afc7df;font-size:13px;cursor:pointer; }
+.mission-direct-invitations > section { margin-top:18px; }
+.app-shell .founder-world--roadmap :is(.roadmap-invitations, .roadmap-opportunities) .projects-list { height:auto;max-height:none;min-height:0;margin:0;flex:none;overflow-x:auto;overflow-y:visible;touch-action:auto; }
+.app-shell .founder-world--roadmap :is(.roadmap-invitations, .roadmap-opportunities) .mission-requests-table { min-width:1000px;table-layout:auto; }
+@container (max-width:960px) {
+  .mission-opportunity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .app-shell .founder-world--roadmap :is(.roadmap-invitations, .roadmap-opportunities) .mission-requests-table { min-width:0;padding-top:8px; }
+  .app-shell .founder-world--roadmap .mission-requests-table .project-row > :is(th,td) { padding:0;border:0; }
+  .mission-request-row-actions { flex-wrap:wrap; }
+}
+@container (max-width:620px) {
+  .mission-opportunity-grid { grid-template-columns:minmax(0,1fr); }
+  .mission-collection-heading { grid-template-columns:minmax(0,1fr);gap:10px; }
+  .mission-opportunity-search { min-width:0; }
+}
+@media(max-width:1120px) { .mission-opportunity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:680px) { .mission-opportunity-grid { grid-template-columns:minmax(0,1fr); }.mission-collection-heading { grid-template-columns:minmax(0,1fr);gap:10px; }.mission-opportunity-search { min-width:0; }.mission-preview-context { gap:14px;padding:14px; }.mission-preview-request { flex-wrap:wrap; }.mission-opportunity-card { padding:18px; } }
+@media(prefers-reduced-motion:reduce) { .mission-opportunity-card { transition:none; } }
+.mission-collection-filters { margin: 12px 0 18px; }
+.mission-collection-filters > summary { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 9px 14px; border: 1px solid #334155; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.mission-filter-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-top: 12px; padding: 14px; background: #111827; border: 1px solid #334155; border-radius: 10px; }
+.mission-filter-fields > div { display: grid; gap: 6px; flex: 1 1 160px; min-width: 0; }
+.mission-filter-fields label { font-size: 12px; color: #cbd5e1; }
+.mission-filter-fields select, .mission-request-search input { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #334155; border-radius: 8px; color: #e2e8f0; background: #0e1522; }
+.mission-request-search { max-width: 420px; }
+.mission-opportunities-table .mission-role-tags { flex-wrap: wrap; }
+.mission-opportunities-table td, .mission-opportunities-table th { overflow-wrap: anywhere; }
+.mission-clickable-row { cursor: pointer; }
+.mission-clickable-row:hover { background: #182638; }
+.mission-clickable-row:focus-visible { outline: 2px solid #00ccec; outline-offset: -2px; }
+dialog.mission-opportunity-preview.mission-reference-dialog { padding: 0; }
+.mission-opportunity-preview.mission-reference-dialog .mission-preview-context { margin-top: 20px; }
+
+/* Use the same contained slate list surface as My Roadmaps and Joined as Member. */
+.roadmap-opportunities, .roadmap-invitations { padding: 0 14px 12px; border: 1px solid #2b3d54; border-radius: 13px; background: linear-gradient(145deg,#111b2bf5,#0f1827f5); box-shadow: 0 12px 30px #00000018; }
+.roadmap-opportunities .mission-collection-heading, .roadmap-invitations .mission-collection-heading { margin: 17px 0 15px; }
+.roadmap-opportunities .mission-collection-heading h2, .roadmap-invitations .mission-collection-heading h2 { font-size: 14px; }
+.app-shell .founder-world--roadmap :is(.roadmap-opportunities,.roadmap-invitations) .projects-list { border: 1px solid #2e4058; border-radius: 11px; background: #141f2e; }
+.app-shell .founder-world--roadmap .roadmap-opportunities .mission-opportunities-table { min-width: 680px; table-layout: fixed; }
+.app-shell .founder-world--roadmap .mission-opportunities-table th:nth-child(1) { width: 25%; }
+.app-shell .founder-world--roadmap .mission-opportunities-table th:nth-child(2) { width: 23%; }
+.app-shell .founder-world--roadmap .mission-opportunities-table th:nth-child(3) { width: 18%; }
+.app-shell .founder-world--roadmap .mission-opportunities-table th:nth-child(4) { width: 18%; }
+.app-shell .founder-world--roadmap .mission-opportunities-table th:nth-child(5) { width: 16%; }
+.app-shell .founder-world--roadmap :is(.roadmap-opportunities,.roadmap-invitations) .projects-table .project-row > :is(th,td) { color: #b6c8dd; font-size: 12px; line-height: 1.5; }
+.app-shell .founder-world--roadmap :is(.roadmap-opportunities,.roadmap-invitations) .project-row__title-link { color: #d1e0f0; font-size: 12px; font-weight: 600; }
+.mission-opportunity-search { min-width: 0; width: min(320px,100%); min-height: 36px; border-color: #334b63; background: #101a2a; }
+.mission-opportunity-search input { min-height: 36px; }
+.mission-collection-filters { margin: 10px 0 14px; }
+.mission-collection-filters > summary { min-height: 34px; padding: 7px 10px; border-color: #31445d; background: #172436; color: #c5d9e9; font-size: 12px; }
+.mission-collection-filters > summary:hover, .mission-collection-filters[open] > summary { border-color: #6eaec0; background: #20384a; }
+.mission-collection-filters > summary:focus-visible { outline: 2px solid #8ceaf4; outline-offset: 3px; }
+.mission-collection-filters > summary > span { display: grid; min-width: 18px; height: 18px; place-items: center; border-radius: 5px; background: #65d5e725; color: #a5f3fc; font-size: 10px; }
+.mission-filter-fields { background: #101a2a; border-color: #2b4059; }
+.mission-filter-fields select, .mission-request-search input { border-color: #39506c; background: #0f1b2b; color-scheme: dark; font: inherit; font-size: 12px; }
+.mission-filter-fields select:focus-visible, .mission-request-search input:focus-visible { outline: 2px solid #8ceaf4; outline-offset: 2px; }
+.mission-role-tags > span { border-color: #31445d; background: #172436; color: #b9cedf; }
+@container (max-width:960px) {
+  .roadmap-opportunities, .roadmap-invitations { padding: 0 9px 10px; }
+  .app-shell .founder-world--roadmap .roadmap-opportunities .mission-opportunities-table { min-width: 0; table-layout: auto; }
+  .app-shell .founder-world--roadmap .mission-opportunities-table th:nth-child(n) { width: auto; }
+}
+
+.mission-request-status--accepted { color:#a5e1cc;border-color:#64bf9d40;background:#62c6a10b; }
+.mission-response-icon { width:34px;justify-content:center; }
+.roadmap-collection-toolbar { margin-bottom:12px; }
+
+.app-shell .founder-world--roadmap .projects-page--available { display:flex;flex-direction:column;width:100%;height:100%;min-height:0;max-width:none;margin:0;padding:0; }
+.projects-page--available .available-roadmaps-workspace { display:flex;flex:1 1 0;min-height:0;flex-direction:column; }
+.available-roadmaps-workspace > nav { flex:0 0 auto; }
+.projects-page--available .available-roadmaps-workspace > [role=tabpanel] { display:flex;flex:1 1 0;min-height:0;overflow:auto; }
+.projects-page--available .roadmap-opportunities { display:flex;flex:1 1 0;min-height:0;flex-direction:column; }
+.roadmap-opportunities > .mission-collection-heading,.roadmap-opportunities > .projects-controls,.roadmap-opportunities > .projects-grid-pagination { flex:0 0 auto; }
+.app-shell .founder-world--roadmap .roadmap-opportunities .projects-list {
+  height: auto;
+  max-height: none;
+  flex:1 1 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #45647b #121e2d;
+}
+.app-shell .founder-world--roadmap .roadmap-opportunities .projects-list::-webkit-scrollbar { display:block;width:7px;height:7px; }
+.roadmap-opportunities .projects-list::-webkit-scrollbar-thumb { border-radius:8px;background:#45647b; }
+.roadmap-opportunities .mission-opportunities-table thead th { position:sticky;top:0;z-index:1; }
+
+.projects-page--available .roadmap-invitations { flex:1 1 0;width:100%;min-width:0; }
+
+.app-shell .founder-world--roadmap .mission-collection-heading .roadmap-collection-toolbar.projects-controls { min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none; }
+
+/* Keep previews in the same rectangular mission dialog and typography. */
+dialog.mission-opportunity-preview.mission-reference-dialog { width:min(700px,calc(100vw - 24px));height:fit-content;min-height:0;max-height:calc(100dvh - 24px);border-radius:14px;overflow:auto;scrollbar-width:none; }
+dialog.mission-opportunity-preview::-webkit-scrollbar { display:none; }
+.mission-opportunity-preview.mission-reference-dialog .mission-reference-head { padding:24px 28px 16px; }
+.mission-opportunity-preview.mission-reference-dialog .mission-reference-head h2 { margin-top:15px;font-size:25px; }
+.mission-opportunity-preview.mission-reference-dialog > .rm-dialog-content { display:block;padding:0 28px 24px;overflow:visible; }
+.mission-preview-details { display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start; }
+.mission-opportunity-preview .rmj-mission-deliverables { display:grid;grid-template-columns:1fr;gap:12px;padding:0;margin:0; }
+.mission-opportunity-preview .rmj-mission-deliverables section { padding:0;border:0;border-radius:0;background:none;box-shadow:none; }
+.mission-opportunity-preview .rmj-mission-deliverables h3 { margin:0 0 4px;font-size:12px; }
+.mission-opportunity-preview .rmj-mission-deliverables p { margin:0;font-size:14px;line-height:1.5; }
+.mission-opportunity-preview.mission-reference-dialog .mission-preview-context { grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:16px 0;gap:14px 16px;border:0;border-top:1px solid #2c4058;border-bottom:1px solid #2c4058;border-radius:0;background:none; }
+.mission-opportunity-preview .mission-preview-context dt { margin-bottom:4px; }
+.mission-opportunity-preview .mission-preview-context dd { font-size:13px;line-height:1.5; }
+.mission-opportunity-preview :is(.mission-preview-section,.mission-preview-field,.mission-preview-request) { margin:12px 0; }
+.mission-opportunity-preview .mission-preview-field textarea { min-height:54px;max-height:90px; }
+.mission-opportunity-preview .mission-preview-actions { margin-top:12px;padding-top:12px; }
+.mission-opportunity-preview .mission-request-note { margin:8px 0;font-size:11px; }
+.mission-opportunity-preview .mission-preview-section p { font-size:14px;line-height:1.5; }
+@media(max-width:600px) {
+  .mission-preview-details { grid-template-columns:minmax(0,1fr);gap:16px; }
+  .mission-opportunity-preview.mission-reference-dialog .mission-reference-head { padding:16px 16px 12px; }
+  .mission-opportunity-preview.mission-reference-dialog > .rm-dialog-content { padding:0 16px 16px; }
+  .mission-opportunity-preview.mission-reference-dialog .mission-preview-context { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+  .mission-opportunity-preview .mission-preview-section { margin:8px 0; }
+  .mission-opportunity-preview .mission-preview-section h3 { margin-bottom:5px; }
+  .mission-opportunity-preview .mission-preview-section p { line-height:1.5; }
+}

@@ -1,0 +1,98 @@
+/* The shell owns the viewport; each collection owns its scrolling rows. */
+.app-shell .founder-world--roadmap:has(.projects-collection-content) > .app-shell__page { display:flex;flex-direction:column;min-height:0;overflow:hidden; }
+.app-shell .founder-world--roadmap .projects-page:has(.projects-collection-content) { display:flex;flex:1 1 0;flex-direction:column;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:0; }
+.app-shell .founder-world--roadmap .projects-collection-content { min-width:0;min-height:0;overflow:hidden; }
+.app-shell .founder-world--roadmap .available-roadmaps-workspace,
+.app-shell .founder-world--roadmap .available-roadmaps-workspace > [role=tabpanel],
+.app-shell .founder-world--roadmap .roadmap-opportunities,
+.app-shell .founder-world--roadmap .roadmap-invitations,
+.app-shell .founder-world--roadmap .mission-request-results { display:flex;flex:1 1 0;flex-direction:column;min-width:0;min-height:0;overflow:hidden; }
+.app-shell .founder-world--roadmap .roadmap-invitations { width:100%; }
+.app-shell .founder-world--roadmap .projects-page .projects-list { height:auto;max-height:none;min-height:0;flex:1 1 0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#45647b #121e2d; }
+.app-shell .founder-world--roadmap .projects-page .projects-list::-webkit-scrollbar { display:block;width:6px;height:6px; }
+.app-shell .founder-world--roadmap .projects-page .projects-list::-webkit-scrollbar-thumb { border-radius:8px;background:#45647b; }
+.app-shell .founder-world--roadmap .projects-page .projects-grid-pagination,
+.app-shell .founder-world--roadmap .projects-page .mission-collection-heading { flex:0 0 auto; }
+.app-shell .founder-world--roadmap .projects-page .projects-no-results,
+.app-shell .founder-world--roadmap .projects-page .roadmap-collaboration-empty { min-height:0;overflow:auto; }
+.app-shell .founder-world--roadmap .projects-table__sort { max-width:100%;white-space:normal;text-align:left; }
+.app-shell .founder-world--roadmap .projects-table__sort > svg { flex:0 0 auto; }
+.app-shell .founder-world--roadmap .mission-collection-heading { grid-template-columns:minmax(0,1fr) minmax(200px,364px);gap:7px 14px; }
+@container (max-width:960px) {
+  /* Keep column sorting accessible above the card layout, including touch screens. */
+  .app-shell .founder-world--roadmap .projects-page .projects-table thead { display:block;position:static;width:auto;height:auto;overflow:visible;clip-path:none;padding:8px 0; }
+  .app-shell .founder-world--roadmap .projects-page .projects-table thead tr { display:flex;flex-wrap:wrap;gap:6px; }
+  .app-shell .founder-world--roadmap .projects-page .projects-table thead th { display:block;width:auto;height:auto;padding:5px 7px;border:1px solid #31445d;border-radius:6px;background:#19283b;font-size:9px; }
+  .app-shell .founder-world--roadmap .projects-page .projects-table thead th:not(:has(button)) { display:none; }
+}
+@container (max-width:620px) {
+  .app-shell .founder-world--roadmap .mission-collection-heading { grid-template-columns:minmax(0,1fr);gap:8px; }
+}
+@media(max-width:680px) {
+  .app-shell .founder-world--roadmap .mission-collection-heading { grid-template-columns:minmax(0,1fr);gap:8px; }
+}
+@media(max-height:600px) {
+  .app-shell .founder-world--roadmap:has(.projects-collection-content) > .labx-footer { display:none; }
+  .app-shell .founder-world--roadmap .projects-page .mission-collection-heading { margin:8px 0; }
+  .app-shell .founder-world--roadmap .projects-page .mission-collection-heading p { display:none; }
+  .app-shell .founder-world--roadmap .projects-collection-bar { margin-bottom:6px; }
+}
+
+/* Equal space above and below the search row. */
+.app-shell .founder-world--roadmap .projects-listing > .roadmap-collection-toolbar.projects-controls { margin:0;padding:12px; }
+.app-shell .founder-world--roadmap .projects-listing > .projects-list { margin-top:0; }
+.app-shell .founder-world--roadmap .project-status--yet-to-complete,.app-shell .founder-world--roadmap .project-status--in-progress { color:#ffc581;background:#442b1733;border-color:#b576344f; }
+.app-shell .founder-world--roadmap .project-status--assigned { color:#8bc4ff;background:#18355366;border-color:#438bc15c; }
+.app-shell .founder-world--roadmap .project-status--completed { color:#8ee0b3;background:#163e2c66;border-color:#48ad7c5c; }
+.app-shell .founder-world--roadmap .project-status--abandoned { color:#c4cad4;background:#32374466;border-color:#69748866; }
+
+/* One shared toolbar row keeps search spacing consistent across every collection. */
+.app-shell .founder-world--roadmap .projects-page .mission-collection-heading { display:block;margin:0;padding:0; }
+.app-shell .founder-world--roadmap .mission-collection-heading > h2 { position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%); }
+.app-shell .founder-world--roadmap .mission-collection-heading .roadmap-collection-toolbar.projects-controls,
+.app-shell .founder-world--roadmap .projects-listing > .roadmap-collection-toolbar.projects-controls { margin:0;padding:12px;min-height:60px;align-items:center; }
+.app-shell .founder-world--roadmap :is(.roadmap-opportunities,.roadmap-invitations) { padding:0;border-radius:13px; }
+.app-shell .founder-world--roadmap :is(.roadmap-opportunities,.roadmap-invitations) .projects-list { margin:0;border-inline:0;border-radius:0; }
+.app-shell .founder-world--roadmap .projects-table--assignments th:nth-child(6) .projects-table__sort { white-space:nowrap;font-size:11px;gap:3px; }
+.app-shell .founder-world--roadmap .projects-page .projects-table--assignments .projects-table__allocation { width:14%; }
+.app-shell .founder-world--roadmap .projects-page .projects-table--assignments .projects-table__mission { width:18%; }
+.app-shell .founder-world--roadmap .projects-page .projects-table--assignments .projects-table__project { width:16%; }
+.app-shell .founder-world--roadmap .projects-table--assignments thead th:nth-child(6) { padding-inline:8px; }
+.app-shell .founder-world--roadmap .available-roadmaps-workspace .projects-list { scrollbar-width:none; }
+.app-shell .founder-world--roadmap .available-roadmaps-workspace .projects-list::-webkit-scrollbar { display:none;width:0;height:0; }
+.project-row--navigable { cursor:pointer; }
+.project-row--navigable:focus-visible { outline:2px solid #8ceaf4;outline-offset:-2px; }
+
+/* Align every roadmap collection, including its responsive card layout. */
+.app-shell .founder-world--roadmap .projects-page .projects-table { --roadmap-text-align:center; --roadmap-content-align:center; }
+.app-shell .founder-world--roadmap .projects-page .projects-table :is(th, td):is(
+  [data-label="Project"], [data-label="Project / roadmap"], [data-label="Domain"], [data-label="Founder"], [data-label="Owner"], [data-label="Mission"], [data-label="Applicant"], [data-label="From"],
+  :has(> .project-row__identity),
+  :has(.projects-table__sort:is([aria-label="Sort by Projects"], [aria-label="Sort by Project"], [aria-label="Sort by Project / roadmap"], [aria-label="Sort by Domain"], [aria-label="Sort by Founder"], [aria-label="Sort by Owner"], [aria-label="Sort by Mission"], [aria-label="Sort by From"]))
+) { --roadmap-text-align:left; --roadmap-content-align:start; }
+.app-shell .founder-world--roadmap .projects-page .projects-table :is(th, td),
+.app-shell .founder-world--roadmap .projects-page .projects-table :is(.projects-table__sort, .project-row__title-link, .projects-assignment-mission) { text-align:var(--roadmap-text-align); }
+.app-shell .founder-world--roadmap .projects-page .projects-table :is(.projects-table__heading-tools, .project-row__identity, .project-row__actions, .project-progress__summary, .mission-request-row-actions, .mission-role-tags) { justify-content:var(--roadmap-content-align); }
+.app-shell .founder-world--roadmap .projects-page .projects-table :is(.mission-request-cell, .projects-assignment-mission) { justify-items:var(--roadmap-content-align); }
+.app-shell .founder-world--roadmap .projects-page .projects-table .project-progress__trigger { justify-self:center; }
+.app-shell .founder-world--roadmap .projects-page .projects-table .project-row__title-link { margin-inline:0; }
+@container (max-width:960px) {
+  .app-shell .founder-world--roadmap .projects-page .projects-table thead tr { justify-content:center; }
+}
+
+/* Sent requests use steady column widths and natural row heights. */
+.app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent { table-layout:fixed; }
+.app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent :is(th, td):is([data-label="Mission"], :has(.projects-table__sort[aria-label="Sort by Mission"])) { --roadmap-text-align:center; --roadmap-content-align:center; }
+.mission-requests-table--sent .requests-column--project { width:20%; }
+.mission-requests-table--sent .requests-column--mission { width:23%; }
+.mission-requests-table--sent .requests-column--owner { width:16%; }
+.mission-requests-table--sent .requests-column--role { width:15%; }
+.mission-requests-table--sent .requests-column--allocation { width:16%; }
+.mission-requests-table--sent .requests-column--status { width:10%; }
+.app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent .project-row { height:auto; }
+.app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent :is(.mission-request-cell, .project-row__title-link, .project-row__creator) { overflow-wrap:anywhere; }
+@container (max-width:960px) {
+  .app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent .project-row { align-content:start; }
+  .app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent .project-row > :is(th, td) { grid-column:auto; grid-row:auto; padding:0; }
+  .app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent .project-row > :is([data-label="Project / roadmap"], [data-label="Mission"]) { grid-column:1 / -1; }
+}

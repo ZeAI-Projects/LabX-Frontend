@@ -1,0 +1,78 @@
+.mission-opportunity { margin: 0 0 24px; padding: 18px; border: 1px solid #365169; border-radius: 12px; background: #112236; color: #d9e5f4; }
+.mission-opportunity-heading { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 18px; }
+.mission-opportunity-heading > div { flex: 1; min-width: 0; }
+.mission-opportunity .mission-opportunity-heading h3 { margin: 0 0 5px; font-size: .9rem; letter-spacing: 0; }
+.mission-opportunity-heading p, .mission-opportunity-hint { margin: 0; color: #9eb3cc; font-size: .74rem; line-height: 1.65; }
+.mission-opportunity-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; color: #7cdae7; background: #65d5e714; }
+.mission-opportunity-published { display: inline-flex; align-items: center; gap: 4px; color: #a7e9d3; font-size: .65rem; }
+.mission-opportunity fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.mission-opportunity-budget { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mission-opportunity-budget > div { padding: 12px; border: 1px solid #38536d; border-radius: 8px; background: #0d192a; }
+.mission-opportunity-budget span { display: block; color: #99afca; font-size: .68rem; margin-bottom: 7px; }
+.mission-opportunity-budget strong { display: block; font-size: 1.05rem; font-weight: 650; }
+.mission-opportunity-budget small { color: #9bdbe7; font-size: .69rem; font-weight: 500; }
+.mission-opportunity-hint { margin: 10px 0 17px; }
+.mission-opportunity-field { margin-top: 14px; }
+.mission-opportunity-field > label { display: block; margin-bottom: 7px; color: #c7d6e9; font-size: .75rem; font-weight: 600; }
+.mission-opportunity :is(input, textarea, select) { width: 100%; min-width: 0; min-height: 42px; padding: 10px 11px; border: 1px solid #39506c; border-radius: 7px; color: #dce8f6; background: #0c1524; color-scheme: dark; font: inherit; font-size: .8rem; }
+.mission-opportunity textarea { line-height: 1.6; resize: vertical; }
+.mission-opportunity-role-entry { display: flex; gap: 8px; }
+.mission-opportunity-role-entry :is(input,select) { flex: 1; }
+.mission-opportunity-role-entry button { flex-shrink: 0; }
+.mission-opportunity-roles { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 10px 0 0; list-style: none; }
+.mission-opportunity-roles li { display: inline-flex; align-items: center; gap: 8px; padding: 5px 7px 5px 10px; border: 1px solid #55829370; border-radius: 6px; background: #65d5e710; color: #b0e3eb; font-size: .72rem; overflow-wrap: anywhere; }
+.mission-opportunity-roles button { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 4px; color: inherit; background: transparent; cursor: pointer; }
+.mission-opportunity-roles button:hover { background: #65d5e720; }
+.mission-opportunity-allocation { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; color: #a7dfe8; font-size: .72rem; line-height: 1.6; }
+.mission-opportunity-allocation svg { flex-shrink: 0; margin-top: 2px; }
+.mission-opportunity-allocation.is-invalid { color: #ffb0be; }
+.mission-opportunity-error, .mission-opportunity-notice { margin: 12px 0 0; padding: 10px 12px; border-radius: 7px; font-size: .75rem; line-height: 1.6; }
+.mission-opportunity-error { color: #ffb0be; background: #e34f6a16; border: 1px solid #ad536a45; }
+.mission-opportunity-notice { color: #a7e9d3; background: #4cc6a016; border: 1px solid #4cc6a035; }
+.mission-opportunity-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+.mission-opportunity :is(button, input, textarea, select):focus-visible { outline: 2px solid #7fe6f6; outline-offset: 3px; }
+.mission-dialog-actions { display: flex; align-items: center; justify-content: flex-end; flex-shrink: 0; gap: 9px; }
+.mission-publish-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 6px 12px; border: 1px solid #387183; border-radius: 999px; background: #163546; color: #b6eff7; font: inherit; font-size: .68rem; cursor: pointer; }
+.mission-publish-pill:hover { background: #204859; border-color: #66cddd; }
+.mission-publish-pill:focus-visible, .mission-edit-brief:focus-visible { outline: 2px solid #7fe6f6; outline-offset: 3px; }
+.mission-brief-details { margin-bottom: 16px; }
+.mission-brief-details .rmj-mission-deliverables { display: grid; gap: 12px; }
+.mission-brief-details h3 { color: #8fdbe7; font-size: .73rem; margin: 0 0 5px; }
+.mission-brief-details p { color: #becddd; font-size: .78rem; line-height: 1.6; margin: 0; white-space: pre-wrap; }
+.mission-brief-details textarea { width: 100%; padding: 10px; border: 1px solid #39506c; border-radius: 7px; color: #dce8f6; background: #0c1524; font: inherit; font-size: .8rem; resize: vertical; }
+.mission-edit-brief { margin-top: 10px; padding: 5px 0; border: 0; background: transparent; color: #89d8e5; font: inherit; font-size: .7rem; cursor: pointer; }
+.mission-completed-label { color: #8ce0ba; font-size: .75rem; }
+.mission-opportunity-actions { gap: 8px; }
+@media (max-width: 560px) {
+  .rm-dialog-head:has(.mission-dialog-actions), .rmj-dialog-head:has(.mission-dialog-actions) { flex-wrap: wrap; gap: 12px; }
+  .mission-dialog-actions { margin-left: auto; }
+  .mission-publish-pill { font-size: .65rem; }
+}
+@media (max-width: 560px) {
+  .mission-opportunity { padding: 14px; }
+  .mission-opportunity-budget { grid-template-columns: 1fr; gap: 8px; }
+  .mission-opportunity-role-entry { flex-direction: column; }
+  .mission-opportunity-actions > button { width: 100%; }
+  .mission-opportunity-published { display: none; }
+}
+
+.mission-opportunity-panel > header { margin: 10px 0 18px; }
+.mission-opportunity-panel > header h3 { color: #e5eef8; margin: 0 0 6px; font-size: 1.1rem; }
+.mission-opportunity-panel > header p { color: #96abc1; font-size: .76rem; margin: 0; }
+.mission-opportunity-panel .mission-opportunity { margin-bottom: 0; }
+.rm-dialog [hidden], .rmj-mock-mission-dialog [hidden] { display: none !important; }
+
+.mission-publish-dialog .mission-opportunity--dialog { margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit; }
+.mission-publish-dialog .mission-opportunity--dialog fieldset { display:grid;gap:9px; }
+.mission-publish-dialog .mission-opportunity-field { display:grid;gap:8px;margin:0; }
+.mission-publish-dialog .mission-opportunity-field + .mission-opportunity-field { margin-top:9px; }
+.mission-publish-dialog .mission-opportunity-field > .mission-allocation-label { margin:0;font-size:.76rem;font-weight:400; }
+.mission-publish-dialog .mission-opportunity-field label { margin:0;font-size:.76rem;font-weight:400;line-height:1.5; }
+.mission-publish-dialog .mission-opportunity :is(input,select) { min-height:43px;padding:10px;border-radius:8px;font:inherit;font-size:.8rem; }
+.mission-publish-dialog .mission-publish-dialog-actions { display:flex;justify-content:flex-start;gap:8px;margin-top:10px; }
+.mission-publish-dialog .mission-opportunity-error { margin:0; }
+.mission-publish-confirmation { display:inline-flex;align-items:center;gap:5px;color:#8ee0b3;font-size:12px;line-height:20px; }
+
+.mission-contributor-allocations { margin-top:18px;padding-top:16px;border-top:1px solid #34475d; }
+.mission-contributor-allocations h3 { margin:0 0 8px;font-size:14px; }
+.mission-contributor-allocations fieldset { margin-top:12px; }

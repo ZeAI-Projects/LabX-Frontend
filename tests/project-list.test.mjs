@@ -12,26 +12,26 @@ const completed = project(4, { name: 'Education Connect', assessment_completed: 
 const projects = [ready, pending, draft, completed];
 
 test('status and domains reflect assessment drafts and actual roadmap completion', () => {
-  assert.deepEqual(projects.map((value) => projectDetails(value).status), ['ready', 'pending', 'in-progress', 'completed']);
+  assert.deepEqual(projects.map((value) => projectDetails(value).status), ['ready', 'pending', 'pending', 'completed']);
   assert.equal(projectDetails(draft).answeredCount, 1);
   assert.equal(projectDetails(draft).domain, 'Education');
   assert.equal(projectDetails(project(5, { draft: { answers: { q1: 999, q2: -1 } } })).status, 'pending');
   assert.deepEqual(projectDomains(projects), ['Education', 'Healthcare & MedTech', UNSET_DOMAIN]);
 });
 
-test('roadmap table dates use ordinal day, abbreviated month and year', () => {
-  assert.equal(formatRoadmapDate('2026-10-23T12:00:00Z'), '23rd Oct 2026');
-  assert.equal(formatRoadmapDate('2026-10-01T12:00:00Z'), '1st Oct 2026');
-  assert.equal(formatRoadmapDate('2026-10-02T12:00:00Z'), '2nd Oct 2026');
-  assert.equal(formatRoadmapDate('2026-10-03T12:00:00Z'), '3rd Oct 2026');
-  assert.equal(formatRoadmapDate('2026-10-11T12:00:00Z'), '11th Oct 2026');
+test('roadmap table dates use abbreviated month, day and year', () => {
+  assert.equal(formatRoadmapDate('2026-10-23T12:00:00Z'), 'Oct 23,2026');
+  assert.equal(formatRoadmapDate('2026-10-01T12:00:00Z'), 'Oct 1,2026');
+  assert.equal(formatRoadmapDate('2026-10-02T12:00:00Z'), 'Oct 2,2026');
+  assert.equal(formatRoadmapDate('2026-10-03T12:00:00Z'), 'Oct 3,2026');
+  assert.equal(formatRoadmapDate('2026-11-11T12:00:00Z'), 'Nov 11,2026');
   assert.equal(formatRoadmapDate('not-a-date'), '—');
   assert.equal(formatRoadmapDate(null), '—');
 });
 
 test('search combines case-insensitive words across name, domain and creator with filters', () => {
   assert.deepEqual(selectProjects(projects, { query: '  EDUCATION sam ' }).items.map((p) => p.id), ['4', '3']);
-  assert.deepEqual(selectProjects(projects, { query: 'learning', status: 'in-progress', domain: 'Education' }).items.map((p) => p.id), ['3']);
+  assert.deepEqual(selectProjects(projects, { query: 'learning', status: 'pending', domain: 'Education' }).items.map((p) => p.id), ['3']);
   assert.equal(selectProjects(projects, { query: 'learning', status: 'completed' }).total, 0);
   assert.deepEqual(selectProjects(projects, { domain: UNSET_DOMAIN }).items, [pending]);
 });
@@ -139,4 +139,17 @@ test('table sort modes order status, domain and roadmap progress', () => {
   assert.deepEqual(selectProjects(values, { sort: 'status-asc' }).items.map(({ id }) => id), ['1', '3', '2']);
   assert.deepEqual(selectProjects(values, { sort: 'creator-asc' }).items.map(({ id }) => id), ['2', '3', '1']);
   assert.deepEqual(selectProjects(values, { sort: 'creator-desc' }).items.map(({ id }) => id), ['1', '3', '2']);
+});
+
+test('roadmap status distinguishes placement from work and does not infer abandonment from age', () => {
+  assert.equal(projectDetails({ ...ready, roadmap_snapshot: { creditedCount: 30, progressPercent: 40 } }).status, 'ready');
+  assert.equal(projectDetails({ ...ready, roadmap_snapshot: { completedCount: 1 } }).status, 'in-progress');
+  assert.equal(projectDetails({ ...ready, roadmap_snapshot: { founderWorkByMissionId: { mission: { status: 'draft' } } } }).status, 'in-progress');
+  assert.equal(projectDetails({ ...ready, roadmap_snapshot: { missionWorkflowsById: { mission: { status: 'in_progress', versions: [] } } } }).status, 'in-progress');
+  assert.equal(projectDetails({ ...ready, updated_at: '2000-01-01', roadmap_snapshot: { completedCount: 1 } }).status, 'in-progress');
+  assert.equal(projectDetails({ ...ready, status: 'abandoned' }).status, 'abandoned');
+});
+test('domain and status multi-select match any chosen value within each filter', () => {
+  assert.equal(selectProjects(projects, { domain: 'Education|Healthcare & MedTech', status: 'pending|ready' }).total, 2);
+  assert.equal(selectProjects(projects, { domain: 'Education|Healthcare & MedTech', status: 'completed' }).total, 1);
 });

@@ -1,7 +1,7 @@
 export const ROADMAP_COLLABORATION_VISUAL_MOCK_DATA = Object.freeze({
   opportunities: [
     {
-      id: 'visual-opportunity-circular-design',
+      id: 'visual-opportunity-circular-design', allocationPercentage: 50, roleAllocationPercentage: 50, actualMissionPoints: 100, rewardPoints: 25,
       project: { id: 'visual-project-circular-design', name: 'Circular Design Studio', created_by: 'Maya Chen' },
       founder: { full_name: 'Maya Chen' },
       title: 'Circular packaging research partner',
@@ -15,7 +15,7 @@ export const ROADMAP_COLLABORATION_VISUAL_MOCK_DATA = Object.freeze({
       visualDemo: true,
     },
     {
-      id: 'visual-opportunity-community-health',
+      id: 'visual-opportunity-community-health', allocationPercentage: 40, roleAllocationPercentage: 40, actualMissionPoints: 100, rewardPoints: 20,
       project: { id: 'visual-project-community-health', name: 'Harbor Health', created_by: 'Daniel Brooks' },
       founder: { full_name: 'Daniel Brooks' },
       title: 'Community clinic product advisor',
@@ -31,16 +31,16 @@ export const ROADMAP_COLLABORATION_VISUAL_MOCK_DATA = Object.freeze({
   ],
   founder: {
     project: { id: 'visual-founder-happora', name: 'Happora', domain: 'Retail & Commerce', stage: 'Validate', level: 2 },
-    opportunity: { title: 'Local experience research partner', status: 'published', requests: 3 },
+    opportunity: { allocationPercentage: 50, title: 'Local experience research partner', status: 'published', requests: 3 },
     request: { name: 'Nora Shah', role: 'Product researcher', summary: 'Can help interview local hosts and synthesize early feedback.' },
-    invitation: { name: 'Alex Morgan', role: 'Co-founder', message: 'Join us for the next product discovery sprint.' },
+    invitation: { allocationPercentage: 30, name: 'Alex Morgan', role: 'Co-founder', message: 'Join us for the next product discovery sprint.' },
   },
   activity: {
-    invitation: { projectName: 'Northstar AI', inviter: 'Noah Patel', role: 'Member', message: 'We would value your perspective on responsible product research.' },
+    invitation: { allocationPercentage: 30, projectName: 'Northstar AI', inviter: 'Noah Patel', role: 'Member', message: 'We would value your perspective on responsible product research.' },
     request: { projectName: 'Harbor Health', title: 'Community clinic product advisor', status: 'Pending Founder Review' },
     joined: [
-      { projectName: 'Aurora Materials', owner: 'Maya Chen', role: 'Member', stage: 'Build', level: 2 },
-      { projectName: 'Fieldnote', owner: 'Priya Nair', role: 'Co-founder', stage: 'Grow', level: 5 },
+      { allocationPercentage: 50, projectName: 'Aurora Materials', owner: 'Maya Chen', role: 'Member', stage: 'Build', level: 2 },
+      { allocationPercentage: 40, projectName: 'Fieldnote', owner: 'Priya Nair', role: 'Co-founder', stage: 'Grow', level: 5 },
     ],
   },
 });

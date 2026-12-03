@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { joinRoadmapSearch } from '../../features/roadmap/services/join_roadmap_navigation.js'
 import { useAuth } from '../../hooks/use_auth.js'
 import { Sidebar } from './Sidebar.jsx'
 import { Navbar } from './Navbar.jsx'
@@ -8,8 +8,6 @@ import { MobileNavigation } from './MobileNavigation.jsx'
 import { ProgressCelebration } from '../common/ProgressCelebration.jsx'
 import './FounderWorlds.css'
 import './labxshell.css'
-
-const JoinRoadmapPopup = lazy(() => import('../../features/roadmap/pages/JoinRoadmapPage.jsx').then(module => ({ default: module.JoinRoadmapPopup })))
 
 const pageTitles = {
   dashboard: 'Dashboard',
@@ -56,7 +54,7 @@ export function AppShell({ children }) {
         <Footer />
       </main>
       <ProgressCelebration key={user.id}/>
-      {user.role === 'founder' && section === 'roadmap' && new URLSearchParams(search).get('join') === '1' && <Suspense fallback={null}><JoinRoadmapPopup key={user.id} /></Suspense>}
+      {user.role === 'founder' && section === 'roadmap' && new URLSearchParams(search).get('join') === '1' && <Navigate to={`/roadmap?${joinRoadmapSearch(search, { view: new URLSearchParams(search).get('joinView') })}`} replace />}
     </div>
   )
 }

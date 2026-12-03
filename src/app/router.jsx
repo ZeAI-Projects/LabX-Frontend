@@ -33,6 +33,7 @@ const ProfilePage = lazyPage(() => import('../features/profile/pages/ProfilePage
 const ProjectsPage = lazyPage(() => import('../features/projects/pages/ProjectsPage.jsx'), 'ProjectsPage')
 const NewProjectPage = lazyPage(() => import('../features/projects/pages/NewProjectPage.jsx'), 'NewProjectPage')
 const JoinedRoadmapRoute = lazyPage(() => import('../features/roadmap/pages/JoinedRoadmaps.jsx'), 'JoinedRoadmapRoute')
+const RoadmapNotifications = lazyPage(() => import('../features/roadmap/pages/RoadmapNotifications.jsx'), 'RoadmapNotifications')
 const SocialPage = lazyPage(() => import('../features/social/pages/SocialPage.jsx'), 'SocialPage')
 
 function EntryRoute() {
@@ -241,7 +242,7 @@ export default function AppRouter() {
           <Route path="/achievements" element={<AchievementsPage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/notifications" element={<FeaturePlaceholder />} />
+          <Route path="/notifications" element={<RoadmapNotifications />} />
           <Route path="/leaderboard" element={<FounderOnly><LeaderboardPage /></FounderOnly>} />
           <Route path="/guild" element={<FounderFeature />} />
           <Route path="/social" element={<FounderOnly><SocialPage /></FounderOnly>} />

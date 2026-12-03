@@ -5,7 +5,7 @@ const demoExitKey = (userId, projectId, missionId) =>
 
 export function readDemoMissionExit(userId, projectId, missionId) {
   const request = localStore.readJSON(demoExitKey(userId, projectId, missionId), null);
-  if (!request || request.status !== 'pending' || request.missionId !== missionId) return null;
+  if (!request || !['pending', 'left'].includes(request.status) || request.missionId !== missionId) return null;
   return request;
 }
 
@@ -13,7 +13,7 @@ export function requestDemoMissionExit(userId, projectId, missionId) {
   const key = demoExitKey(userId, projectId, missionId);
   const existing = readDemoMissionExit(userId, projectId, missionId);
   if (existing) return existing;
-  const request = { missionId, status: 'pending', createdAt: new Date().toISOString() };
+  const request = { missionId, status: 'left', createdAt: new Date().toISOString() };
   localStore.writeJSONStrict(key, request);
   return request;
 }

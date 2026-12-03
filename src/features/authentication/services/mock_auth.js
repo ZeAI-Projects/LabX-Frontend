@@ -306,6 +306,32 @@ export function createMockAuthStore({
       return clone(updated.user);
     },
 
+    listRegisteredFounderEmails(prefix, expectedUserId = activeUserId, missionRole = '') {
+      const current = readSession()?.account.user;
+      if (!current || current.id !== expectedUserId || current.role !== 'founder') {
+        throw new Error('Your signed-in account changed. Sign in as a Founder to search members.');
+      }
+      const needle = normalizeEmail(prefix);
+      if (!needle) return [];
+      return [...readAccounts().values()]
+        .filter(({ user }) => {
+          if (user.role !== 'founder' || user.id === current.id || !user.email.startsWith(needle)) return false;
+          if (!missionRole) return true;
+          const profile = local.readJSON('labx:profile:v1:' + encodeURIComponent(user.id));
+          if (profile?.version !== 1 || profile.userId !== user.id || profile.details?.privacy?.skills === false) return false;
+          const skills = Array.isArray(profile.details?.skills) ? profile.details.skills.join(' ').toLowerCase() : '';
+          const keywords = {
+            Researcher: ['research', 'interview'], Designer: ['design', 'figma', 'ux', 'ui'],
+            'Product designer': ['product design', 'ux', 'ui', 'figma'], Developer: ['develop', 'program', 'coding', 'javascript', 'python', 'software', 'react'],
+            'Content writer': ['writ', 'content', 'copy'], 'Marketing specialist': ['market', 'seo'],
+            'Data analyst': ['data', 'analytics', 'sql'], 'Business analyst': ['business', 'analysis'],
+            'Community researcher': ['community', 'research'], Tester: ['test', 'quality assurance', 'qa'],
+          }[missionRole] || [missionRole.toLowerCase()];
+          return keywords.some(keyword => skills.split(/[^a-z]+/).some(word => word.startsWith(keyword)) || (keyword.includes(' ') && skills.includes(keyword)));
+        })
+        .map(({ user }) => user.email).sort((a, b) => a.localeCompare(b));
+    },
+
     findRegisteredFounderByEmail(emailInput, expectedUserId = activeUserId) {
       const current = readSession()?.account.user;
       if (!current || current.id !== expectedUserId || current.role !== 'founder') {

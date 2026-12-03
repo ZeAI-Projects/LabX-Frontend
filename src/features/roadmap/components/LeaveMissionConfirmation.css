@@ -1,0 +1,4 @@
+dialog.roadmap-leave-confirmation { width:min(400px,calc(100vw - 32px));height:fit-content;min-height:0;max-height:calc(100dvh - 32px);padding:26px;border-radius:12px;text-align:center; }
+.roadmap-leave-confirmation h2 { margin:0 0 12px;font-size:21px;line-height:1.3; }
+.roadmap-leave-confirmation p { margin:0;color:#b6c8dd;font-size:13px;line-height:1.65;overflow-wrap:anywhere; }
+.roadmap-leave-confirmation-actions { display:flex;justify-content:center;gap:10px;margin-top:22px; }

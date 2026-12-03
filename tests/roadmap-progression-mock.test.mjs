@@ -130,3 +130,50 @@ test('prototype completion reaches 100 percent without changing the real roadmap
   assert.equal(roadmap.completedCount, 75);
   assert.equal(roadmap.progressPercent, 100);
 });
+
+test('founder prototype drafts and completion preserve a separate pending member submission', () => {
+  const storage = memoryStorage();
+  const store = createRoadmapProgressionMockStore(storage);
+  const shared = { ...project, id: 'demo-roadmap-circuit-school', visualDemo: true, level: 2 };
+  const initial = store.read(shared, 'founder-1');
+  const id = initial.currentMilestoneId;
+  const member = initial.submissionsByMissionId[id];
+  assert.equal(member.status, 'submitted');
+  store.completeMission(shared, 'founder-1', id, { notes: 'Founder research draft', url: 'https://example.test/founder', submissionMode: 'manual', workOwner: 'founder', workStatus: 'draft' });
+  let saved = createRoadmapProgressionMockStore(storage).read(shared, 'founder-1');
+  assert.equal(saved.completedCount, initial.completedCount);
+  assert.equal(saved.founderWorkByMissionId[id].status, 'draft');
+  assert.deepEqual(saved.submissionsByMissionId[id], member);
+  store.completeMission(shared, 'founder-1', id, { notes: 'Founder final research', submissionMode: 'manual', workOwner: 'founder' });
+  saved = store.read(shared, 'founder-1');
+  assert.equal(saved.completedCount, initial.completedCount + 1);
+  assert.equal(saved.founderWorkByMissionId[id].status, 'completed');
+  assert.deepEqual(saved.submissionsByMissionId[id], member);
+  assert.throws(() => store.completeMission(shared, 'founder-1', id, { notes: 'duplicate', submissionMode: 'manual', workOwner: 'founder' }), /already completed/);
+  store.completeMission(shared, 'founder-1', id, { ...member, submissionMode: 'manual', workOwner: 'member-review' });
+  saved = store.read(shared, 'founder-1');
+  assert.equal(saved.completedCount, initial.completedCount + 1);
+  assert.equal(saved.submissionsByMissionId[id].status, 'completed');
+  assert.equal(saved.submissionsByMissionId[id].notes, member.notes);
+  assert.equal(saved.submissionsByMissionId[id].submittedBy, member.submittedBy);
+  assert.equal(saved.founderWorkByMissionId[id].notes, 'Founder final research');
+});
+
+test('founder can finish separate prototype work after approving a member', () => {
+  const store = createRoadmapProgressionMockStore(memoryStorage());
+  const shared = { ...project, id: 'demo-roadmap-circuit-school', visualDemo: true, level: 2 };
+  const initial = store.read(shared, 'founder-1');
+  const id = initial.currentMilestoneId;
+  const member = initial.submissionsByMissionId[id];
+  store.completeMission(shared, 'founder-1', id, { ...member, workOwner: 'member-review', submissionMode: 'manual' });
+  const saved = store.completeMission(shared, 'founder-1', id, { notes: 'Founder additional work', workOwner: 'founder', submissionMode: 'manual' });
+  assert.equal(saved.founderWorkByMissionId[id].notes, 'Founder additional work');
+  assert.equal(saved.submissionsByMissionId[id].notes, member.notes);
+  assert.equal(saved.completedCount, initial.completedCount + 1);
+});
+
+test('prototype member cannot write a founder contribution or draft', () => {
+  const store = createRoadmapProgressionMockStore(memoryStorage());
+  const joined = { ...project, visualCollection: 'joined', assignedMissionId: 'discover-l1-m1', assignmentWorkStatus: 'in_progress' };
+  for (const workStatus of ['draft', 'completed']) assert.throws(() => store.completeMission(joined, 'member', 'discover-l1-m1', { notes: 'Member impersonation', workOwner: 'founder', workStatus, submissionMode: 'manual' }), /only the founder/);
+});

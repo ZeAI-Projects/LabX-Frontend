@@ -2,10 +2,11 @@ import { ASSESSMENT_QUESTION_COUNT, DOMAIN_OPTIONS, validateAssessmentStep } fro
 
 export const PROJECTS_PER_PAGE = 10;
 export const PROJECT_STATUSES = [
-  ['pending', 'Assessment pending'],
-  ['in-progress', 'Assessment in progress'],
-  ['ready', 'Roadmap ready'],
-  ['completed', 'Roadmap completed'],
+  ['pending', 'Assessment Pending'],
+  ['ready', 'Roadmap Ready'],
+  ['in-progress', 'Roadmap Inprogress'],
+  ['completed', 'Roadmap Completed'],
+  ['abandoned', 'Abandoned'],
 ];
 export const PROJECT_SORTS = [
   ['updated', 'Recently updated'],
@@ -28,10 +29,27 @@ const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 export function formatRoadmapDate(value) {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) return '—';
-  const day = date.getDate();
-  const ordinal = day % 100 >= 11 && day % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th');
-  const monthAndYear = date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-  return `${day}${ordinal} ${monthAndYear}`;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(', ', ',');
+}
+
+export const filterValues = value => String(value || '').split('|').filter(Boolean);
+export const matchesFilter = (selection, value) => !selection || filterValues(selection).includes(value);
+
+export function roadmapStatus(project) {
+  const snapshot = project.roadmap_snapshot;
+  if (project.visualDemo) {
+    if (project.status === 'pending' && !project.assessment_completed) return 'pending';
+    if (project.status === 'completed' || snapshot?.isComplete) return 'completed';
+    if (project.status === 'abandoned') return 'abandoned';
+    return (snapshot?.completedCount || project.progressPercent > 0 || project.status === 'in-progress') ? 'in-progress' : 'ready';
+  }
+  if (!project.assessment_completed) return 'pending';
+  if (snapshot?.isComplete) return 'completed';
+  if (project.status === 'abandoned') return 'abandoned';
+  const started = snapshot?.completedCount > 0 || Object.keys(snapshot?.submissionsByMilestone || {}).length > 0
+    || Object.keys(snapshot?.founderWorkByMissionId || {}).length > 0
+    || [...Object.values(snapshot?.missionWorkflowsById || {}), ...Object.values(snapshot?.missionWorkflowsByAssignment || {})].some(work => (work?.status && work.status !== 'assigned') || work?.versions?.length || work?.evaluationJobs?.length);
+  return started ? 'in-progress' : 'ready';
 }
 
 export function projectDetails(project) {
@@ -39,7 +57,7 @@ export function projectDetails(project) {
     return {
       answeredCount: 0,
       domain: project.domain || '',
-      status: project.status,
+      status: roadmapStatus(project),
       progressPercent: project.progressPercent,
       stage: project.stage || '',
       level: project.level ?? null,
@@ -50,7 +68,7 @@ export function projectDetails(project) {
   return {
     answeredCount,
     domain: (project.assessment_completed ? project.assessment_result?.domain : DOMAIN_OPTIONS[(project.draft?.answers?.q1 || 0) - 1]) || '',
-    status: project.assessment_completed ? project.roadmap_snapshot?.isComplete ? 'completed' : 'ready' : answeredCount ? 'in-progress' : 'pending',
+    status: roadmapStatus(project),
     progressPercent: project.assessment_completed
       ? project.roadmap_snapshot?.progressPercent ?? null
       : Math.round(answeredCount / ASSESSMENT_QUESTION_COUNT * 100),
@@ -68,8 +86,8 @@ export function selectAllProjects(projects, { query = '', status = '', domain = 
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const filtered = projects.map((project) => ({ project, details: projectDetails(project) })).filter(({ project, details }) => {
     const text = `${project.name} ${project.description || ''} ${details.domain} ${project.created_by || ''}`.toLocaleLowerCase();
-    return (!status || details.status === status)
-      && (!domain || (details.domain || UNSET_DOMAIN) === domain)
+    return matchesFilter(status, details.status)
+      && matchesFilter(domain, details.domain || UNSET_DOMAIN)
       && words.every((word) => text.includes(word));
   });
   const timestamp = (value) => Date.parse(value) || 0;

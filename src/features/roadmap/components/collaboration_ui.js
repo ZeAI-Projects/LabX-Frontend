@@ -1,7 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { formatRoadmapDate } from '../../projects/services/project_list.js';
 import { ROADMAP_CHANGE_EVENT } from '../services/roadmap_collaboration.js';
 
-export const collaborationDate = (value) => value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+export const collaborationDate = formatRoadmapDate;
 export const collaborationStatus = (item, kind = 'invitation') => item.statusLabel || ({ pending: kind === 'request' ? 'Pending Founder Review' : 'Pending Member Response', accepted: 'Member Joins Startup Team', resolved: 'Already a team member', declined: kind === 'request' ? 'Declined by Founder' : 'Declined by Member' })[item.status] || item.status;
 
 function useCollaborationRevision() {

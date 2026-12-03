@@ -476,3 +476,19 @@ test('successful saves notify dashboard consumers, while reads and denied submis
     else delete globalThis.window
   }
 })
+
+test('manual submissions remove evidence requirements while preserving existing saved progress', () => {
+  const app = fixture();
+  const original = app.submit(firstId).submissionsByMilestone[firstId];
+  const next = app.submit('discover-l1-m2', { notes: 'Done', url: '', submissionMode: 'manual' });
+  assert.equal(next.completedCount, 2);
+  assert.deepEqual(next.submissionsByMilestone[firstId], original);
+  assert.equal(next.submissionsByMilestone['discover-l1-m2'].status, 'approved');
+  assert.deepEqual(next.submissionsByMilestone['discover-l1-m2'].checks, []);
+  const reloaded = app.reload().read(project.id, owner.id, owner.id);
+  assert.equal(reloaded.completedCount, 2);
+  assert.equal(reloaded.submissionsByMilestone['discover-l1-m2'].notes, 'Done');
+  const empty = app.submit('discover-l1-m3', { submissionMode: 'manual' });
+  assert.equal(empty.completedCount, 3);
+  assert.throws(() => app.submit('discover-l2-m2', { submissionMode: 'manual' }), /active/);
+});
