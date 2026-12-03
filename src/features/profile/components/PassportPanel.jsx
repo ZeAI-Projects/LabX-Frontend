@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Calendar, Check, CheckCircle2, Clock, Download, FileCheck2, FileText, Globe, LockKeyhole, MessageSquare, RefreshCw, Send, Shield, Sparkles, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, Clock, Download, FileCheck2, FileText, Globe, LockKeyhole, MessageSquare, RefreshCw, Send, Shield, Sparkles, Users } from 'lucide-react'
 import { ProfileDialog, ProfileField, ProfileInfoButton } from './ProfileDialog.jsx'
 import { passportStore } from '../services/passport_store.js'
 import { PASSPORT_PREVIEW_BENEFITS } from '../services/passport_benefits.js'
@@ -61,6 +61,8 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
     project_id: projects.some((project) => project.id === application.form?.project_id) ? application.form.project_id : '',
   }))
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const formRef = useRef(null)
   const [reading, setReading] = useState(false)
   const errorRef = useRef(null)
   const mountedRef = useRef(true)
@@ -68,8 +70,17 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
   const [draggingEvidence, setDraggingEvidence] = useState(false)
   const resubmit = ['more_info', 'rejected'].includes(application.status)
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; uploadVersion.current += 1 } }, [])
-  function change(key, value) { setForm((previous) => ({ ...previous, [key]: value })) }
+  function change(key, value) {
+    setForm((previous) => ({ ...previous, [key]: value }))
+    setFieldErrors((previous) => ({ ...previous, [key]: undefined }))
+  }
   function fail(err) {
+    if (err.fieldErrors) {
+      setError('')
+      setFieldErrors(err.fieldErrors)
+      requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus())
+      return
+    }
     setError(err.message || 'Your application could not be saved.')
     requestAnimationFrame(() => errorRef.current?.focus())
   }
@@ -87,7 +98,9 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
       validatePassportEvidence(next)
       if (mountedRef.current && uploadVersion.current === version) change('evidence', next)
     } catch (err) {
-      if (mountedRef.current && uploadVersion.current === version) fail(err)
+      if (mountedRef.current && uploadVersion.current === version) {
+        setFieldErrors((previous) => ({ ...previous, evidence: err.message || 'This file could not be read. Choose it again.' }))
+      }
     } finally {
       if (mountedRef.current && uploadVersion.current === version) setReading(false)
     }
@@ -117,6 +130,8 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
   }
   function persist(submit) {
     if (reading) return
+    setError('')
+    setFieldErrors({})
     try {
       if (submit) passportStore.submit(user.id, form)
       else passportStore.saveDraft(user.id, form)
@@ -125,7 +140,7 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
     } catch (err) { fail(err) }
   }
   return <ProfileDialog title="Founder Passport application" eyebrow="Private application" onClose={onClose} wide>
-    <form onSubmit={(event) => { event.preventDefault(); persist(true) }}>
+    <form ref={formRef} noValidate onSubmit={(event) => { event.preventDefault(); persist(true) }}>
       <div className="pf-dialog-content">
         <p className="pf-note pf-form-intro">Your application and evidence are private. Save a draft at any time, or complete the required fields to submit for review.</p>
         {error && <p className="pf-message pf-message--error" role="alert" ref={errorRef} tabIndex={-1}>{error}</p>}
@@ -135,21 +150,22 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
           {[
             ['legal_name', 'Legal name', 120, true], ['contact_email', 'Contact email', 254, true],
             ['city', 'City', 100, false], ['country', 'Country', 100, true],
-          ].map(([key, label, maxLength, required]) => <ProfileField key={key} label={label} required={required}><input aria-label={label} value={form[key]} type={key === 'contact_email' ? 'email' : 'text'} onChange={(event) => change(key, event.target.value)} maxLength={maxLength} required={required} /></ProfileField>)}
+          ].map(([key, label, maxLength, required]) => <ProfileField key={key} label={label} required={required} error={fieldErrors[key]}><input aria-label={label} value={form[key]} type={key === 'contact_email' ? 'email' : 'text'} onChange={(event) => change(key, event.target.value)} maxLength={maxLength} required={required} /></ProfileField>)}
         </div>
         <h3 className="pf-form-section"><span>02</span>Project and portfolio</h3>
         <div className="pf-form-grid">
-          <ProfileField label="Linked project (optional)" info="Optionally link an existing LabX project."><select aria-label="Linked project (optional)" value={form.project_id} onChange={(event) => change('project_id', event.target.value)}><option value="">No linked project</option>{form.project_id && !projects.some((project) => project.id === form.project_id) && <option value={form.project_id}>Linked project unavailable — choose no linked project</option>}{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></ProfileField>
-          <div className="pf-form-grid__full"><ProfileField label="Portfolio / evidence link (optional)" info="Add a portfolio or supporting link relevant to your venture."><input aria-label="Portfolio / evidence link (optional)" type="url" value={form.portfolio_url} maxLength={2048} placeholder="https://" onChange={(event) => change('portfolio_url', event.target.value)} /></ProfileField></div>
+          <ProfileField error={fieldErrors.project_id} label="Linked project (optional)" info="Optionally link an existing LabX project."><select aria-label="Linked project (optional)" value={form.project_id} onChange={(event) => change('project_id', event.target.value)}><option value="">No linked project</option>{form.project_id && !projects.some((project) => project.id === form.project_id) && <option value={form.project_id}>Linked project unavailable — choose no linked project</option>}{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></ProfileField>
+          <div className="pf-form-grid__full"><ProfileField error={fieldErrors.portfolio_url} label="Portfolio / evidence link (optional)" info="Add a portfolio or supporting link relevant to your venture."><input aria-label="Portfolio / evidence link (optional)" type="url" value={form.portfolio_url} maxLength={2048} placeholder="https://" onChange={(event) => change('portfolio_url', event.target.value)} /></ProfileField></div>
         </div>
-        <ProfileField label="Founder story" required info="Describe your venture, your contribution, and the progress represented by your evidence."><textarea aria-label="Founder story" rows={4} value={form.founder_story} required maxLength={3000} onChange={(event) => change('founder_story', event.target.value)} /></ProfileField>
+        <ProfileField error={fieldErrors.founder_story} label="Founder story" required info="Describe your venture, your contribution, and the progress represented by your evidence."><textarea aria-label="Founder story" rows={4} value={form.founder_story} required maxLength={3000} onChange={(event) => change('founder_story', event.target.value)} /></ProfileField>
         <h3 className="pf-form-section"><span>03</span>Supporting evidence</h3>
         <div className={`pf-upload-zone${draggingEvidence ? ' is-dragging' : ''}`} onDragEnter={handleEvidenceDragEnter} onDragOver={handleEvidenceDragOver} onDragLeave={handleEvidenceDragLeave} onDrop={handleEvidenceDrop}>
-          <ProfileField label="Supporting evidence" required info="Upload files that demonstrate your venture, contribution, and progress." hint="PDF, PNG, JPG, JPEG — Up to 3 files, 1 MiB each and 2 MiB combined."><input type="file" aria-label="Supporting evidence" aria-required="true" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple onChange={chooseEvidence} disabled={reading} /></ProfileField>
+          <ProfileField error={fieldErrors.evidence} label="Supporting evidence" required info="Upload files that demonstrate your venture, contribution, and progress." hint="PDF, PNG, JPG, JPEG — Up to 3 files, 1 MiB each and 2 MiB combined."><input type="file" aria-label="Supporting evidence" aria-required="true" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple onChange={chooseEvidence} disabled={reading} /></ProfileField>
           {form.evidence.length > 0 && <ul className="pf-file-list">{form.evidence.map((file, index) => <li key={`${file.name}-${index}`}><FileCheck2 size={17} aria-hidden="true" /><span>{file.name}<small>{Math.ceil(file.size / 1024)} KiB · saved with this application</small></span><button className="pf-text-button" type="button" disabled={reading} aria-label={`Remove evidence: ${file.name}`} onClick={() => change('evidence', form.evidence.filter((_, itemIndex) => itemIndex !== index))}>Remove</button></li>)}</ul>}
           {reading && <p className="pf-note" role="status">Reading supporting evidence…</p>}
         </div>
-        <div className="pf-consent"><input id="pf-application-confirmation" type="checkbox" aria-label="I confirm these details and supporting files are mine to submit." checked={form.consent} required onChange={(event) => change('consent', event.target.checked)} /><label htmlFor="pf-application-confirmation">I confirm these details and supporting files are mine to submit.<span className="pf-required" aria-hidden="true">*</span></label><ProfileInfoButton label="Application Confirmation">This bounded form demonstrates the application flow. It is not an official eligibility policy. You can save a draft and continue using LabX without applying.</ProfileInfoButton></div>
+        <div className="pf-consent"><input id="pf-application-confirmation" type="checkbox" aria-label="I confirm these details and supporting files are mine to submit." checked={form.consent} aria-invalid={fieldErrors.consent ? true : undefined} aria-describedby={fieldErrors.consent ? "pf-consent-error" : undefined} required onChange={(event) => change('consent', event.target.checked)} /><label htmlFor="pf-application-confirmation">I confirm these details and supporting files are mine to submit.<span className="pf-required" aria-hidden="true">*</span></label><ProfileInfoButton label="Application Confirmation">This bounded form demonstrates the application flow. It is not an official eligibility policy. You can save a draft and continue using LabX without applying.</ProfileInfoButton></div>
+        {fieldErrors.consent && <p id="pf-consent-error" className="pf-field-error" role="alert">{fieldErrors.consent}</p>}
       </div>
       <footer className="pf-dialog-actions"><button type="button" className="pf-button" onClick={onClose}>Cancel</button><button type="button" className="pf-button" disabled={reading} onClick={() => persist(false)}>Save draft</button><button type="submit" className="pf-button pf-button--gold" disabled={reading}><Send size={15} aria-hidden="true" />{resubmit ? 'Resubmit application' : 'Submit application'}</button></footer>
     </form>
@@ -231,7 +247,6 @@ export function PassportPanel({ user, profile, application, projects, onChanged 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault()
-        closePreview()
       } else if (event.key === 'Tab') {
         const focusable = popupRef.current?.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []
         if (focusable.length === 0) {
@@ -299,8 +314,9 @@ export function PassportPanel({ user, profile, application, projects, onChanged 
         </button>
       </div>
     </section>
-    {createPortal(<div className={`pf-passport-overlay${previewOpen ? ' pf-passport-overlay--open' : ''}`} aria-hidden={!previewOpen} inert={!previewOpen} onClick={(event) => { if (event.target === event.currentTarget) closePreview() }}>
-      <section ref={popupRef} className="pf-passport-popup" id="pf-passport-preview-dialog" role="dialog" tabIndex={-1} aria-modal="true" aria-labelledby="pf-passport-popup-title" aria-describedby="pf-passport-popup-description" onClick={(event) => { if (event.target === event.currentTarget) closePreview() }}>
+    {createPortal(<div className={`pf-passport-overlay${previewOpen ? ' pf-passport-overlay--open' : ''}`} aria-hidden={!previewOpen} inert={!previewOpen}>
+      <section ref={popupRef} className="pf-passport-popup" id="pf-passport-preview-dialog" role="dialog" tabIndex={-1} aria-modal="true" aria-labelledby="pf-passport-popup-title" aria-describedby="pf-passport-popup-description">
+        <header className="pf-passport-toolbar"><button type="button" className="ui-button ui-popup-back" onClick={closePreview} title="Back from Founder Identity" aria-label="Back from Founder Identity"><ArrowLeft size={18} aria-hidden="true" /></button></header>
         <div
           className={`pf-passport-popup__card${previewEntered ? ' pf-passport-popup__card--entered' : ''}`}
           ref={popupCardRef}

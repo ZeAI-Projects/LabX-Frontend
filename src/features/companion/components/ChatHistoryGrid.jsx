@@ -52,7 +52,7 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
   }
 
   return <tr className={session.id === activeId ? 'is-active' : undefined}>
-    <th scope="row" className="chats-table__name">
+    <th scope="row" data-label="Chat" className="chats-table__name">
       {editing
         ? <form className="chats-table__rename" onSubmit={saveTitle}>
           <label className="chats-sr-only" htmlFor={`chat-title-${session.id}`}>Chat name</label>
@@ -62,15 +62,15 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
         </form>
         : <span title={session.title}>{session.title}</span>}
     </th>
-    <td className="chats-table__description" title={description}>{description}</td>
-    <td className="chats-table__date"><time dateTime={session.createdAt}>{createdLabel(session.createdAt)}</time></td>
-    <td className="chats-table__actions">
+    <td className="chats-table__description" data-label="Description" title={description}>{description}</td>
+    <td className="chats-table__date" data-label="Created at"><time dateTime={session.createdAt}>{createdLabel(session.createdAt)}</time></td>
+    <td className="chats-table__actions" data-label="Actions">
       {deleting
         ? <div className="chats-table__confirm"><span>Delete?</span><button type="button" className="chats-table__confirm-delete" onClick={confirmDelete} disabled={busy}>Delete</button><button type="button" onClick={() => setDeleting(false)} disabled={busy}>Cancel</button></div>
         : <div className="chats-table__action-group">
           <button type="button" className="chats-table__open" onClick={() => onOpen(session.id)} disabled={busy}><MessageCircle size={14}/>Open</button>
-          <button type="button" className="sharp-icon-button" aria-label={`Edit chat: ${session.title}`} onClick={() => { setTitle(session.title); setEditing(true) }} disabled={busy}><Pencil size={15}/></button>
-          <button type="button" className="sharp-icon-button chats-table__delete" aria-label={`Delete chat: ${session.title}`} onClick={() => setDeleting(true)} disabled={busy}><Trash2 size={15}/></button>
+          <button type="button" className="sharp-icon-button" title="Edit chat" aria-label={`Edit chat: ${session.title}`} onClick={() => { setTitle(session.title); setEditing(true) }} disabled={busy}><Pencil size={15}/></button>
+          <button type="button" className="sharp-icon-button chats-table__delete" title="Delete chat" aria-label={`Delete chat: ${session.title}`} onClick={() => setDeleting(true)} disabled={busy}><Trash2 size={15}/></button>
         </div>}
     </td>
   </tr>
@@ -113,11 +113,11 @@ export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRe
       <div className="chats-all__header-actions">
         <div className="chats-all__search-count">
           <label className="chats-grid-search"><Search size={17}/><span className="chats-sr-only">Search all chats</span><input type="search" aria-label="Search all chats" placeholder="Search" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }}/></label>
-          <span className="chats-all__count">{sessions.length} {sessions.length === 1 ? 'chat' : 'chats'}</span>
         </div>
         <button type="button" className="chats-back-to-chat" onClick={onBack}><ArrowLeft size={15}/>Back to chat</button>
       </div>
     </header>
+    <div className="ui-mobile-sort"><label>Sort chats<select aria-label="Sort chats" value={sort} onChange={event => changeSort(event.target.value)}><option value="title">Chat name</option><option value="description">Description</option><option value="createdAt">Created at</option></select></label><button type="button" className="ui-button" onClick={() => { setDirection(current => current === 'asc' ? 'desc' : 'asc'); setPage(1) }}>{direction === 'asc' ? 'Ascending' : 'Descending'}</button></div>
     {filteredSessions.length
       ? <>
         <div className="chats-table-scroll" role="region" aria-label="All chats table" tabIndex={0}>

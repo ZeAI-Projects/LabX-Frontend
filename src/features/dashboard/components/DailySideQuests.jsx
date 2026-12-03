@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, CheckCircle2, Coins, Lightbulb, MessageCircle, Target, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Coins, Lightbulb, MessageCircle, Target } from 'lucide-react'
 import { dailySideQuestStore, SIDE_QUEST_CHANGE_EVENT } from '../services/daily_side_quests.js'
 import './DailySideQuests.css'
 
@@ -71,10 +71,10 @@ function DailyQuestDialog({ user, snapshot, onSnapshot, onClose, drafts, setDraf
     }
   }
 
-  return <dialog ref={dialogRef} className="sq-dialog" aria-labelledby={`${prefix}-title`} aria-describedby={`${prefix}-description`} onKeyDown={trapFocus} onCancel={(event) => { event.preventDefault(); if (!busyRef.current) onClose() }}>
+  return <dialog ref={dialogRef} className="sq-dialog" aria-labelledby={`${prefix}-title`} aria-describedby={`${prefix}-description`} onKeyDown={trapFocus} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
     <header className="sq-dialog-header">
       <div><span className="sq-eyebrow">A little extra, every day</span><h2 id={`${prefix}-title`}><Target size={24} aria-hidden="true" />Daily Quests</h2></div>
-      <button type="button" className="sq-close" aria-label="Close daily quests" onClick={onClose} disabled={busy}><X size={21} aria-hidden="true" /></button>
+      <button type="button" className="sq-close ui-popup-back" title="Back from daily quests" aria-label="Back from daily quests" onClick={onClose} disabled={busy}><ArrowLeft size={18} aria-hidden="true" /></button>
     </header>
     <p id={`${prefix}-description`} className="sq-intro">Small side quests for extra LabX coins. Choose a mission and complete it here.</p>
     <div className="sq-summary"><span>{snapshot.completedCount} / {snapshot.totalCount} completed today</span><strong><Coins size={16} aria-hidden="true" />{snapshot.todayCoins} coins earned today</strong></div>

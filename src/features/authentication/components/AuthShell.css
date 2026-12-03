@@ -180,3 +180,18 @@
 /* OTP panels display only the six-digit code. */
 .auth-demo-notice:has(> output) { text-align:center; }
 .auth-demo-notice > output { margin:0;font-size:1.125rem;letter-spacing:.22em; }
+.auth-review-demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, .18);
+  font-size: 12px;
+  color: #a8b8ca;
+}
+.auth-review-demo p { margin: 0; }
+.auth-review-demo button { background: none; border: 0; padding: 4px 0; cursor: pointer; }
+

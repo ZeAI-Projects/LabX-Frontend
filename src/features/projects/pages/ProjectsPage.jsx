@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Folder, FolderPlus, Pencil, Plus, Route, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Folder, FolderPlus, Pencil, Plus, Route, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useProjects } from '../hooks/use_projects.js';
 import { ASSESSMENT_QUESTION_COUNT } from '../../assessment/services/mock_assessment.js';
 import { paginationItems, projectDetails, projectDomains, PROJECT_SORTS, PROJECT_STATUSES, selectProjects, UNSET_DOMAIN } from '../services/project_list.js';
@@ -122,9 +122,9 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
   };
 
   return (
-    <dialog ref={dialogRef} className="projects-dialog" aria-labelledby="project-dialog-title" aria-describedby="project-dialog-description" onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
+    <dialog ref={dialogRef} className="projects-dialog" aria-labelledby="project-dialog-title" aria-describedby="project-dialog-description" onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
       <div className="projects-dialog__body">
-        <button type="button" className="projects-dialog__close" aria-label="Close dialog" disabled={saving} onClick={dismiss}><X size={20} /></button>
+        <button type="button" className="projects-dialog__close ui-popup-back" title="Back from dialog" aria-label="Back from dialog" disabled={saving} onClick={dismiss}><ArrowLeft size={18} aria-hidden="true" /></button>
         <span className={`projects-dialog__icon${isDelete ? ' projects-dialog__icon--danger' : ''}`} aria-hidden="true">{isDelete ? <Trash2 size={22} /> : <Pencil size={22} />}</span>
         <h2 id="project-dialog-title">{isDelete ? 'Delete project?' : 'Edit project name'}</h2>
         <p id="project-dialog-description">{isDelete ? <>This will permanently delete <strong>{project.name}</strong>, its assessment, and its roadmap. This cannot be undone.</> : 'Update the name shown on this project and its roadmap. Your assessment stays the same.'}</p>

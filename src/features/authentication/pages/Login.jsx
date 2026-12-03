@@ -5,6 +5,7 @@ import { useAuth } from '../../../hooks/use_auth.js';
 import { getLoginDestination } from '../../../utils/onboarding.js';
 import { AuthShell } from '../components/AuthShell';
 import { useAuthEffects } from '../components/gamified/useAuthEffects';
+import { REVIEW_DEMO_CREDENTIALS } from '../services/review_demo_config.js';
 
 export const Login = () => {
   const location = useLocation();
@@ -102,6 +103,15 @@ export const Login = () => {
           </button>
         </div>
       </form>
+      <div className="auth-review-demo">
+        <p>Review LabX with a populated demo account.</p>
+        <button type="button" className="forgot-pass-link" disabled={loading} onClick={() => {
+          setEmail(REVIEW_DEMO_CREDENTIALS.email);
+          setPassword(REVIEW_DEMO_CREDENTIALS.password);
+          setError(null);
+          setPasswordResetNotice(false);
+        }}>Fill demo login</button>
+      </div>
     </AuthShell>
   );
 };

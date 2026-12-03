@@ -3,7 +3,7 @@ import conferencePhoto from '../assets/conference.jpg'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Award, Bell, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Award, Bell, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { EVENT_CHANGE_EVENT, MAX_CERTIFICATE_BYTES, MOCK_EVENTS, REPORT_REASONS, eventPhase, eventStore, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../services/mock_events.js'
 import '../components/EventsPage.css'
@@ -13,7 +13,7 @@ import { Pagination } from '../../../components/common/Pagination.jsx'
 import { EventsSearchField, EventFiltersDropdown } from '../components/EventsDiscoveryControls.jsx'
 
 const INITIAL_FILTERS = {
-  query: '', category: 'all', format: 'all', sort: '', myPeriod: 'all', savedPeriod: 'all',
+  query: '', category: 'all', format: 'all', sort: 'soonest', myPeriod: 'all', savedPeriod: 'all',
   dateFrom: '', dateTo: '', location: '', eligibility: 'all', fee: 'all', prizes: 'all', sponsored: 'all',
 }
 const CERTIFICATE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
@@ -32,9 +32,9 @@ function EventsPopup({ dialogRef, titleId, returnFocusRef, onClose, className = 
       else returnFocusTarget?.focus({ preventScroll: true })
     }
   }, [dialogRef, returnFocusRef])
-  return <dialog ref={dialogRef} className={`events-dialog ${className}`} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose() }}>
+  return <dialog ref={dialogRef} className={`events-dialog ${className}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
     <div className="events-dialog__body">
-      <button autoFocus type="button" className="events-dialog__close" aria-label="Close events popup" onClick={onClose}><X size={19} aria-hidden="true" /></button>
+      <button autoFocus type="button" className="events-dialog__close ui-popup-back" title="Back from events popup" aria-label="Back from events popup" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button>
       {children}
     </div>
     {notification}
@@ -107,7 +107,7 @@ function OutcomeSummary({ outcome, onEdit, onCopy, copying }) {
   </section>
 }
 
-function EventDetails({ event, user, registration, outcome, saved, now, dialogRef, onClose, onChanged, onSaved, onViewMyEvents, onBack, backLabel }) {
+function EventDetails({ event, user, registration, outcome, saved, now, dialogRef, onChanged, onSaved, onViewMyEvents, onBack, backLabel }) {
   const detailsRef = useRef(null)
   const headingRef = useRef(null)
   const errorRef = useRef(null)
@@ -357,7 +357,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
             <button type="button" className="events-button events-button--primary" disabled={!availability.allowed} onClick={startRegistration}>{external && availability.allowed ? <ExternalLink size={16} aria-hidden="true" /> : <Ticket size={16} aria-hidden="true" />}{availability.label}</button>
             {!availability.allowed ? <p className="events-note">{availability.label === 'Not eligible' ? `This listing is for ${event.eligibility.toLowerCase()}.` : 'Registration is unavailable for this listing.'}</p> : <p className="events-note">{external ? 'External registration preview. Your saved confirmation is self-reported; no real payment is processed.' : 'Registration is saved locally. It does not reserve a place with the organizer.'}</p>}
           </div>}
-          <footer className="events-dialog__footer"><button type="button" className="events-text-button" onClick={() => showPanel('report')}><Flag size={15} aria-hidden="true" />Report listing</button><button type="button" className="events-button" onClick={onClose}>Close</button></footer>
+          <footer className="events-dialog__footer"><button type="button" className="events-text-button" onClick={() => showPanel('report')}><Flag size={15} aria-hidden="true" />Report listing</button></footer>
         </>}
         {panel === 'confirm' && <form onSubmit={register}>
           <div className="events-confirm-preview"><span className="events-section-icon"><Ticket size={24} aria-hidden="true" /></span><div><span className="events-eyebrow">Your next opportunity</span><h3>{event.title}</h3><p className="events-confirm-time"><Calendar size={16} aria-hidden="true" />{formatDate(event.startsAt)} IST</p></div></div>
@@ -376,7 +376,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
             <li><span className="events-step-number" aria-hidden="true">02</span><div><h3>Record your confirmation</h3><p>Enter a sample reference to try the tracker. This is your own record, not verification from the organizer or a payment provider.</p><label className="events-field"><span>Confirmation reference<span className="events-required" aria-hidden="true">*</span></span><input aria-label="Confirmation reference" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} required placeholder="e.g. REGISTRATION-01" /></label></div></li>
           </ol>
           {!availability.allowed && <p className="events-note">{availability.label}. A new confirmation cannot be recorded.</p>}
-          <div className="events-dialog__actions"><button type="button" className="events-button" onClick={() => showPanel('details')}><ArrowLeft size={15} aria-hidden="true" />Back</button><button type="submit" className="events-button events-button--primary" disabled={!availability.allowed || !reference.trim()}>Save external confirmation</button></div>
+          <div className="events-dialog__actions"><button type="button" className="events-button ui-popup-back" aria-label="Back to event details" title="Back to event details" onClick={() => showPanel('details')}><ArrowLeft size={18} aria-hidden="true" /></button><button type="submit" className="events-button events-button--primary" disabled={!availability.allowed || !reference.trim()}>Save external confirmation</button></div>
         </form>}
         {panel === 'participation' && <form onSubmit={saveParticipation}>
           <p className="events-dialog__description">{event.title}</p>
@@ -402,7 +402,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
           <label className="events-field"><span>Reason<span className="events-required" aria-hidden="true">*</span></span><select aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required><option value="">Select a reason</option>{REPORT_REASONS.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label className="events-field">Additional details (optional)<textarea aria-label="Additional details (optional)" rows={4} value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} maxLength={500} placeholder="Tell us what needs attention" /></label>
           <p className="events-note">The report is saved locally. It is not submitted to moderators or the organizer.</p>
-          <div className="events-dialog__actions"><button type="button" className="events-button" onClick={() => showPanel('details')}><ArrowLeft size={15} aria-hidden="true" />Back</button><button type="submit" className="events-button events-button--primary" disabled={!reason}>Save report</button></div>
+          <div className="events-dialog__actions"><button type="button" className="events-button ui-popup-back" aria-label="Back to event details" title="Back to event details" onClick={() => showPanel('details')}><ArrowLeft size={18} aria-hidden="true" /></button><button type="submit" className="events-button events-button--primary" disabled={!reason}>Save report</button></div>
         </form>}
       </div>
   )
@@ -413,7 +413,8 @@ function EventCard({ event, registration, outcome, saved, user, now, onSelect, o
   const phase = eventPhase(event, now)
   const trackingStatus = getTrackingStatus(event, registration, outcome, now)
   const status = registration ? trackingStatus : phase === 'past' ? 'Expired · Event ended' : availability.allowed ? 'Registration open' : availability.label
-  return <article className={`events-card${outcome ? ' events-card--completed' : ''}`} aria-labelledby={`event-title-${event.id}`}>
+  return <article className={`events-card${outcome ? ' events-card--completed' : ''}`} aria-labelledby={`event-title-${event.id}`}
+    onClick={(click) => { if (!click.target.closest('button, a, input, select')) { click.currentTarget.querySelector('[aria-label^="View details"]')?.focus(); onSelect(event) } }}>
     <div className="events-card__visual">
       <EventArtwork category={event.category}/>
       <img className="events-card__photo" src={["Workshop","Hackathon","Training","Mentoring"].includes(event.category) ? collaborationPhoto : conferencePhoto} alt="" loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true}} />
@@ -650,16 +651,17 @@ function EventsContent({ user }) {
       <div className="events-view-row"><nav className="events-views events-primary-views" aria-label="Event views">
         {[
           ['upcoming', 'Upcoming', Calendar], ['ongoing', 'Ongoing', Radio],
-          ['my', 'My Events', CalendarCheck2, totalRegistrations],
+          ['my', 'My Events', CalendarCheck2],
         ].map(([value, label, Icon, count]) => <button type="button" key={value} title={label} aria-label={count === undefined ? label : `${label} (${count})`} aria-pressed={filters.view === value} onClick={() => setFilter('view', value)}><Icon size={16} aria-hidden="true" /><span>{label}</span>{count !== undefined && <span className="events-view-count">{count}</span>}</button>)}
       </nav><nav className="events-views events-secondary-views" aria-label="Event collections">
         {[
-          ['saved', 'Saved Events', Bookmark, savedCount], ['past', 'Past Events', History], ['completed', 'Completed', CheckCircle2],
+          ['saved', 'Saved', Bookmark], ['past', 'Past Events', History], ['completed', 'Completed', CheckCircle2],
         ].map(([value, label, Icon, count]) => <button type="button" key={value} title={count === undefined ? label : `${label} (${count})`} aria-label={count === undefined ? label : `${label} (${count})`} aria-haspopup="dialog" aria-expanded={collectionView === value} onClick={() => selectCollection(value)}><Icon size={18} aria-hidden="true" /></button>)}
       </nav></div>
       {saveFeedback && !collectionView && !selected && <p className="events-feedback events-feedback--error" role="alert">{saveFeedback.text}</p>}
       {!collectionView && !selected && createPortal(<EventSaveToast key={toastId} notification={saveToast} />, document.body)}
       <section className="events-discovery-toolbar" aria-label="Find events">
+        <p className="ui-toolbar-description">Find events and opportunities for your next step.</p>
         <EventsSearchField value={filters.query} onChange={(value) => setFilter('query', value)} onSubmit={() => changePage(1)} />
         <EventFiltersDropdown filters={filters} onChange={setFilter} onClear={clearFilters} />
       </section>
@@ -668,7 +670,7 @@ function EventsContent({ user }) {
       {filtered.length === 0 ? <EventEmptyState view={view} savedCount={savedCount} /> : <div className="events-grid">{visible.map((event) => <EventCard key={event.id} event={event} registration={saved.registrations[event.id]} outcome={outcomes[event.id]} saved={Boolean(savedEvents[event.id])} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} />)}</div>}
       <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} itemLabel="events" onPageChange={changePage} label="Event pages" className="events-pagination" />
       <p className="events-page-footnote"><Radio size={13} aria-hidden="true" />Sample broadcast network · All times in IST · No real registrations, payments, or messages</p>
-      {(collectionView || selected) && <EventsPopup dialogRef={popupRef} titleId={selected ? 'event-dialog-title' : 'events-collection-title'} returnFocusRef={resultsHeadingRef} onClose={closePopup} className={collectionView ? 'events-collection-dialog' : ''} notification={<EventSaveToast key={toastId} notification={saveToast} />}>
+      {(collectionView || selected) && <EventsPopup dialogRef={popupRef} titleId={selected ? 'event-dialog-title' : 'events-collection-title'} returnFocusRef={resultsHeadingRef} onClose={selected && collectionView ? backToCollection : closePopup} className={collectionView ? 'events-collection-dialog' : ''} notification={<EventSaveToast key={toastId} notification={saveToast} />}>
         {collectionView && <div className="events-collection-content" hidden={Boolean(selected)}>
           <h2 id="events-collection-title" ref={collectionHeadingRef} tabIndex={-1}>{VIEW_NAMES[collectionView]}</h2>
           <EventsSearchField label={`Search ${VIEW_NAMES[collectionView].toLowerCase()}`} value={collectionQuery} onChange={searchCollection} onSubmit={() => collectionHeadingRef.current?.focus({ preventScroll: true })} />
@@ -677,7 +679,7 @@ function EventsContent({ user }) {
           {collectionEvents.length ? <EventList events={visibleCollection} registrations={saved.registrations} outcomes={outcomes} savedEvents={savedEvents} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} label={VIEW_NAMES[collectionView]} /> : <EventEmptyState view={collectionView} savedCount={savedCount} />}
           {collectionEvents.length > visibleCollection.length && <div className="events-show-more"><p className="events-note">Showing {visibleCollection.length} of {collectionEvents.length} events</p><button type="button" className="events-button" onClick={showMore}>Show more<ChevronDown size={16} aria-hidden="true" /></button></div>}
         </div>}
-        {selected && <EventDetails key={selected.id} event={selected} user={user} registration={saved.registrations[selected.id]} outcome={outcomes[selected.id]} saved={Boolean(savedEvents[selected.id])} now={now} dialogRef={popupRef} onClose={closePopup} onChanged={refresh} onSaved={notifySaved} onViewMyEvents={viewMyEvents} onBack={collectionView ? backToCollection : null} backLabel={collectionView ? `Back to ${VIEW_NAMES[collectionView]}` : undefined} />}
+        {selected && <EventDetails key={selected.id} event={selected} user={user} registration={saved.registrations[selected.id]} outcome={outcomes[selected.id]} saved={Boolean(savedEvents[selected.id])} now={now} dialogRef={popupRef} onChanged={refresh} onSaved={notifySaved} onViewMyEvents={viewMyEvents} onBack={collectionView ? backToCollection : null} backLabel={collectionView ? `Back to ${VIEW_NAMES[collectionView]}` : undefined} />}
       </EventsPopup>}
     </div>
   )

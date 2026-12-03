@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock3, FileCheck2, FlaskConical, History, Paperclip, RotateCcw, Send, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, FileCheck2, FlaskConical, History, Paperclip, RotateCcw, Send, Upload } from 'lucide-react';
 import { roadmapStore } from '../services/roadmap_store.js';
 import { MAX_EVIDENCE_BYTES, MISSION_NOTES_MIN_LENGTH } from '../services/roadmap_workflow.js';
 import { MISSION_WORKFLOW_LABELS } from '../services/mission_review.js';
@@ -81,8 +81,8 @@ export function MemberMissionDialog({ project, ownerId, userId, mission, roadmap
   const advance = (action) => perform('Updating simulated evaluation…', () => roadmapStore.advanceEvaluation(...args, { jobId: job.id, action }, userId));
   const fieldError = (key) => fields[key] ? <small id={`mr-${key}-error`} className="rm-error" role="alert">{fields[key]}</small> : null;
 
-  return <dialog ref={dialogRef} className="rm-dialog mr-dialog" aria-labelledby="member-mission-title" onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }} onClick={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
-    <div className="rm-dialog-head"><div><span className="rm-eyebrow">{project.name} · {mission.stageName} / Level {mission.level}</span><h2 id="member-mission-title">{mission.name}</h2></div><button type="button" className="rm-icon-button" disabled={Boolean(saving)} onClick={onClose} aria-label="Close mission"><X size={20} /></button></div>
+  return <dialog ref={dialogRef} className="rm-dialog mr-dialog" aria-labelledby="member-mission-title" onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
+    <div className="rm-dialog-head"><div><span className="rm-eyebrow">{project.name} · {mission.stageName} / Level {mission.level}</span><h2 id="member-mission-title">{mission.name}</h2></div><button type="button" className="rm-icon-button ui-popup-back" disabled={Boolean(saving)} onClick={onClose} title="Back from mission" aria-label="Back from mission"><ArrowLeft size={18} aria-hidden="true" /></button></div>
     <div className="rm-dialog-content" aria-busy={Boolean(saving)}>
       <div className="mr-status-row" role="status" aria-live="polite"><span className={`mr-status is-${work.status}`}><Clock3 size={15} />{MISSION_WORKFLOW_LABELS[work.status] || work.status}</span><span>{work.memberName || 'Assigned member'} · {work.latestVersion ? `Latest: version ${work.latestVersion}` : 'No submission yet'}</span></div>
       <div className="rm-mission-brief"><span className="rm-brief-icon"><FileCheck2 size={23} /></span><div><h3>Expected deliverable</h3><p>Create your {mission.name.toLowerCase()} for {project.name}. Explain your work, what you learned, and the next decision it supports. Provide at least {MISSION_NOTES_MIN_LENGTH} characters of notes and an evidence link or file.</p>{work.instructions && <p><strong>Founder instructions:</strong> {work.instructions}</p>}</div></div>

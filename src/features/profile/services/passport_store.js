@@ -31,16 +31,27 @@ const transitions = {
 
 function formFor(value, complete = false) {
   if (!isRecord(value)) throw new Error('Enter your passport application details.')
-  const form = Object.fromEntries(Object.entries(limits).map(([key, max]) => [key,
-    profileText(value[key] ?? '', key.replaceAll('_', ' '), max, complete && required.has(key)),
-  ]))
-  form.contact_email = profileEmail(value.contact_email ?? '', 'Contact email', complete)
-  form.portfolio_url = profileUrl(value.portfolio_url ?? '', 'Portfolio URL')
-  form.evidence = validatePassportEvidence(value.evidence ?? [])
-  if (typeof (value.consent ?? false) !== 'boolean') throw new Error('Choose whether to consent to this application.')
-  form.consent = value.consent ?? false
-  if (complete && !form.evidence.length) throw new Error('Attach at least one evidence file.')
-  if (complete && !form.consent) throw new Error('Confirm your consent before submitting.')
+  const form = {}
+  const fieldErrors = {}
+  function validate(key, read) {
+    try { form[key] = read() } catch (error) { fieldErrors[key] = error.message }
+  }
+  for (const [key, max] of Object.entries(limits)) {
+    validate(key, () => profileText(value[key] ?? '', key.replaceAll('_', ' '), max, complete && required.has(key)))
+  }
+  validate('contact_email', () => profileEmail(value.contact_email ?? '', 'Contact email', complete))
+  validate('portfolio_url', () => profileUrl(value.portfolio_url ?? '', 'Portfolio URL'))
+  validate('evidence', () => {
+    const evidence = validatePassportEvidence(value.evidence ?? [])
+    if (complete && !evidence.length) throw new Error('Attach at least one evidence file.')
+    return evidence
+  })
+  validate('consent', () => {
+    if (typeof (value.consent ?? false) !== 'boolean') throw new Error('Choose whether to consent to this application.')
+    if (complete && !value.consent) throw new Error('Confirm your consent before submitting.')
+    return value.consent ?? false
+  })
+  if (Object.keys(fieldErrors).length) throw Object.assign(new Error(Object.values(fieldErrors)[0]), { fieldErrors })
   return form
 }
 
@@ -106,7 +117,8 @@ export function createPassportStore({ storage = localStore, auth = mockAuth, now
   }
   function validateProject(userId, form) {
     if (form.project_id && !projects.listProjects(userId).some((project) => project.owner_id === userId && project.id === form.project_id)) {
-      throw new Error('Select one of your current projects, or clear the project selection.')
+      const message = 'Select one of your current projects, or clear the project selection.'
+      throw Object.assign(new Error(message), { fieldErrors: { project_id: message } })
     }
   }
   function write(userId, application, label, reason = '') {

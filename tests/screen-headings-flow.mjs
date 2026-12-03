@@ -69,7 +69,6 @@ try {
     { path: '/profile', title: 'Profile' },
     { path: '/guild', title: 'Guilds' },
     { path: '/social', title: 'Social' },
-    { path: '/notifications', title: 'Notifications' },
   ]
   for (const width of [320, 390, 901, 1101, 1440]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 })
@@ -77,7 +76,7 @@ try {
       await go(route.path)
       await page.getByRole('heading', { name: route.title, exact: true, level: 1 }).waitFor()
       assert.equal(await page.locator('.labx-navbar h1').innerText(), route.title, `${route.path}: shared header shows the current page title`)
-      assert.equal(await page.locator('.labx-navbar').getByRole('link', { name: 'Notifications', exact: true }).count(), 1, `${route.path}: notifications remain in the shared header`)
+      assert.equal(await page.locator('.labx-navbar').getByRole('button', { name: 'Notifications', exact: true }).count(), 1, `${route.path}: the notification popup remains available from the shared header`)
       await page.evaluate(() => document.fonts.ready)
       // The roadmap opens at its current mission; inspect the header at the top.
       await page.evaluate(() => window.scrollTo(0, 0))
@@ -144,14 +143,19 @@ try {
       }
     }
     await go('/dashboard')
-    await page.locator('.labx-navbar').getByRole('link', { name: 'Notifications', exact: true }).click()
-    await page.waitForURL('**/notifications')
-    await page.getByRole('heading', { name: 'Notifications', exact: true, level: 1 }).waitFor()
+    const bell = page.locator('.labx-navbar').getByRole('button', { name: 'Notifications', exact: true })
+    await bell.click()
+    await page.getByRole('dialog', { name: 'Notifications', exact: true }).waitFor()
+    assert.equal(new URL(page.url()).pathname, '/dashboard', 'Opening notifications preserves the underlying screen')
+    assert.equal(await page.locator('.labx-navbar h1').innerText(), 'Dashboard')
+    await closeDialog()
+    assert.equal(new URL(page.url()).searchParams.has('notifications'), false)
+    assert.ok(await bell.evaluate(element => element === document.activeElement), 'Closing the popup restores bell focus')
   }
   assert.deepEqual(errors, [], 'No browser runtime errors')
   assert.deepEqual(assetErrors, [], 'No missing assets')
   assert.deepEqual(network, [], 'No backend or external requests')
-  console.log('Screen heading checks passed: 12 routes at 320, 390, 901, 1101, and 1440px; unique titles, no obsolete header, usable controls, and no overlap or page overflow.')
+  console.log('Screen heading checks passed: 11 routes at 320, 390, 901, 1101, and 1440px; unique titles, usable controls, notification popups, and no overlap or page overflow.')
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: `${output}failure.png`, fullPage: true, animations: 'disabled' }).catch(() => {})
   throw error

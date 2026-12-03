@@ -105,7 +105,7 @@ function ProfileDetailsSection({ profile, publicView = false }) {
   const hasDetails = profile.skills?.length || profile.interests?.length || profile.goals || profile.professional_background || profile.education
   return <section className="pf-panel pf-overview-tile--details" aria-label="Profile details">
       <PanelHeading icon={Compass} title="The person behind the work" />
-      <div className="pf-panel-content" aria-label="Profile details content" tabIndex={0}>
+      <div className={`pf-panel-content${!hasDetails ? ' pf-panel-content--empty-details' : ''}`} aria-label="Profile details content" tabIndex={0}>
         {profile.skills?.length > 0 && <div className="pf-detail-group"><h4>Skills & expertise</h4><div className="pf-tags">{profile.skills.map((skill) => <span key={skill}>{skill}</span>)}</div></div>}
         {profile.interests?.length > 0 && <div className="pf-detail-group"><h4>Interests</h4><div className="pf-tags pf-tags--muted">{profile.interests.map((interest) => <span key={interest}>{interest}</span>)}</div></div>}
         {profile.goals && <div className="pf-detail-group"><h4><Target size={14} aria-hidden="true" />Goals & collaboration</h4><p>{profile.goals}</p></div>}
@@ -210,7 +210,7 @@ function ProfileContent({ user, refreshUser }) {
       <div className="pf-dossier-body"><ProfileIdentity profile={profile} completion={founder ? completion : null} application={application} />{founder && <ProfileSocialSummary />}</div>
       <div className="pf-account-strip"><button type="button" className="pf-text-button" onClick={() => setEditor('basics')}><Pencil size={13} aria-hidden="true" />Edit profile</button></div>
     </section>
-    <nav className="pf-tabs" aria-label="Profile sections"><button type="button" aria-pressed={!passportTab} onClick={() => chooseTab('overview')}><FileText size={16} aria-hidden="true" />Overview</button>{founder && <button type="button" aria-pressed={passportTab} onClick={() => chooseTab('passport')}><Shield size={16} aria-hidden="true" />Founder Passport{application?.status === 'approved' && <span className="pf-nav-dot" />}</button>}<span className="pf-tab-caption">Your profile, your pace</span></nav>
+    <nav className="pf-tabs" aria-label="Profile sections"><button type="button" aria-pressed={!passportTab} onClick={() => chooseTab('overview')}><FileText size={16} aria-hidden="true" />Overview</button>{founder && <button type="button" aria-pressed={passportTab} onClick={() => chooseTab('passport')}><Shield size={16} aria-hidden="true" />Founder Passport{application?.status === 'approved' && <span className="pf-nav-dot" />}</button>}</nav>
     {notice && <p className="pf-message" role="status">{notice}</p>}
     {passportTab ? <PassportPanel user={user} profile={profile} application={application} projects={snapshot.projects} onChanged={refresh} /> : <>
       {founder && <section className="pf-stats" aria-label="Your founder activity">{[[Folder, snapshot.projectCount, 'Projects'], [CheckCircle2, snapshot.achievements.completedQuests, 'Completed Missions'], [Award, snapshot.achievements.earnedBadgeCount, 'Earned badges'], [Coins, snapshot.achievements.pointsBalance, 'LabX Points']].map(([Icon, count, label]) => <div key={label}><span><Icon size={20} aria-hidden="true" /></span><dl><dt>{label}</dt><dd data-profile-stat={label}>{count}</dd></dl></div>)}</section>}

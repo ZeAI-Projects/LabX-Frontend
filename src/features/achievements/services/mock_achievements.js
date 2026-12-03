@@ -2,6 +2,7 @@ import { createSafeStorage, localStore } from '../../../services/storage/local_s
 import { createMockRoadmap } from '../../roadmap/services/mock_roadmap.js'
 import { readAchievementActivities } from './achievement_sources.js'
 import { roadmapAchievementProgress, streakAchievementProgress } from './achievement_progress.js'
+import { REVIEW_DEMO_ID, REVIEW_DEMO_POINTS } from '../../authentication/services/review_demo_config.js'
 
 export const ACHIEVEMENTS_CHANGE_EVENT = 'labx:achievements-change'
 
@@ -202,6 +203,7 @@ const DEMO_TRANSACTIONS = freeze([
 ])
 
 function transactionsFor(user) {
+  if (user?.id === REVIEW_DEMO_ID && user?.role === 'founder') return REVIEW_DEMO_POINTS
   return user?.id === 'demo-founder' && user?.role === 'founder' ? DEMO_TRANSACTIONS : []
 }
 

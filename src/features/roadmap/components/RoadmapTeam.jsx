@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { JoinRoadmapTrigger } from './JoinRoadmapTrigger.jsx';
-import { ArrowRight, Check, ClipboardCheck, Crown, LockKeyhole, Plus, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Crown, LockKeyhole, Plus, Users, X } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { collaborationStore } from '../services/roadmap_collaboration.js';
 import { createMockRoadmap } from '../services/mock_roadmap.js';
@@ -50,8 +50,8 @@ function TeamDialog({ project, roadmap, user, onClose, onChange }) {
   const missionCatalog = (roadmap?.stages || createMockRoadmap(project.assessment_result).stages).flatMap((stage) => stage.levels.flatMap((level) => level.milestones));
   useEffect(() => { const trigger = document.activeElement; const dialog = dialogRef.current; dialog.showModal(); return () => { dialog.close(); if (trigger?.isConnected) trigger.focus(); }; }, []);
   function changed() { refresh(); onChange?.(); }
-  return <dialog ref={dialogRef} className="roadmap-team-dialog" aria-labelledby="roadmap-team-title" onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <header className="roadmap-team-heading"><div><span className="roadmap-team-kicker">Build together</span><h2 id="roadmap-team-title">Roadmap team</h2><p>{project.name}</p></div><button type="button" className="roadmap-team-close" onClick={onClose} aria-label="Close roadmap team"><X size={20} /></button></header>
+  return <dialog ref={dialogRef} className="roadmap-team-dialog" aria-labelledby="roadmap-team-title" onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
+    <header className="roadmap-team-heading"><div><span className="roadmap-team-kicker">Build together</span><h2 id="roadmap-team-title">Roadmap team</h2><p>{project.name}</p></div><button type="button" className="roadmap-team-close ui-popup-back" onClick={onClose} title="Back from roadmap team" aria-label="Back from roadmap team"><ArrowLeft size={18} aria-hidden="true" /></button></header>
     <p className="roadmap-team-note">{isOwner ? 'Invite your team, review join requests, and assign missions. Accepted public requests and direct invitations lead to the same team access.' : 'See your team and mission assignments. The roadmap owner manages invitations, assignments, and submitted work.'}</p>
     {readError && <p className="roadmap-team-error" role="alert">{readError}</p>}
     {!readError && <><div className="roadmap-team-access" aria-label="Your team access"><span>Your role<strong>{roleLabel(team.memberRole)}</strong></span><span>{isOwner ? <><Crown size={15} />Team management</> : <><LockKeyhole size={15} />Read-only team overview</>}</span></div>

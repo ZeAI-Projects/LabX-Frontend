@@ -28,7 +28,7 @@ export function EventList({ events, registrations = {}, outcomes = {}, savedEven
 
         return (
           <li key={event.id}>
-            <article className="events-list-row events-list-row--compact" aria-labelledby={`event-list-title-${event.id}`}>
+            <article className="events-list-row events-list-row--compact" aria-labelledby={`event-list-title-${event.id}`} onClick={(click) => { if (!click.target.closest('button, a')) { click.currentTarget.querySelector('[aria-label^="View details"]')?.focus(); onSelect(event) } }}>
               <div className="events-list-row__content">
                 <span className="events-list-row__category">{event.category}</span>
                 <h3 id={`event-list-title-${event.id}`}>{event.title}</h3>

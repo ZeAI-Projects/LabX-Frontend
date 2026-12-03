@@ -5,6 +5,7 @@ import AppProviders from './providers.jsx'
 import AppRouter from './router.jsx'
 import { SharpProvider } from '../features/companion/components/SharpProvider.jsx'
 import '../styles/Refinement.css'
+import '../styles/GeneralUI.css'
 
 export default function App() {
   return (

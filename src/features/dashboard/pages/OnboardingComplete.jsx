@@ -64,8 +64,8 @@ function FounderProgress({ project, firstName }) {
 function ProjectSelector({ project, projects, onProjectChange }) {
   return <div className="db-roadmap-selector-row">
     <div className="db-roadmap-picker">
-      <label htmlFor="dashboard-roadmap">Select Roadmap</label>
-      <select id="dashboard-roadmap" value={project?.id || ''} disabled={!projects.length} onChange={(event) => onProjectChange(event.target.value)}>
+      <span className="db-roadmap-selected-name" aria-hidden="true">{project?.name || (projects.length ? 'Choose a roadmap' : 'No projects available')}</span>
+      <select id="dashboard-roadmap" aria-label="Select roadmap" title={project?.name || 'Choose a roadmap'} value={project?.id || ''} disabled={!projects.length} onChange={(event) => onProjectChange(event.target.value)}>
         {projects.length ? projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>) : <option value="">No projects available</option>}
       </select>
     </div>

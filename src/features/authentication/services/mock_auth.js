@@ -5,6 +5,7 @@ import {
 } from '../../../services/storage/local_storage.js';
 import { validatePassword } from '../validation/auth_validation.js';
 import { ILLUSTRATIVE_PLACEMENT } from '../../assessment/services/mock_assessment.js';
+import { REVIEW_DEMO_CREDENTIALS, REVIEW_DEMO_ID } from './review_demo_config.js';
 
 // These are public demo credentials. This frontend does not provide real authentication.
 export const DEMO_CREDENTIALS = Object.freeze({
@@ -93,7 +94,14 @@ export function createMockAuthStore({
 
   function readAccounts() {
     const saved = local.readJSON(AUTH_STORAGE_KEYS.profiles, []);
-    const accounts = new Map([[DEMO_CREDENTIALS.email, clone(DEMO_ACCOUNT)]]);
+    const accounts = new Map([
+      [DEMO_CREDENTIALS.email, clone(DEMO_ACCOUNT)],
+      [REVIEW_DEMO_CREDENTIALS.email, {
+        ...clone(DEMO_ACCOUNT),
+        user: { ...clone(DEMO_ACCOUNT.user), id: REVIEW_DEMO_ID, email: REVIEW_DEMO_CREDENTIALS.email,
+          full_name: 'Alex Morgan', username: 'alex.review', total_points: 1800, assessment_skipped: true },
+      }],
+    ]);
     if (Array.isArray(saved)) {
       saved.filter(isAccount).forEach((account) => {
         const email = normalizeEmail(account.user.email);
@@ -453,6 +461,10 @@ export function createMockAuthStore({
       // A reset in another tab while hashing must not revive old credentials.
       const latest = readAccounts().get(email);
       if (!latest || latest.password_verifier !== account.password_verifier) throw new Error(INVALID_CREDENTIALS_MESSAGE);
+      if (latest.user.id === REVIEW_DEMO_ID) {
+        const { seedReviewDemo } = await import('./review_demo_seed.js');
+        seedReviewDemo(local, latest.user, now());
+      }
       saveSession(latest, Boolean(rememberMe));
       activeUserId = account.user.id;
       return { user: clone(latest.user) };

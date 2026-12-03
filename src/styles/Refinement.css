@@ -138,21 +138,6 @@ a:hover > .labx-medal,button:hover .labx-medal.is-earned { transform: translateY
 .app-shell .lb-standing { margin-block: 14px 22px; border-color: #7c7cd661; }
 .app-shell .lb-next-rank strong { color: #e0d7ff; font-size: 13px; }
 .app-shell .lb-section-heading { margin-bottom: 12px; }
-.app-shell .lb-podium { max-width: 860px; padding-top: 0; gap: 10px; }
-.app-shell .lb-podium .lb-podium-card { padding: 10px 12px 32px; }
-.app-shell .lb-podium .lb-podium-card--1 { padding-bottom: 52px; }
-.app-shell .lb-podium .lb-podium-card--3 { padding-bottom: 22px; }
-.app-shell .lb-podium .lb-podium-card::after { height: 25px; }
-.app-shell .lb-podium .lb-podium-card--1::after { height: 45px; }
-.app-shell .lb-podium .lb-podium-card--3::after { height: 15px; }
-.app-shell .lb-podium-person,.app-shell .lb-podium .is-champion .lb-podium-person { margin-block: 9px 6px; }
-.app-shell .lb-podium-avatar { margin-bottom: 8px; }
-.app-shell .lb-podium .lb-avatar--large { width: 52px; height: 52px; font-size: 20px; border-radius: 16px; }
-.app-shell .lb-podium .is-champion .lb-avatar--large { width: 60px; height: 60px; font-size: 22px; }
-.app-shell .lb-podium-domain { font-size: 12px; padding: 3px 7px; }
-.app-shell .lb-podium-points { margin-block: 8px 3px; }
-.app-shell .lb-podium-points strong { font-size: 24px; }
-.app-shell .lb-podium-footer { padding-block: 6px; }
 .app-shell .lb-rankings { margin-top: 20px; }
 .app-shell .lb-table-scroll { max-height: clamp(320px,52svh,520px); }
 .app-shell .lb-row-you { background: #6660a62c; box-shadow: inset 3px 0 #a49af1; }
@@ -320,14 +305,6 @@ a:hover > .labx-medal,button:hover .labx-medal.is-earned { transform: translateY
   .achievement-next-checkpoint strong { font-size: 15px; }
   .app-shell .lb-header { margin-bottom: 16px; }
   .app-shell .lb-standing { padding: 13px; gap: 12px; }
-  .app-shell .lb-podium { gap: 4px; }
-  .app-shell .lb-podium .lb-podium-card { padding-inline: 4px; }
-  .app-shell .lb-podium .lb-avatar--large { width: 42px; height: 42px; font-size: 15px; }
-  .app-shell .lb-podium .is-champion .lb-avatar--large { width: 48px; height: 48px; font-size: 17px; }
-  .app-shell .lb-podium-domain { font-size: 11px; padding-inline: 3px; }
-  .app-shell .lb-podium-person h3 { font-size: 13px; }
-  .app-shell .lb-podium-person p { font-size: 11px; }
-  .app-shell .lb-podium-points strong { font-size: 19px; }
   .app-shell .lb-table-scroll { max-height: 440px; }
   .app-shell .rm-sticky-checkpoint { width: calc(100% - 8px); top: 8px; gap: 8px; padding-left: 10px; }
   .rm-sticky-checkpoint > div > small { max-width: 190px; }

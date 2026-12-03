@@ -117,8 +117,11 @@ try {
   await page.getByRole('link', { name: 'Open profile for Founder', exact: true }).click()
   await heading('Profile').waitFor()
   await page.getByText('founder@labx.demo', { exact: true }).waitFor()
-  await page.getByRole('link', { name: 'Notifications', exact: true }).click()
-  await heading('Notifications').waitFor()
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Notifications', exact: true }).waitFor()
+  assert.equal(new URL(page.url()).pathname, '/profile', 'Notifications open over the current page')
+  await closeDialog()
+  await heading('Profile').waitFor()
 
   await page.setViewportSize({ width: 320, height: 844 })
   await page.getByRole('button', { name: 'More navigation', exact: true }).click()

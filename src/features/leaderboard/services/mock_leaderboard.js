@@ -295,10 +295,15 @@ export function getLeaderboardSnapshot({
   const selectedFilterDomainIds = [...new Set(requestedFilterDomainIds
     .map((id) => domainById(id)?.id)
     .filter(Boolean))]
-  const rankings = allRankings.filter((founder) => (!query || normalizeText(`${founder.full_name} @${founder.username}`).includes(query))
+  const matches = allRankings.filter((founder) => (!query || normalizeText(`${founder.full_name} @${founder.username}`).includes(query))
     && (!requestedFilterDomainIds.length || founder.domains.some((membership) => selectedFilterDomainIds.includes(membership.id)))
     && (!stage || founder.stage === stage)
     && (!level || String(founder.level) === String(level)))
+  const isFiltering = Boolean(query || requestedFilterDomainIds.length || stage || level)
+  const rankings = isFiltering
+    ? (mode === 'momentum' ? rankPulseFounders(matches) : rankFounders(matches))
+      .map((founder, index) => ({ ...founder, rank: index + 1 }))
+    : matches
   const userStanding = allRankings.find((founder) => founder.is_current_user) ?? null
   const globalUserStanding = globalRankings.find((founder) => founder.is_current_user) ?? null
   const standingDomain = selectedDomains.find((entry) => globalUserStanding?.domains.some((membership) => membership.id === entry.id))

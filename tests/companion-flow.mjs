@@ -278,6 +278,14 @@ try {
   assert.equal(await page.locator('.sharp-dock').count(), 0, 'All Roadmap screens are free of the floating assistant')
   for (const route of ['/achievements', '/events', '/profile', '/notifications', '/guild', '/social']) {
     await go(route)
+    await page.locator('.app-shell__page').waitFor()
+    if (route === '/notifications') {
+      const notifications = page.getByRole('dialog', { name: 'Notifications', exact: true })
+      await notifications.waitFor()
+      assert.equal(new URL(page.url()).pathname, '/dashboard', 'Legacy notifications open over Dashboard')
+      await page.keyboard.press('Escape')
+      await notifications.waitFor({ state: 'hidden' })
+    }
     assert.equal(await page.locator('.sharp-dock').count(), 0, `${route} has no floating assistant`)
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Fingerprint, Megaphone, UserRoundPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Fingerprint, Megaphone, UserRoundPlus, Users } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { projectStore } from '../../projects/services/project_store.js';
 import { DailySideQuestCard } from '../../dashboard/components/DailySideQuests.jsx';
@@ -84,10 +84,10 @@ export function JoinRoadmapPopup() {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   }
 
-  return <dialog ref={dialogRef} className="join-roadmap-dialog" aria-labelledby="join-roadmap-dialog-title" aria-describedby="join-roadmap-dialog-description" onKeyDown={keepFocusInside} onCancel={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); close(); } }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+  return <dialog ref={dialogRef} className="join-roadmap-dialog" aria-labelledby="join-roadmap-dialog-title" aria-describedby="join-roadmap-dialog-description" onKeyDown={keepFocusInside} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
     <header className="join-roadmap-dialog-heading">
       <div><span className="roadmap-team-kicker"><Users size={14} aria-hidden="true" />Build together</span><h2 id="join-roadmap-dialog-title">Join Roadmap</h2><p id="join-roadmap-dialog-description">Discover a team, invite collaborators, and manage your requests.</p></div>
-      <button ref={closeRef} type="button" className="roadmap-team-close" onClick={close} aria-label="Close Join Roadmap"><X size={20} aria-hidden="true" /></button>
+      <button ref={closeRef} type="button" className="roadmap-team-close ui-popup-back" onClick={close} title="Back from Join Roadmap" aria-label="Back from Join Roadmap"><ArrowLeft size={18} aria-hidden="true" /></button>
     </header>
     <div className="join-roadmap-dialog-body"><JoinRoadmapSession key={user.id} user={user} /></div>
   </dialog>;

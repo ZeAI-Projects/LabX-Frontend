@@ -1,11 +1,17 @@
 import { Bell } from 'lucide-react'
 import { useEffect, useReducer } from 'react'
-import { Link } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { getMockPointsBalance } from '../../features/achievements/services/mock_achievements.js'
 import { getSideQuestCoinTotal, SIDE_QUEST_CHANGE_EVENT } from '../../features/dashboard/services/daily_side_quests.js'
 import { FloatingXp } from './FloatingXp.jsx'
+import { useNotifications } from '../../features/notifications/hooks/use_notifications.js'
+import { notificationPopupLocation } from '../../features/notifications/services/notification_navigation.js'
 
 export function Header({ user, title }) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const notificationsOpen = new URLSearchParams(location.search).get('notifications') === '1'
+  const { unreadCount } = useNotifications()
   const [, refresh] = useReducer(value => value + 1, 0)
   useEffect(() => {
     for (const event of ['storage', 'focus', SIDE_QUEST_CHANGE_EVENT]) window.addEventListener(event, refresh)
@@ -20,9 +26,10 @@ export function Header({ user, title }) {
       </div>
       <div className="labx-navbar-actions">
         <FloatingXp points={coins} />
-        <Link className="labx-notification-btn" to="/notifications" aria-label="Notifications">
+        <button type="button" className="labx-notification-btn" aria-label="Notifications" aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls="notifications-popup" onClick={() => navigate(notificationPopupLocation(location, true), { replace: true, preventScrollReset: true })} title={unreadCount ? `${unreadCount} unread notifications` : 'Notifications — all caught up'}>
           <Bell size={18} aria-hidden="true" />
-        </Link>
+          {unreadCount > 0 && <span className="labx-notification-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+        </button>
       </div>
     </div>
   )

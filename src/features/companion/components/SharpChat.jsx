@@ -80,7 +80,7 @@ function ChatComposer({ compact, workspace, founderWorkspace, busy, usage, notic
   useEffect(() => {
     if (!workspace || !input.current) return
     input.current.style.height = 'auto'
-    input.current.style.height = `${input.current.scrollHeight}px`
+    if (draft) input.current.style.height = `${input.current.scrollHeight}px`
   }, [draft, workspace])
 
   function submit(event) {
@@ -94,12 +94,12 @@ function ChatComposer({ compact, workspace, founderWorkspace, busy, usage, notic
   return <div className="sharp-composer">
     {notice && <p className="sharp-notice" role="status">{notice}</p>}
     <form onSubmit={submit}>
-      {workspace && founderWorkspace && !projectLocked && projects.length > 0 && <select className="chats-composer-project" aria-label="Project" value={context.project?.id || ''} disabled={busy} onChange={event => selectProject(event.target.value)}>
+      {workspace && founderWorkspace && !projectLocked && projects.length > 0 && <label className="chats-roadmap-control"><span aria-hidden="true">{context.project?.name || 'Roadmaps'}</span><select className="chats-composer-project" aria-label="Roadmaps" title={context.project?.name || 'Choose a roadmap'} value={context.project?.id || ''} disabled={busy} onChange={event => selectProject(event.target.value)}>
         <option value="">No project</option>
         {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-      </select>}
+      </select></label>}
       <div className="sharp-composer-input">
-        <textarea ref={input} aria-label={compact ? 'Message Zenith in quick chat' : 'Message Zenith'} placeholder="Ask Zenith a question..." value={draft} onChange={event => setDraft(event.target.value)} maxLength={2000} rows={1} onKeyDown={event => {
+        <textarea ref={input} aria-label={compact ? 'Message Zenith in quick chat' : 'Message Zenith'} placeholder={workspace ? 'Ask Zenith...' : 'Ask Zenith a question...'} value={draft} onChange={event => setDraft(event.target.value)} maxLength={2000} rows={1} onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault()
             event.currentTarget.form.requestSubmit()

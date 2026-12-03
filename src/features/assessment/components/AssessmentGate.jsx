@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowRight, ClipboardCheck, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ClipboardCheck } from 'lucide-react'
 import './AssessmentGate.css'
 
 export function AssessmentGate({ onStart, onDismiss }) {
@@ -19,8 +19,8 @@ export function AssessmentGate({ onStart, onDismiss }) {
 
   return (
     <dialog ref={dialogRef} className="assessment-gate" aria-labelledby="assessment-gate-title" aria-describedby="assessment-gate-description"
-      onCancel={(event) => { event.preventDefault(); dismiss() }}>
-      <button type="button" className="assessment-gate__close" aria-label="Close assessment reminder" onClick={dismiss}><X size={20} /></button>
+      onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
+      <button type="button" className="assessment-gate__close ui-popup-back" title="Back from assessment reminder" aria-label="Back from assessment reminder" onClick={dismiss}><ArrowLeft size={18} aria-hidden="true" /></button>
       <div className="assessment-gate__icon"><ClipboardCheck size={32} /></div>
       <h2 id="assessment-gate-title">Complete Initial Assessment</h2>
       <p id="assessment-gate-description">Complete the initial assessment to unlock your roadmap and see your starting point. Any answers you have already saved will be waiting for you.</p>

@@ -165,7 +165,7 @@ export default function AppRouter() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/profile/:userId" element={<ProfilePage />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/notifications" element={<FeaturePlaceholder />} />
+          <Route path="/notifications" element={<Navigate to="/dashboard?notifications=1" replace />} />
           <Route path="/leaderboard" element={<FounderOnly><LeaderboardPage /></FounderOnly>} />
           <Route path="/guild" element={<FounderFeature />} />
           <Route path="/social" element={<FounderOnly><FeaturePlaceholder /></FounderOnly>} />

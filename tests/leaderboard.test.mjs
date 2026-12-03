@@ -106,7 +106,7 @@ test('global founders sort by approved points and the podium follows their ranks
   assert.equal(snapshot.nextRankGap, null)
 })
 
-test('Pulse ranks by an equal-weight normalized combination and keeps filter matches at their original ranks', () => {
+test('Pulse ranks by an equal-weight normalized combination and retains the unfiltered board', () => {
   const pulse = getLeaderboardSnapshot({ mode: 'momentum' })
   assert.equal(pulse.totalFounders, 24)
   const maximums = {
@@ -202,7 +202,7 @@ test('multiple selected domains retain one ranking entry per founder and domain'
   assert.ok(singleMatch.allRankings.every(founder => selectedIds.includes(founder.ranking_domain_id)))
 })
 
-test('global domain filter accepts multiple IDs without changing global ranks', () => {
+test('global domain filter accepts multiple IDs without changing overall standings', () => {
   const projects = [project(demoUser, 0), project(demoUser, 1)]
   const global = getLeaderboardSnapshot({ user: demoUser, projects })
   const filtered = getLeaderboardSnapshot({ user: demoUser, projects, filterDomainIds: ['1', '2'] })
@@ -213,6 +213,38 @@ test('global domain filter accepts multiple IDs without changing global ranks', 
     .filter(founder => founder.domains.some(domain => ['1', '2'].includes(domain.id)))
     .map(founder => founder.id).sort())
   assert.equal(filtered.userStanding.rank, global.userStanding.rank)
+})
+
+test('filtered results are numbered consecutively in descending score order for each mode and scope', () => {
+  for (const mode of ['labx', 'momentum']) {
+    for (const filters of [
+      { stage: 'Build' }, { level: '3' }, { filterDomainIds: ['1', '2', '10'] },
+      { stage: 'Build', level: '3' }, { search: 'a' },
+      { scope: 'domain', domainIds: ['1', '2', '10'], search: 'a' },
+    ]) {
+      const options = { user: demoUser, projects: [project(demoUser, 9)], mode, ...filters }
+      const result = getLeaderboardSnapshot(options)
+      const rows = result.rankings
+      assert.ok(rows.length > 0, JSON.stringify(filters))
+      assert.deepEqual(rows.map(row => row.rank), rows.map((_, index) => index + 1))
+      const maximums = {
+        points: Math.max(0, ...rows.map(row => row.total_points)),
+        streak: Math.max(0, ...rows.map(row => row.momentum?.currentStreakDays ?? 0)),
+        missions: Math.max(0, ...rows.map(row => row.momentum?.completedMissions ?? 0)),
+      }
+      const score = row => mode === 'labx' ? row.total_points : (
+        (maximums.points ? row.total_points / maximums.points : 0)
+        + (maximums.streak ? (row.momentum?.currentStreakDays ?? 0) / maximums.streak : 0)
+        + (maximums.missions ? (row.momentum?.completedMissions ?? 0) / maximums.missions : 0)
+      ) / 3
+      assert.ok(rows.every((row, index) => !index || score(rows[index - 1]) >= score(row) - 1e-12))
+      const unfiltered = getLeaderboardSnapshot({ user: demoUser, projects: options.projects, mode, scope: filters.scope, domainIds: filters.domainIds })
+      assert.deepEqual(result.allRankings, unfiltered.allRankings)
+      for (const row of rows) {
+        assert.equal(row.global_rank, result.allRankings.find(original => original.id === row.id).global_rank)
+      }
+    }
+  }
 })
 
 test('blank or unknown domain selections remain empty and global ignores stale domain selections', () => {
@@ -230,13 +262,13 @@ test('blank or unknown domain selections remain empty and global ignores stale d
   assert.equal(getLeaderboardSnapshot({ scope: 'global', domainId: '2' }).totalFounders, 24)
 })
 
-test('search trims and folds case, whitespace, and accents without promoting results or changing the podium', () => {
+test('search trims and folds case, whitespace, and accents and ranks matches without changing the overall board', () => {
   const before = getLeaderboardSnapshot({ user: demoUser })
   const searched = getLeaderboardSnapshot({ user: demoUser, search: '  ELENA   garcia  ' })
   assert.equal(searched.matchedCount, 1)
   assert.equal(searched.rankings[0].full_name, 'Elena García')
-  assert.equal(searched.rankings[0].rank, before.allRankings.find((founder) => founder.full_name === 'Elena García').rank)
-  assert.ok(searched.rankings[0].rank > 3)
+  assert.equal(searched.rankings[0].rank, 1)
+  assert.equal(searched.rankings[0].global_rank, before.allRankings.find((founder) => founder.full_name === 'Elena García').global_rank)
   assert.deepEqual(searched.podium, before.podium)
   assert.deepEqual(searched.leader, before.leader)
   assert.deepEqual(searched.userStanding, before.userStanding)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, BookOpen, BrainCircuit, Check, FileText, History, Lightbulb, MessageCircle, Pencil, Plus, Settings2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, BrainCircuit, Check, FileText, History, Lightbulb, MessageCircle, Pencil, Plus, Settings2, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useSharp } from '../context/sharp_context.js'
 import { MEMORY_CATEGORIES, nextMove, PREVIEW_LIMIT } from '../services/sharp_preview.js'
 import { SharpRobot } from '../components/SharpRobot.jsx'
@@ -18,8 +18,8 @@ function MemoryEditor({ memory, onClose }) {
     node.showModal()
     return () => { node.close(); previousFocus?.focus?.() }
   }, [])
-  return <dialog ref={dialog} className="sharp-memory-dialog" aria-labelledby="sharp-memory-title" onCancel={e => { e.preventDefault(); e.stopPropagation(); onClose() }}>
-    <header><div><span className="sharp-eyebrow">You control what matters</span><h2 id="sharp-memory-title">{memory ? 'Edit memory' : 'Add a memory'}</h2></div><button className="sharp-icon-button" type="button" onClick={onClose} aria-label="Close memory editor"><X size={20}/></button></header>
+  return <dialog ref={dialog} className="sharp-memory-dialog" aria-labelledby="sharp-memory-title" onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
+    <header><div><span className="sharp-eyebrow">You control what matters</span><h2 id="sharp-memory-title">{memory ? 'Edit memory' : 'Add a memory'}</h2></div><button className="sharp-icon-button ui-popup-back" type="button" onClick={onClose} title="Back from memory editor" aria-label="Back from memory editor"><ArrowLeft size={18} aria-hidden="true" /></button></header>
     <form onSubmit={e => { e.preventDefault(); if (saveMemory(form)) onClose() }}>
       <label>Category<select aria-label="Category" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{MEMORY_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></label>
       <label>Memory title<input aria-label="Memory title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required maxLength={80} autoFocus/></label>

@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { ArrowDown, ArrowDownUp, ArrowRight, ArrowUp, Compass, Crown, Filter, Globe2, Info, Medal, Search, Sparkles, Target, Trophy, Users, X as XIcon, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowDown, ArrowDownUp, ArrowRight, ArrowUp, Compass, Crown, Globe2, Info, Medal, Search, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { useProjects } from '../../projects/hooks/use_projects.js'
 import { getLeaderboardSnapshot, LEADERBOARD_DOMAINS } from '../services/mock_leaderboard.js'
+import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
 import '../components/LeaderboardPage.css'
+import '../components/LeaderboardPodium.css'
 
 const points = value => value.toLocaleString('en-US')
 const initials = name => name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('')
@@ -23,9 +25,6 @@ const leaderboardProfileQuery = (scope, domainIds, mode) => {
   return `?${params.toString()}`
 }
 
-function RankPair({ founder, scope, className = '' }) {
- return <dl className={'lb-rank-pair '+className}><div><dt>{scope === 'domain' ? 'Domain Rank' : 'Global Rank'}</dt><dd>{rankLabel(founder?.rank)}</dd></div></dl>
-}
 function ProfileLink({ founder, children, avatar = false, profileQuery = '' }) {
  const href = founder.is_current_user ? '/profile' : `/leaderboard/founders/${encodeURIComponent(founder.id)}${profileQuery}`
  return <Link className="lb-profile-link" to={href} aria-label={avatar ? `View profile: ${founder.full_name}` : undefined}>{children}</Link>
@@ -289,7 +288,7 @@ function ThemedMultiSelect({ selectedValues, options, onChange, onClear, ariaLab
   </div>
 }
 
-function RankingRow({ founder, scope, mode, domains, effectiveDomainIds, highlightedId, personalPosition = false, onJumpToFounder, rowRef, pinnedHidden = false }) {
+function RankingRow({ founder, scope, mode, domains, effectiveDomainIds, highlightedId, personalPosition = false, filtered = false, onJumpToFounder, rowRef, pinnedHidden = false }) {
   const domain = domains.find(entry => entry.name === founder.domain)
   const profileQuery = leaderboardProfileQuery(scope, effectiveDomainIds, mode)
   const rowSuffix = founder.ranking_domain_id ? `-domain-${founder.ranking_domain_id}` : ''
@@ -316,8 +315,8 @@ function RankingRow({ founder, scope, mode, domains, effectiveDomainIds, highlig
     tabIndex={clickable ? 0 : -1}
     onClick={handleRowClick}
     onKeyDown={handleRowKeyDown}>
-    <td data-label={scope === 'global' ? 'Global Rank' : 'Domain Rank'}><span className={`lb-rank-mark${founder.rank <= 3 ? ` lb-rank-mark--${founder.rank}` : ''}`}>{founder.rank === 1 && <Crown size={13} aria-hidden="true" />}#{founder.rank}</span></td>
-    <td><div className="lb-row-identity"><ProfileLink founder={founder} avatar profileQuery={profileQuery}><Avatar founder={founder} /></ProfileLink><div><strong id={nameId}><ProfileLink founder={founder} profileQuery={profileQuery}>{founder.full_name}</ProfileLink></strong><span><ProfileLink founder={founder} profileQuery={profileQuery}>@{founder.username}</ProfileLink>{founder.is_current_user && <span className="lb-you">YOU</span>}{positionLabel && <span className="lb-position-label">Your position</span>}</span></div></div></td>
+    <td className="lb-centered-column" data-label={filtered ? 'Filtered Rank' : scope === 'global' ? 'Global Rank' : 'Domain Rank'}><span className={`lb-rank-mark${founder.rank <= 3 ? ` lb-rank-mark--${founder.rank}` : ''}`}>{founder.rank === 1 && <Crown size={13} aria-hidden="true" />}#{founder.rank}</span></td>
+    <td data-label="Founder"><div className="lb-row-identity"><ProfileLink founder={founder} avatar profileQuery={profileQuery}><Avatar founder={founder} /></ProfileLink><div><strong id={nameId}><ProfileLink founder={founder} profileQuery={profileQuery}>{founder.full_name}</ProfileLink></strong><span><ProfileLink founder={founder} profileQuery={profileQuery}>@{founder.username}</ProfileLink>{founder.is_current_user && <span className="lb-you">YOU</span>}{positionLabel && <span className="lb-position-label">Your position</span>}</span></div></div></td>
     <td data-label="Domain"><span className="lb-domain-label"><DomainName name={domain?.name || founder.domain} />{scope === 'global' && founder.domains.length > 1 && <DomainListTooltip
       domains={founder.domains.map(membership => ({
         id: membership.id,
@@ -327,8 +326,8 @@ function RankingRow({ founder, scope, mode, domains, effectiveDomainIds, highlig
       label={`Show all ${founder.domains.length} domains`}
     />}</span></td>
     <td className="lb-row-progress" data-label="Progress"><Progress founder={founder} /></td>
-    {mode === 'labx' ? <td className="lb-row-points" data-label="LabX Points">{points(founder.total_points)}</td>
-      : <><td data-label="Current Streak">{founder.momentum ? `${founder.momentum.currentStreakDays} days` : 'Unavailable'}</td><td data-label="Completed Mission">{founder.momentum?.completedMissions ?? 'Unavailable'}</td><td className="lb-row-points" data-label="LabX Points">{points(founder.total_points)}</td></>}
+    {mode === 'labx' ? <td className="lb-row-points lb-centered-column" data-label="LabX Points">{points(founder.total_points)}</td>
+      : <><td data-label="Current Streak">{founder.momentum ? `${founder.momentum.currentStreakDays} days` : 'Unavailable'}</td><td className="lb-centered-column" data-label="Completed Mission">{founder.momentum?.completedMissions ?? 'Unavailable'}</td><td className="lb-row-points lb-centered-column" data-label="LabX Points">{points(founder.total_points)}</td></>}
   </tr>
 }
 
@@ -347,7 +346,7 @@ function Dialog({ titleId, closeLabel = 'Close founder details', onClose, childr
     }
   }, [])
   return <dialog ref={ref} className="lb-dialog" aria-labelledby={titleId}
-    onCancel={event => { event.preventDefault(); onClose() }}
+    onCancel={event => { event.preventDefault(); event.stopPropagation() }}
     onKeyDown={event => {
       if (event.key !== 'Tab') return
       const targets = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])')].filter(element => element.getClientRects().length)
@@ -360,46 +359,43 @@ function Dialog({ titleId, closeLabel = 'Close founder details', onClose, childr
         event.preventDefault()
         first?.focus()
       }
-    }}
-    onClick={event => {
-      if (event.target !== event.currentTarget) return
-      const rect = event.currentTarget.getBoundingClientRect()
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose()
     }}>
-    <button type="button" autoFocus className="lb-dialog-close" aria-label={closeLabel} onClick={onClose}><XIcon size={20} /></button>
+    <button type="button" autoFocus className="lb-dialog-close ui-popup-back" title={closeLabel.replace(/^Close /, 'Back from ')} aria-label={closeLabel.replace(/^Close /, 'Back from ')} onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button>
     {children}
   </dialog>
 }
 
 function Podium({ founders, domains, mode, showDomain, scope, highlightedId, profileQuery, onJumpToFounder }) {
-  return <div className={`lb-podium${founders.length < 3 ? ' lb-podium--small' : ''}`}>
+  return <div className="lb-podium" data-count={founders.length}>
     {founders.map((founder, index) => {
       const domain = domains.find(entry => entry.name === founder.domain)
       const champion = founder.rank === 1
       const clickable = Boolean(founder.is_current_user)
+      const podiumId = scope === 'domain' ? `lb-podium-founder-${founder.id}-domain-${founder.ranking_domain_id}` : `lb-founder-${founder.id}`
       const handleClick = event => {
         if (event.target.closest('a, button, input, select')) return
-        onJumpToFounder(founder.id)
+        onJumpToFounder(founder.id, podiumId)
       }
       const handleKeyDown = event => {
         if (!['Enter', ' '].includes(event.key) || event.target.closest('a, button, input, select')) return
         event.preventDefault()
-        onJumpToFounder(founder.id)
+        onJumpToFounder(founder.id, podiumId)
       }
-      return <article key={founder.id} id={`lb-founder-${founder.id}`} tabIndex={clickable ? 0 : -1}
+      return <article key={founder.id} id={podiumId} tabIndex={clickable ? 0 : -1}
+        data-founder-id={founder.id}
         className={`lb-podium-card lb-podium-card--${index + 1}${champion ? ' is-champion' : ''}${highlightedId === founder.id ? ' lb-jump-highlight' : ''}`}
         aria-label={clickable ? `Your podium position, rank ${founder.rank}. Click to highlight your position.` : `Rank ${founder.rank}: ${founder.full_name}`}
         onClick={clickable ? handleClick : undefined}
         onKeyDown={clickable ? handleKeyDown : undefined}>
-        <div className="lb-podium-topline">{champion ? <Crown size={19} /> : <Medal size={17} />}<span>{champion ? 'Top founder' : index === 1 ? 'Runner-up' : 'On the podium'}</span><strong>#{founder.rank}</strong></div>
-        <div className="lb-podium-person"><div className="lb-podium-avatar"><ProfileLink founder={founder} avatar profileQuery={profileQuery}><Avatar founder={founder} large /></ProfileLink><span className="lb-podium-rank">{founder.rank}</span></div>
+        <div className="lb-podium-topline"><span className="lb-podium-place">{champion ? <Crown size={14} aria-hidden="true" /> : <Medal size={14} aria-hidden="true" />}<span>{champion ? 'Top founder' : founder.rank === 2 ? 'Runner-up' : 'Top three'}</span></span><span className="lb-podium-rank" aria-label={`${scope === 'domain' ? 'Domain' : 'Global'} Rank ${founder.rank}`}>#{founder.rank}</span></div>
+        <div className="lb-podium-person"><div className="lb-podium-avatar"><span className="lb-podium-orbit" aria-hidden="true" /><ProfileLink founder={founder} avatar profileQuery={profileQuery}><Avatar founder={founder} large /></ProfileLink></div>
           <h3><ProfileLink founder={founder} profileQuery={profileQuery}>{founder.full_name}</ProfileLink>{founder.is_current_user && <span className="lb-you">YOU</span>}</h3><p><ProfileLink founder={founder} profileQuery={profileQuery}>@{founder.username}</ProfileLink></p>
         </div>
         {showDomain && <span className="lb-podium-domain" title={founder.domain}>{domain?.name || founder.domain}</span>}
-        <RankPair founder={founder} scope={scope} className="lb-podium-ranks" />
-        <div className="lb-podium-points"><Zap size={15} /><strong>{points(founder.total_points)}</strong><span>LabX Points</span></div>
+        <div className="lb-podium-points"><strong>{points(founder.total_points)}</strong><span><Zap size={11} aria-hidden="true" />LabX Points</span></div>
         <p className="lb-podium-progress">{founder.stage || 'Getting started'}{founder.level ? ` · Level ${founder.level}` : ''}</p>
-        <div className="lb-podium-footer"><span>{founder.momentum?.source === 'demo' && mode === 'momentum' ? <span className="lb-demo-tag">DEMO DATA</span> : null}</span>{!founder.is_current_user && <span>Demo profile unavailable</span>}</div>
+        {founder.momentum?.source === 'demo' && mode === 'momentum' && <span className="lb-podium-demo">Demo activity</span>}
+        <div className="lb-podium-platform" aria-hidden="true"><span />{String(founder.rank).padStart(2, '0')}</div>
       </article>
     })}
   </div>
@@ -428,11 +424,7 @@ export function LeaderboardPage() {
   const [highlightedId, setHighlightedId] = useState(null)
   const [pinnedUserVisible, setPinnedUserVisible] = useState(true)
   const [showRules, setShowRules] = useState(false)
-  const [showFilters, setShowFilters] = useState(false)
-  const [filterPopoverPosition, setFilterPopoverPosition] = useState({ placement: 'below', left: 0, top: 0, maxHeight: 280, constrained: false })
-  const rankingTools = useRef(null)
-  const filterAnchor = useRef(null)
-  const filterPanel = useRef(null)
+  const [draftFilters, setDraftFilters] = useState({ domains: [], stage: '', level: '' })
   const tableScroll = useRef(null)
   const originalUserRow = useRef(null)
   const pinnedUserElement = useRef(null)
@@ -451,14 +443,17 @@ export function LeaderboardPage() {
   const { domains, rankings, podium, userStanding, globalUserStanding, requiresDomain, totalFounders, matchedCount, metrics } = snapshot
   const scopeLabel = scope === 'global' ? 'Global' : snapshot.selectedDomains.map(domain => domain.name).join(', ') || 'your selected domains'
   const isFiltering = Boolean(search || filterDomainIds.length || stageFilter || levelFilter)
-  const activeFilterCount = (scope === 'global' ? filterDomainIds.length : selectedDomainIds.length)
+  const activeFilterCount = Number((scope === 'global' ? filterDomainIds.length : selectedDomainIds.length) > 0)
     + [stageFilter, levelFilter].filter(Boolean).length
   const podiumIds = new Set(podium.map(founder => founder.id))
-  const userVisible = Boolean(userStanding && rankings.some(founder => founder.id === userStanding.id))
-  const showPodium = scope === 'global' && (!isFiltering || Boolean(userVisible && podiumIds.has(userStanding?.id)))
+  const showPodium = scope === 'global' && !isFiltering
+  const domainPodiums = scope === 'domain' ? snapshot.selectedDomains.map(domain => ({
+    ...domain,
+    founders: snapshot.allRankings.filter(founder => founder.ranking_domain_id === domain.id).slice(0, 3),
+  })).filter(domain => domain.founders.length > 0) : []
   const displayRankings = isFiltering ? rankings : snapshot.allRankings
   const allFoundersOnPodium = scope === 'global' && !isFiltering && totalFounders > 0 && podium.length === totalFounders
-  const shouldPinUser = Boolean(scope === 'global' && userStanding?.rank > 3 && (userVisible || !isFiltering))
+  const shouldPinUser = Boolean(scope === 'global' && userStanding?.rank > 3 && !isFiltering)
   const allStages = ['Discover', 'Validate', 'Build', 'Launch', 'Grow']
   const stageOrder = Object.fromEntries(allStages.map((stage, index) => [stage, index + 1]))
   const getSortValue = (founder, column) => {
@@ -487,7 +482,7 @@ export function LeaderboardPage() {
   const sortedRankings = useMemo(() => {
     const rows = [...displayRankings].filter(founder => !showPodium || !podiumIds.has(founder.id))
     rows.sort((left, right) => {
-      if (scope === 'domain' && left.is_current_user !== right.is_current_user) return left.is_current_user ? -1 : 1
+      if (!isFiltering && scope === 'domain' && left.is_current_user !== right.is_current_user) return left.is_current_user ? -1 : 1
       const direction = scope === 'domain' && sortDirection === 'desc' ? -1 : 1
       const result = compareValues(getSortValue(left, sortColumn), getSortValue(right, sortColumn)) * direction
       if (result !== 0) return result
@@ -498,10 +493,10 @@ export function LeaderboardPage() {
       return compareValues(left.rank ?? Number.MAX_SAFE_INTEGER, right.rank ?? Number.MAX_SAFE_INTEGER) * direction
     })
     return scope === 'global' && sortDirection === 'desc' ? rows.reverse() : rows
-  }, [displayRankings, podiumIds, showPodium, scope, sortColumn, sortDirection])
+  }, [displayRankings, podiumIds, showPodium, scope, sortColumn, sortDirection, isFiltering])
 
-  const scrollToFounder = id => {
-    const target = document.getElementById('lb-founder-'+id)
+  const scrollToFounder = (id, targetId) => {
+    const target = document.getElementById(targetId || 'lb-founder-'+id)
       ?? [...document.querySelectorAll('[data-founder-id]')].find(row => row.dataset.founderId === id)
     if (!target) return
     target.focus({ preventScroll: true })
@@ -511,10 +506,17 @@ export function LeaderboardPage() {
   const pageRows = useMemo(() => [...sortedRankings], [sortedRankings])
   const pinnedUserRow = shouldPinUser ? <RankingRow key={`personal-${userStanding.id}`} founder={{ ...userStanding, isPinned: true }} scope={scope} mode={mode} domains={domains} effectiveDomainIds={selectedDomainIds} highlightedId={highlightedId} onJumpToFounder={scrollToFounder} rowRef={pinnedUserElement} personalPosition pinnedHidden={!pinnedUserVisible} /> : null
 
-  const levels = [...new Set(snapshot.allRankings
-    .filter(founder => !stageFilter || founder.stage === stageFilter)
-    .map(founder => founder.level)
-    .filter(level => level != null))].sort((left, right) => left - right)
+  useLayoutEffect(() => {
+    const region = tableScroll.current
+    const header = region?.querySelector('thead')
+    if (!header) return undefined
+    const updateHeaderHeight = () => region.style.setProperty('--lb-header-height', `${header.getBoundingClientRect().height}px`)
+    updateHeaderHeight()
+    const observer = new ResizeObserver(updateHeaderHeight)
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [scope, mode, pageRows.length])
+
   useEffect(() => {
     if (!highlightedId) return
     const timer = window.setTimeout(() => setHighlightedId(null), 2400)
@@ -547,60 +549,8 @@ export function LeaderboardPage() {
     }
   }, [scope, mode, selectedDomainIds, shouldPinUser, pageRows])
 
-  useEffect(() => {
-    if (!showFilters) return
-    const closeOnOutsideClick = event => {
-      if (!rankingTools.current?.contains(event.target) && !filterPanel.current?.contains(event.target)) setShowFilters(false)
-    }
-    const closeOnEscape = event => {
-      if (event.key === 'Escape') setShowFilters(false)
-    }
-    document.addEventListener('pointerdown', closeOnOutsideClick)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [showFilters])
-
-  useLayoutEffect(() => {
-    if (!showFilters) return undefined
-    const updatePosition = () => {
-      const anchor = filterAnchor.current
-      const panel = filterPanel.current
-      if (!anchor || !panel) return
-      const anchorRect = anchor.getBoundingClientRect()
-      const gap = 8
-      const belowSpace = Math.max(0, window.innerHeight - anchorRect.bottom - gap - 8)
-      const aboveSpace = Math.max(0, anchorRect.top - gap - 8)
-      const borderHeight = panel.offsetHeight - panel.clientHeight
-      const naturalHeight = panel.scrollHeight + borderHeight
-      const panelWidth = panel.getBoundingClientRect().width
-      const minLeft = 8
-      const maxLeft = Math.max(minLeft, window.innerWidth - panelWidth - 8)
-      const left = Math.max(minLeft, Math.min(anchorRect.right - panelWidth, maxLeft))
-      const placement = belowSpace < naturalHeight && aboveSpace > belowSpace ? 'above' : 'below'
-      const availableSpace = placement === 'above' ? aboveSpace : belowSpace
-      const maxHeight = Math.min(280, availableSpace)
-      const panelHeight = Math.min(naturalHeight, maxHeight)
-      const top = placement === 'above' ? anchorRect.top - gap - panelHeight : anchorRect.bottom + gap
-      const constrained = availableSpace < naturalHeight
-      setFilterPopoverPosition(current => {
-        if (current.placement === placement && current.left === left && current.top === top && current.maxHeight === maxHeight && current.constrained === constrained) return current
-        return { placement, left, top, maxHeight, constrained }
-      })
-    }
-
-    updatePosition()
-    window.addEventListener('scroll', updatePosition, true)
-    window.addEventListener('resize', updatePosition)
-    return () => {
-      window.removeEventListener('scroll', updatePosition, true)
-      window.removeEventListener('resize', updatePosition)
-    }
-  }, [showFilters, filterDomainIds, stageFilter, levelFilter, selectedDomainIds])
-
-  const resetFilters = () => { setSearch(''); setSearchDraft(''); setFilterDomainIds([]); setStageFilter(''); setLevelFilter('') }
+  const resetRankingSort = () => { setSortColumn('rank'); setSortDirection('asc') }
+  const resetFilters = () => { resetRankingSort(); setSearch(''); setSearchDraft(''); setFilterDomainIds([]); setStageFilter(''); setLevelFilter('') }
   const setDomainSelection = ids => {
     resetFilters()
     const params = new URLSearchParams(searchParams)
@@ -609,9 +559,6 @@ export function LeaderboardPage() {
     if (ids.length) ids.forEach(id => params.append('domain', id))
     else params.set('domain', '')
     setSearchParams(params)
-  }
-  const toggleDomain = (selectedIds, updateSelection, id) => {
-    updateSelection(selectedIds.includes(id) ? selectedIds.filter(value => value !== id) : [...selectedIds, id])
   }
   const switchScope = next => {
     if (next === scope) return
@@ -623,13 +570,14 @@ export function LeaderboardPage() {
   }
   const changeMode = nextMode => {
     if (nextMode === mode) return
+    resetRankingSort()
     const params = new URLSearchParams(searchParams)
     params.set('scope', scope)
     if (nextMode === 'momentum') params.set('mode', nextMode)
     else params.delete('mode')
     setSearchParams(params)
   }
-  const submitSearch = event => { event.preventDefault(); setSearch(searchDraft.trim()) }
+  const submitSearch = event => { event.preventDefault(); resetRankingSort(); setSearch(searchDraft.trim()) }
   const changeSort = column => {
     if (sortColumn === column) {
       setSortDirection(current => current === 'asc' ? 'desc' : 'asc')
@@ -645,14 +593,14 @@ export function LeaderboardPage() {
       : <ArrowDown size={14} aria-hidden="true" />
   const headers = mode === 'labx'
     ? [
-        { key: 'rank', label: scope === 'global' ? 'Global Rank' : 'Domain Rank' },
+        { key: 'rank', label: isFiltering ? 'Filtered Rank' : scope === 'global' ? 'Global Rank' : 'Domain Rank' },
         { key: 'founder', label: 'Founder' },
         { key: 'domain', label: 'Domain' },
         { key: 'stage', label: 'Stage / Level' },
         { key: 'points', label: 'LabX Points' },
       ]
     : [
-        { key: 'rank', label: scope === 'global' ? 'Global Rank' : 'Domain Rank' },
+        { key: 'rank', label: isFiltering ? 'Filtered Rank' : scope === 'global' ? 'Global Rank' : 'Domain Rank' },
         { key: 'founder', label: 'Founder' },
         { key: 'domain', label: 'Domain' },
         { key: 'stage', label: 'Stage / Level' },
@@ -680,7 +628,7 @@ export function LeaderboardPage() {
       </section>}
       {requiresDomain ? <section className="lb-empty lb-empty--domain">
         <div className="lb-empty-icon"><Compass size={31} /></div><span className="lb-eyebrow">Find your field</span><h2>Choose domains</h2><p>{roadmapDomainIds.length ? 'Select one or more domains to see matching founders and rankings.' : 'No completed roadmap domains are associated with your account yet. Choose one or more domains to browse the leaderboard.'}</p>
-        <div className="lb-domain-field lb-empty-domain-select"><label>Domains</label><ThemedMultiSelect ariaLabel="Choose domains" placeholder="Choose domains" selectedValues={selectedDomainIds} onChange={id => toggleDomain(selectedDomainIds, setDomainSelection, id)} options={domains.map(domain => ({ value: domain.id, label: domain.name }))} /></div>
+        <div className="lb-domain-field lb-empty-domain-select"><label>Domains</label><ThemedMultiSelect ariaLabel="Choose domains" placeholder="Choose domains" selectedValues={selectedDomainIds} onChange={id => setDomainSelection(selectedDomainIds.includes(id) ? selectedDomainIds.filter(value => value !== id) : [...selectedDomainIds, id])} options={domains.map(domain => ({ value: domain.id, label: domain.name }))} /></div>
       </section> : <>
         {mode === 'momentum' && <p className="lb-momentum-note"><Info size={14} />Pulse ranks using an equal-weight combination of LabX Points, current streak, and completed missions, normalized within this board. Sample-founder activity values are demo fixtures; live cohort-wide streak history is unavailable.</p>}
         <div className="lb-mode-toggle" data-active={mode} role="group" aria-label="Leaderboard ranking mode">
@@ -689,40 +637,56 @@ export function LeaderboardPage() {
         </div>
 
         {scope === 'global' && podium.length > 0 && <section key={`hall-${scope}-${mode}-${selectedDomainIds.join('-')}`} className={`lb-hall lb-result-enter${showPodium ? '' : ' lb-hall--reserved'}`} aria-labelledby="lb-hall-title" aria-hidden={!showPodium}>
-          <div className="lb-section-heading"><div><span className="lb-eyebrow">{mode === 'labx' ? 'A little inspiration for your next big move' : 'Consistency and sustained founder activity'}</span><h2 id="lb-hall-title">Hall of Founders</h2></div></div>
+          <div className="lb-section-heading"><div><span className="lb-eyebrow">{mode === 'labx' ? 'Setting the pace' : 'Consistency in motion'}</span><h2 id="lb-hall-title">Hall of Fame</h2></div><span className="lb-hall-label"><Trophy size={14} aria-hidden="true" />Global leaders</span></div>
           <Podium founders={podium} domains={domains} scope={scope} highlightedId={highlightedId} mode={mode} showDomain={scope === 'global'} onJumpToFounder={scrollToFounder} profileQuery={leaderboardProfileQuery(scope, selectedDomainIds, mode)} />
         </section>}
+
+        {!isFiltering && domainPodiums.map(domain => <section key={`hall-domain-${domain.id}-${mode}`} className="lb-hall lb-hall--domain lb-result-enter" aria-labelledby={`lb-hall-title-${domain.id}`}>
+          <div className="lb-section-heading"><div><span className="lb-eyebrow">{mode === 'labx' ? 'Leading the field' : 'Consistency in motion'}</span><h2 id={`lb-hall-title-${domain.id}`}>{domain.name}</h2></div><span className="lb-hall-label"><Trophy size={14} aria-hidden="true" />Domain leaders</span></div>
+          <Podium founders={domain.founders} domains={domains} scope={scope} highlightedId={highlightedId} mode={mode} showDomain={false} onJumpToFounder={scrollToFounder} profileQuery={leaderboardProfileQuery(scope, [domain.id], mode)} />
+        </section>)}
 
         <section key={`rankings-${scope}-${mode}`} className="lb-rankings lb-result-enter" aria-labelledby="lb-rankings-title">
           <div className="lb-section-heading lb-ranking-heading">
             <div className="lb-ranking-title-row">
               <h2 ref={tableHeading} tabIndex={-1} id="lb-rankings-title">{mode === 'labx' ? 'LabX Rankings' : 'LabX Pulse Rankings'}<span className="lb-count">{isFiltering ? matchedCount : totalFounders}</span></h2>
-              <div ref={rankingTools} className="lb-ranking-tools">
-                <div className="lb-filter-anchor" ref={filterAnchor}><button type="button" className={`lb-tool-button${showFilters ? ' is-active' : ''}`} aria-label="Toggle ranking filters" title="Filters" aria-expanded={showFilters} onClick={() => setShowFilters(value => !value)}><Filter size={16} />{activeFilterCount > 0 && <span className="lb-tool-count">{activeFilterCount}</span>}</button>
-                {showFilters && createPortal(<div ref={filterPanel} className={`lb-compact-filter-panel lb-compact-filter-panel--${filterPopoverPosition.placement}${filterPopoverPosition.constrained ? ' lb-compact-filter-panel--constrained' : ''}`} style={{ left: `${filterPopoverPosition.left}px`, top: `${filterPopoverPosition.top}px`, maxHeight: `${filterPopoverPosition.maxHeight}px` }}>
-                  <label className="lb-filter-field">Domain<ThemedMultiSelect ariaLabel="Domain filter" placeholder={scope === 'global' ? 'All domains' : 'Choose domains'} selectedValues={scope === 'global' ? filterDomainIds : selectedDomainIds} onChange={id => scope === 'global' ? toggleDomain(filterDomainIds, setFilterDomainIds, id) : toggleDomain(selectedDomainIds, setDomainSelection, id)} onClear={() => scope === 'global' ? setFilterDomainIds([]) : setDomainSelection([])} options={domains.map(domain => ({ value: domain.id, label: domain.name }))} /></label>
-                  <label className="lb-filter-field">Stage<ThemedSelect ariaLabel="Stage filter" value={stageFilter} onChange={nextStage => {
-                    setStageFilter(nextStage)
-                    if (nextStage && levelFilter && !snapshot.allRankings.some(founder => founder.stage === nextStage && String(founder.level) === levelFilter)) setLevelFilter('')
-                  }} options={[{ value: '', label: 'All stages' }, ...allStages.map(stage => ({ value: stage, label: stage }))]} /></label>
-                  <label className="lb-filter-field">Level<ThemedSelect ariaLabel="Level filter" value={levelFilter} onChange={setLevelFilter} options={[{ value: '', label: 'All levels' }, ...levels.map(level => ({ value: String(level), label: `Level ${level}` }))]} /></label>
-                  {isFiltering && <button type="button" className="lb-reset" onClick={() => { resetFilters(); setShowFilters(false) }}>Clear filters</button>}
-                </div>, document.body)}</div>
-                <form className="lb-compact-search" role="search" onSubmit={submitSearch}><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search founders" placeholder="Search founders..." value={searchDraft} onChange={event => setSearchDraft(event.target.value)} maxLength={100} enterKeyHint="search" /></form>
+              <div className="lb-ranking-tools">
+                <form className="lb-compact-search" role="search" onSubmit={submitSearch}><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search founders" placeholder="Search founders..." value={searchDraft} onChange={event => { setSearchDraft(event.target.value); setSearch(event.target.value.trim()); resetRankingSort() }} maxLength={100} enterKeyHint="search" /></form>
+                <FilterPopover label="Toggle ranking filters" count={activeFilterCount}
+                  onOpen={() => setDraftFilters({ domains: scope === 'global' ? filterDomainIds : selectedDomainIds, stage: stageFilter, level: levelFilter })}
+                  onClear={() => { resetFilters(); if (scope === 'domain') setDomainSelection([]); setDraftFilters({ domains: [], stage: '', level: '' }) }}
+                  onApply={() => {
+                    resetRankingSort()
+                    if (scope === 'global') setFilterDomainIds(draftFilters.domains)
+                    else {
+                      const params = new URLSearchParams(searchParams)
+                      params.delete('domain')
+                      if (draftFilters.domains.length) draftFilters.domains.forEach(id => params.append('domain', id))
+                      else params.set('domain', '')
+                      setSearchParams(params)
+                    }
+                    setStageFilter(draftFilters.stage)
+                    setLevelFilter(draftFilters.level)
+                  }}>
+                  <label className="lb-filter-field">Domain<ThemedMultiSelect ariaLabel="Domain filter" placeholder={scope === 'global' ? 'All domains' : 'Choose domains'} selectedValues={draftFilters.domains} onChange={id => setDraftFilters(current => ({ ...current, domains: current.domains.includes(id) ? current.domains.filter(value => value !== id) : [...current.domains, id] }))} onClear={() => setDraftFilters(current => ({ ...current, domains: [] }))} options={domains.map(domain => ({ value: domain.id, label: domain.name }))} /></label>
+                  <label className="lb-filter-field">Stage<ThemedSelect ariaLabel="Stage filter" value={draftFilters.stage} onChange={stage => setDraftFilters(current => ({ ...current, stage, level: '' }))} options={[{ value: '', label: 'All stages' }, ...allStages.map(stage => ({ value: stage, label: stage }))]} /></label>
+                  <label className="lb-filter-field">Level<ThemedSelect ariaLabel="Level filter" value={draftFilters.level} onChange={level => setDraftFilters(current => ({ ...current, level }))} options={[{ value: '', label: 'All levels' }, ...[...new Set(snapshot.allRankings.filter(founder => !draftFilters.stage || founder.stage === draftFilters.stage).map(founder => founder.level).filter(level => level != null))].sort((a, b) => a - b).map(level => ({ value: String(level), label: 'Level ' + level }))]} /></label>
+                </FilterPopover>
               </div>
             </div>
             <div className="lb-ranking-subheading">
-              <p>{mode === 'labx' ? `${scopeLabel} · Ranked by approved LabX Points` : 'Ranked by an equal-weight combination of LabX Points, current streak, and completed missions.'}<span className={!isFiltering ? 'lb-filter-note--hidden' : undefined} aria-hidden={!isFiltering}> · Filters do not change rank positions.</span></p>
+              <p>{mode === 'labx' ? `${scopeLabel} · Ranked by approved LabX Points` : 'Ranked by an equal-weight combination of LabX Points, current streak, and completed missions.'}<span className={!isFiltering ? 'lb-filter-note--hidden' : undefined} aria-hidden={!isFiltering}> · Ranks reflect the current filtered results.</span></p>
               <span className="lb-rows-caption"><Users size={14} />A community in motion</span>
             </div>
           </div>
           <p className="lb-sr-only" role="status">{requiresDomain ? 'Choose a domain.' : `${matchedCount} founders shown in ${scopeLabel}${isFiltering ? ' with the current search and filters.' : '.'}`}</p>
+          <div className="ui-mobile-sort"><label>Sort rankings<select aria-label="Sort rankings" value={sortColumn} onChange={event => { setSortColumn(event.target.value); setSortDirection('asc') }}>{headers.map(header => <option key={header.key} value={header.key}>{header.label}</option>)}</select></label><button type="button" className="ui-button" onClick={() => setSortDirection(current => current === 'asc' ? 'desc' : 'asc')}>{sortDirection === 'asc' ? 'Ascending' : 'Descending'}</button></div>
           {pageRows.length ? <>
             <div ref={tableScroll} className="lb-table-scroll" role="region" aria-label="Founder rankings table" tabIndex={0}>
               <table aria-label={mode === 'labx' ? 'Founder rankings' : 'LabX Pulse rankings'} data-scope={scope}>
                 <thead>
                   <tr>{headers.map((header) => (
-                    <th key={header.key} scope="col" aria-sort={sortColumn === header.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'} className={header.key === 'points' ? 'lb-points-heading' : ''}>
+                    <th key={header.key} scope="col" aria-sort={sortColumn === header.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'} className={['rank', 'missions', 'points'].includes(header.key) ? 'lb-centered-column' : ''}>
                       <button type="button" className="lb-sort-column" onClick={() => changeSort(header.key)} aria-label={`Sort by ${header.label}`}>
                         <span>{header.label}</span>
                         <span className="lb-sort-indicator">{getHeaderSortIcon(header.key)}</span>
@@ -733,13 +697,13 @@ export function LeaderboardPage() {
                 <tbody>
                   {pinnedUserRow}
                   {pageRows.map(founder => (
-                    <RankingRow key={founder.ranking_domain_id ? `${founder.id}-${founder.ranking_domain_id}` : founder.id} founder={founder} scope={scope} mode={mode} domains={domains} effectiveDomainIds={selectedDomainIds} highlightedId={highlightedId} onJumpToFounder={scrollToFounder} rowRef={scope === 'global' && founder.id === userStanding?.id ? originalUserRow : undefined} />
+                    <RankingRow key={founder.ranking_domain_id ? `${founder.id}-${founder.ranking_domain_id}` : founder.id} founder={founder} filtered={isFiltering} scope={scope} mode={mode} domains={domains} effectiveDomainIds={selectedDomainIds} highlightedId={highlightedId} onJumpToFounder={scrollToFounder} rowRef={scope === 'global' && founder.id === userStanding?.id ? originalUserRow : undefined} />
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="lb-list-count">{pageRows.length} founders {isFiltering ? 'matched' : 'beyond the podium'}</p>
-          </> : <div className="lb-empty"><Search size={30} /><h3>{allFoundersOnPodium ? 'All founders are on the podium' : 'No founders found'}</h3><p>{allFoundersOnPodium ? 'More rankings will appear as founders join this domain.' : 'Try adjusting or resetting the search and filters. Founder ranks will not be renumbered.'}</p>{isFiltering && <button type="button" className="lb-primary" onClick={resetFilters}>Show all founders<ArrowRight size={16} /></button>}</div>}
+            <p className="lb-list-count">{pageRows.length} founders {isFiltering ? 'matched' : scope === 'domain' ? 'in selected domains' : 'beyond the podium'}</p>
+          </> : <div className="lb-empty"><Search size={30} /><h3>{allFoundersOnPodium ? 'All founders are on the podium' : 'No founders found'}</h3><p>{allFoundersOnPodium ? 'More rankings will appear as founders join this domain.' : 'Try adjusting or resetting the search and filters.'}</p>{isFiltering && <button type="button" className="lb-primary" onClick={resetFilters}>Show all founders<ArrowRight size={16} /></button>}</div>}
         </section>
       </>}
       <p className="lb-demo-note"><Sparkles size={13} />Development preview: leaderboard rankings and points use mock data. Domain-specific point allocation and ranks are not yet provided by the backend.</p>
@@ -751,7 +715,7 @@ export function LeaderboardPage() {
           <li><Zap size={18} /><div><strong>Points set the pace</strong><p>Founders rank by their all-time LabX Points. Approved activity counts; pending points do not.</p></div></li>
           <li><Target size={18} /><div><strong>LabX Pulse</strong><p>Pulse combines normalized LabX Points, current streak, and completed missions with equal weight. The consolidated score is used only to rank founders and is not displayed. The signed-in founder's values use available approved activity dates; sample founders are clearly marked demo fixtures.</p></div></li>
           <li><Globe2 size={18} /><div><strong>Global Rank and Domain Rank</strong><p>Global brings all founders together. Domain compares founders with a completed project assessment in that field. Each board displays only its own scope's rank.</p></div></li>
-          <li><Medal size={18} /><div><strong>Ties share a rank</strong><p>LabX ties share a rank when points match; Pulse ties share a rank when their combined scores match. Name searches keep the original rank within the selected scope. Your row is surfaced before Rank #4 in the default list without changing your rank.</p></div></li>
+          <li><Medal size={18} /><div><strong>Ties share a rank</strong><p>LabX ties share a rank when points match; Pulse ties share a rank when their combined scores match. Filtered results are ordered by the selected leaderboard score and numbered consecutively from 1. Your row is surfaced before Rank #4 in the default list without changing your rank.</p></div></li>
         </ul>
         <p className="lb-detail-note">Multiple projects never multiply your points. Your balance matches Achievements. LabX Points are recognition, with no cash value.</p>
         <Link to="/achievements" className="lb-primary lb-detail-action">See your points history<ArrowRight size={16} /></Link>

@@ -8,7 +8,7 @@
 .mobile-menu h2 { font-size: 1.1rem; margin-top: 5px; }
 .mobile-menu header button { display: grid; place-items: center; width: 44px; height: 44px; color: #cbd5e1; border: 1px solid #2b3a50; border-radius: 12px; }
 .mobile-menu__links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-.mobile-menu__links a { display: flex; align-items: center; gap: 10px; padding: 14px 10px; min-height: 50px; color: #b6c3d7; font-size: .78rem; border: 1px solid #243149; border-radius: 12px; background: #141f33; }
+.mobile-menu__links :is(a, button) { display: flex; align-items: center; gap: 10px; padding: 14px 10px; min-height: 50px; color: #b6c3d7; font-family: inherit; font-size: .78rem; text-align: left; border: 1px solid #243149; border-radius: 12px; background: #141f33; }
 .mobile-menu__links svg { flex-shrink: 0; }
 .mobile-menu__links a.active { color: #a5f3fc; border-color: #23627a; background: #143044; }
 .mobile-menu__logout { margin-top: 18px; min-height: 48px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fda4af; font-size: .8rem; border-top: 1px solid #29364a; padding-top: 12px; }
@@ -25,6 +25,6 @@
 .mobile-menu { margin: 0; }
 .mobile-menu__profile { display: flex; align-items: center; gap: 10px; padding: 16px 0 4px; }
 .mobile-menu__profile .labx-user-name, .mobile-menu__profile .labx-user-role { display: block; }
-.mobile-menu__links a { min-width: 0; }
-.mobile-menu__links a span { min-width: 0; overflow-wrap: anywhere; }
+.mobile-menu__links :is(a, button) { min-width: 0; }
+.mobile-menu__links :is(a, button) span { min-width: 0; overflow-wrap: anywhere; }
 .mobile-menu :is(a, button):focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }

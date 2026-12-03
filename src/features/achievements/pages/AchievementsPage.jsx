@@ -1,11 +1,12 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Award, BookOpen, Bookmark, Calendar, CheckCircle2, Coins, Compass, Flag, FolderPlus, HeartHandshake, Lock, MessageSquare, Mountain, Rocket, Route, Search, Shield, Sparkles, Target, Trophy, UserRound, Users, X, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Award, BookOpen, Bookmark, Calendar, CheckCircle2, Coins, Compass, Flag, FolderPlus, HeartHandshake, Lock, MessageSquare, Mountain, Rocket, Route, Search, Shield, Sparkles, Target, Trophy, UserRound, Users, X, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { ACHIEVEMENTS_CHANGE_EVENT, getAchievementsSnapshot } from '../services/mock_achievements.js'
 import '../components/AchievementsPage.css'
 import { Medal } from '../../../components/common/Medal.jsx'
 import { Pagination } from '../../../components/common/Pagination.jsx'
+import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
 
 const PAGE_SIZE = 10
 const badgeIcons = { flag: Flag, compass: Compass, mountain: Mountain, route: Route, zap: Zap, trophy: Trophy, users: Users, shield: Shield, rocket: Rocket, calendar: Calendar, profile: UserRound, user: UserRound, folder: FolderPlus, project: FolderPlus, book: BookOpen, target: Target, sparkles: Sparkles, handshake: HeartHandshake, message: MessageSquare, award: Award, bookmark: Bookmark }
@@ -13,7 +14,7 @@ const formatDate = (date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', 
 const progressLabel = (badge) => badge.progressLabel || (badge.metric === 'quests' ? 'approved missions' : 'completed levels')
 const progressText = (badge) => badge.metric === 'roadmapProgress' ? `${badge.current}% / ${badge.target}% roadmap progress` : `${badge.current} / ${badge.target} ${progressLabel(badge)}`
 
-function AchievementDialog({ labelledBy, onClose, children }) {
+function AchievementDialog({ labelledBy, title, onClose, children }) {
   const ref = useRef(null)
   useEffect(() => {
     const dialog = ref.current
@@ -22,8 +23,8 @@ function AchievementDialog({ labelledBy, onClose, children }) {
     return () => { dialog.close(); queueMicrotask(() => { if (trigger?.isConnected) trigger.focus() }) }
   }, [])
   return (
-    <dialog ref={ref} className="achievements-dialog" aria-labelledby={labelledBy} onCancel={(event) => { event.preventDefault(); onClose() }}>
-      <button autoFocus className="achievements-dialog__close" type="button" onClick={onClose} aria-label="Close achievement details"><X size={20} /></button>
+    <dialog ref={ref} className="achievements-dialog" aria-labelledby={labelledBy} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
+<header className="ui-dialog-heading"><h2 id={labelledBy}>{title}</h2><button autoFocus className="achievements-dialog__close ui-popup-back" type="button" title="Back from achievement details" onClick={onClose} aria-label="Back from achievement details"><ArrowLeft size={18} aria-hidden="true" /></button></header>
       {children}
     </dialog>
   )
@@ -34,9 +35,11 @@ export function AchievementsPage() {
   const isFounder = user?.role === 'founder'
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState('locked')
+  const [controls, setControls] = useState({ category: 'all', sort: 'progress' })
+  const [draftControls, setDraftControls] = useState(controls)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
-  const collectionHeading = useRef(null)
+  const collectionToolbar = useRef(null)
   const searchInput = useRef(null)
   const [, refresh] = useReducer((value) => value + 1, 0)
   useEffect(() => {
@@ -50,7 +53,12 @@ export function AchievementsPage() {
   const search = query.trim().toLocaleLowerCase()
   const matching = badges.filter((badge) => [badge.name, badge.description, badge.criteria, badge.category].filter(Boolean).join(' ').toLocaleLowerCase().includes(search))
   const matchingEarned = matching.filter((badge) => badge.isEarned).length
-  const filtered = matching.filter((badge) => filter === 'earned' ? badge.isEarned : !badge.isEarned)
+  const categories = [...new Set(badges.map(badge => badge.category || 'General'))].sort()
+  const filtered = matching.filter((badge) => (filter === 'earned' ? badge.isEarned : !badge.isEarned)
+    && (controls.category === 'all' || (badge.category || 'General') === controls.category))
+    .sort((a, b) => (controls.sort === 'name' ? 0 : controls.sort === 'recent'
+      ? (Date.parse(b.earnedAt) || 0) - (Date.parse(a.earnedAt) || 0)
+      : b.progress - a.progress) || a.name.localeCompare(b.name))
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
   const pageStart = (currentPage - 1) * PAGE_SIZE
@@ -74,8 +82,8 @@ export function AchievementsPage() {
 
   function changePage(value) {
     setPage(value)
-    collectionHeading.current?.focus({ preventScroll: true })
-    collectionHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    collectionToolbar.current?.focus({ preventScroll: true })
+    collectionToolbar.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }
 
   function selectBadge(badge) {
@@ -95,20 +103,26 @@ export function AchievementsPage() {
         <div><Lock size={20} /><span>Unearned badges</span><strong>{badges.length - earnedBadgeCount}</strong></div>
       </section>
 
-      <div className="achievements-section-heading achievements-collection-heading">
-        <h2 ref={collectionHeading} tabIndex={-1}>Your achievements</h2>
-        <div className="achievements-search">
+      <div className="achievements-section-heading achievements-collection-heading" ref={collectionToolbar} tabIndex={-1} role="group" aria-label="Achievement controls">
+        <div className="achievements-filters" aria-label="Filter achievements">
+          {filters.map(([value, label, count]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => changeFilter(value)}>{label}<span>{count}</span></button>)}
+        </div>
+        <div className="achievements-toolbar-controls"><div className="achievements-search">
           <Search size={17} aria-hidden="true" />
           <input ref={searchInput} type="search" aria-label="Search achievements" placeholder="Search achievements" value={query} onChange={(event) => changeQuery(event.target.value)} />
           {query && <button type="button" onClick={clearSearch} aria-label="Clear achievement search"><X size={16} aria-hidden="true" /></button>}
         </div>
-      </div>
-      <div className="achievements-filters" aria-label="Filter achievements">
-        {filters.map(([value, label, count]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => changeFilter(value)}>{label}<span>{count}</span></button>)}
+        <FilterPopover label="Filter achievements" count={Number(controls.category !== 'all')}
+          onOpen={() => setDraftControls(controls)}
+          onClear={() => { const next = { category: 'all', sort: 'progress' }; setControls(next); setDraftControls(next); setPage(1) }}
+          onApply={() => { setControls(draftControls); setPage(1) }}>
+          <label>Category<select aria-label="Achievement category" value={draftControls.category} onChange={event => setDraftControls(current => ({ ...current, category: event.target.value }))}><option value="all">All categories</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+          <label>Sort by<select aria-label="Sort achievements" value={draftControls.sort} onChange={event => setDraftControls(current => ({ ...current, sort: event.target.value }))}><option value="progress">Highest progress</option><option value="name">Name A–Z</option><option value="recent">Recently earned</option></select></label>
+        </FilterPopover></div>
       </div>
       {visible.length === 0 ? (
         <div className="achievements-status" role="status">
-          <Trophy size={32} /><h3>{search ? `No ${filter === 'earned' ? 'earned' : 'unearned'} achievements match your search` : filter === 'earned' ? 'Your first achievement is ahead' : 'Your collection is complete'}</h3>
+          <Trophy size={32} /><h3>{controls.category !== 'all' ? 'No achievements match this category' : search ? `No ${filter === 'earned' ? 'earned' : 'unearned'} achievements match your search` : filter === 'earned' ? 'Your first achievement is ahead' : 'Your collection is complete'}</h3>
           <p>{search ? 'Try a different name, category, or unlock condition.' : filter === 'earned' ? 'Explore the collection to find your next step on LabX.' : 'You have earned every achievement. Revisit the moments that brought you here.'}</p>
           {search ? <button className="achievements-link-button" type="button" onClick={clearSearch}>Clear search <X size={16} /></button> : <button className="achievements-link-button" type="button" onClick={() => changeFilter(filter === 'earned' ? 'locked' : 'earned')}>{filter === 'earned' ? 'Explore achievements' : 'View earned achievements'} <ArrowRight size={16} /></button>}
         </div>
@@ -132,9 +146,9 @@ export function AchievementsPage() {
         </>
       )}
 
-      {selectedBadge && <AchievementDialog key={selectedBadge.id} labelledBy="achievement-badge-title" onClose={() => selectBadge(null)}>
+      {selectedBadge && <AchievementDialog key={selectedBadge.id} labelledBy="achievement-badge-title" title={selectedBadge.name} onClose={() => selectBadge(null)}>
         <Medal icon={badgeIcons[selectedBadge.icon] || Trophy} earned={selectedBadge.isEarned} tone={selectedBadge.tone || 'violet'} size={80} />
-        <h2 id="achievement-badge-title">{selectedBadge.name}</h2><p>{selectedBadge.description}</p>
+        <p>{selectedBadge.description}</p>
         <dl className="achievements-badge-facts">{selectedBadge.category && <div><dt>Category</dt><dd>{selectedBadge.category}</dd></div>}<div><dt>Status</dt><dd>{selectedBadge.isEarned ? 'Earned' : 'Unearned'}</dd></div><div><dt>Earned date</dt><dd>{selectedBadge.earnedAt ? formatDate(selectedBadge.earnedAt) : 'Not earned yet'}</dd></div><div><dt>How to earn</dt><dd>{selectedBadge.criteria}</dd></div></dl>
         <div className="achievements-progress__track" role="progressbar" aria-label={`${selectedBadge.name} progress`} aria-valuenow={selectedBadge.current} aria-valuemin={0} aria-valuemax={selectedBadge.target}><span style={{ width: `${selectedBadge.progress}%` }} /></div>
         <p>{progressText(selectedBadge)} · {selectedBadge.progress}% complete</p>

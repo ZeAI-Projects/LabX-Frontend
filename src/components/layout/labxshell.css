@@ -890,8 +890,9 @@
 .labx-user-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #67e8f9; }
 .labx-sidebar-footer .labx-user-card { padding: 8px 5px 8px 8px; gap: 3px; }
 .labx-logout-btn { display: grid; place-items: center; min-width: 38px; min-height: 44px; flex-shrink: 0; }
-.labx-notification-btn { display: grid; place-items: center; min-width: 44px; min-height: 44px; color: #67e8f9; border: 1px solid rgba(103,232,249,.15); border-radius: 12px; background: rgba(6,182,212,.04); }
+.labx-notification-btn { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px; color: #67e8f9; border: 1px solid rgba(103,232,249,.15); border-radius: 12px; background: rgba(6,182,212,.04); }
 .labx-notification-btn:hover { color: #cffafe; background: rgba(6,182,212,.12); }
+.labx-notification-count { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #101b2b; border-radius: 10px; background: #9c8ce8; color: #11172d; font-size: 9px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .labx-mobile-logout { display: none; }
 .app-shell :is(a, button):focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; }
 .labx-sidebar-nav .labx-nav-item:focus-visible { outline-offset: -3px; }

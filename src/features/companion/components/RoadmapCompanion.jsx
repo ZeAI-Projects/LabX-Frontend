@@ -1,6 +1,6 @@
 import { lazy, Suspense, useId, useLayoutEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Sparkles } from 'lucide-react'
 import { useSharp } from '../context/sharp_context.js'
 import { SharpRobot } from './SharpRobot.jsx'
 import './RoadmapCompanion.css'
@@ -57,15 +57,11 @@ export function RoadmapCompanion() {
       <span className="roadmap-companion__copy"><span className="roadmap-companion__name"><Sparkles size={14}/> Zenith <span>Roadmap companion</span></span><span className="roadmap-companion__description">{project ? `Need a hand with ${project.name}? Get guidance for your next step.` : 'Find your next step, work through a blocker, or shape your idea.'}</span></span>
       <span className="roadmap-companion__action">Open Companion <ArrowUpRight size={17}/></span>
     </button>
-    <dialog ref={dialog} id={panelId} className="roadmap-companion-dialog" aria-label="Roadmap Companion" onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); closeCompanion() }} onClick={event => {
-      if (event.target !== event.currentTarget) return
-      const bounds = event.currentTarget.getBoundingClientRect()
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeCompanion()
-    }}>
+    <dialog ref={dialog} id={panelId} className="roadmap-companion-dialog" aria-label="Roadmap Companion" onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
       <header className="roadmap-companion-dialog__header">
         <span className="roadmap-companion-dialog__avatar"><SharpRobot happy/></span>
         <div><span className="sharp-eyebrow">Roadmap companion</span><h2>Zenith <span>AI</span></h2><p>{project?.name || 'A little clarity for your next step.'}</p></div>
-        <button ref={closeButton} type="button" className="sharp-icon-button roadmap-companion-dialog__close" aria-label="Close Companion" onClick={closeCompanion}><X size={22}/></button>
+        <button ref={closeButton} type="button" className="sharp-icon-button roadmap-companion-dialog__close ui-popup-back" title="Back from Companion" aria-label="Back from Companion" onClick={closeCompanion}><ArrowLeft size={18} aria-hidden="true" /></button>
       </header>
       <div className="roadmap-companion-dialog__body">
         {isOpen && <Suspense fallback={<p className="roadmap-companion-dialog__loading" role="status">Opening your companion…</p>}><CompanionWorkspace embedded/></Suspense>}

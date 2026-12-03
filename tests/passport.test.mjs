@@ -47,6 +47,28 @@ function eligible(app) {
   return app.store.simulateReview(founder.id, 'mark_eligible')
 }
 
+test('application validation identifies every invalid field and upload without saving', () => {
+  const app = fixture()
+  assert.throws(() => app.store.submit(founder.id, form({
+    legal_name: ' ', contact_email: 'invalid', country: '', founder_story: '',
+    portfolio_url: 'http://example.org', evidence: [], consent: false,
+  })), (error) => {
+    assert.deepEqual(Object.keys(error.fieldErrors).sort(), [
+      'legal_name', 'contact_email', 'country', 'founder_story', 'portfolio_url', 'evidence', 'consent',
+    ].sort())
+    return true
+  })
+  assert.equal(app.store.read(founder.id).status, 'not_applied')
+  assert.throws(() => app.store.saveDraft(founder.id, form({ evidence: [{ ...form().evidence[0], type: 'text/plain' }] })), (error) => {
+    assert.deepEqual(Object.keys(error.fieldErrors), ['evidence'])
+    return true
+  })
+  assert.throws(() => app.store.submit(founder.id, form({ project_id: 'deleted' })), (error) => {
+    assert.deepEqual(Object.keys(error.fieldErrors), ['project_id'])
+    return true
+  })
+})
+
 test('partial drafts persist without submitting and valid applications require explicit evidence and consent', () => {
   const app = fixture()
   assert.equal(app.store.read(founder.id).status, 'not_applied')

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, FileCheck2, FlaskConical, LockKeyhole, Paperclip, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, FileCheck2, FlaskConical, LockKeyhole, Paperclip, RotateCcw, Sparkles } from 'lucide-react';
 import { roadmapStore } from '../services/roadmap_store.js';
 import { MAX_EVIDENCE_BYTES, MISSION_NOTES_MIN_LENGTH } from '../services/roadmap_workflow.js';
 import { getCompanionUrl } from '../../companion/services/companion_navigation.js';
@@ -82,11 +82,11 @@ function OwnerMissionDialog({ project, ownerId, userId, mission, roadmap, onClos
 
   const updateProof = (id, field, value) => setProofs((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
   return <dialog ref={dialogRef} className="rm-dialog" aria-labelledby="mission-dialog-title"
-    onCancel={(event) => { event.preventDefault(); onClose(); }}
-    onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    onCancel={event => { event.preventDefault(); event.stopPropagation() }}
+   >
     <div className="rm-dialog-head">
       <div><span className="rm-eyebrow">{mission.stageName} / Level {mission.level} / Mission {mission.order}</span><h2 id="mission-dialog-title">{mission.name}</h2></div>
-      <button className="rm-icon-button" type="button" onClick={onClose} aria-label="Close mission"><X size={20} /></button>
+      <button className="rm-icon-button ui-popup-back" type="button" onClick={onClose} title="Back from mission" aria-label="Back from mission"><ArrowLeft size={18} aria-hidden="true" /></button>
     </div>
     <div className="rm-dialog-content">
       <div className="rm-mission-brief">
@@ -141,7 +141,7 @@ function OwnerMissionDialog({ project, ownerId, userId, mission, roadmap, onClos
       </form> : <>
         {previous && <div className="rm-submitted-work"><h3>Submitted work</h3><p>{previous.notes}</p>{previous.url && <p><a href={previous.url} target="_blank" rel="noopener noreferrer">Open evidence link ↗</a></p>}{previous.file && <p><Paperclip size={14} />{previous.file.name} · {formatBytes(previous.file.size)} · metadata saved</p>}</div>}
         <div className="rm-demo-note"><FlaskConical size={17} /><p>This was a simulated evaluation. No AI review or LabX points were awarded.</p></div>
-        <div className="rm-dialog-footer"><button type="button" className="rm-button" onClick={onClose}>Back to roadmap</button>{roadmap.currentMilestoneId && canContinue && <button className="rm-button rm-button-primary" type="button" onClick={onNext}>Next mission<ArrowRight size={16} /></button>}</div>
+        <div className="rm-dialog-footer"><button type="button" className="rm-button ui-popup-back" aria-label="Back to roadmap" title="Back to roadmap" onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button>{roadmap.currentMilestoneId && canContinue && <button className="rm-button rm-button-primary" type="button" onClick={onNext}>Next mission<ArrowRight size={16} /></button>}</div>
       </>}
     </div>
   </dialog>;

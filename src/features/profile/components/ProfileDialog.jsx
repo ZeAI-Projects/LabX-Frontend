@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { Info, X } from 'lucide-react'
+import { cloneElement, useEffect, useId, useRef, useState } from 'react'
+import { ArrowLeft, Info } from 'lucide-react'
 
 export function ProfileDialog({ title, onClose, children, wide = false, eyebrow = 'Your LabX profile' }) {
   const dialogRef = useRef(null)
@@ -31,13 +31,13 @@ export function ProfileDialog({ title, onClose, children, wide = false, eyebrow 
       first?.focus()
     }
   }
-  return <dialog ref={dialogRef} className={`pf-dialog${wide ? ' pf-dialog--wide' : ''}`} aria-labelledby="pf-dialog-title" onKeyDown={trapFocus} onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <header className="pf-dialog-heading"><div><span className="pf-eyebrow">{eyebrow}</span><h2 id="pf-dialog-title" ref={headingRef} tabIndex={-1}>{title}</h2></div><button className="pf-icon-button" type="button" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
+  return <dialog ref={dialogRef} className={`pf-dialog${wide ? ' pf-dialog--wide' : ''}`} aria-labelledby="pf-dialog-title" onKeyDown={trapFocus} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
+    <header className="pf-dialog-heading"><div><span className="pf-eyebrow">{eyebrow}</span><h2 id="pf-dialog-title" ref={headingRef} tabIndex={-1}>{title}</h2></div><button className="pf-icon-button ui-popup-back" type="button" title={`Back from ${title.toLowerCase()}`} aria-label={`Back from ${title.toLowerCase()}`} onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /></button></header>
     {children}
   </dialog>
 }
 
-export function ProfileInfoButton({ label, children }) {
+export function ProfileInfoButton({ label, children, showOnHover = false }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   const tooltipId = useId()
@@ -56,22 +56,24 @@ export function ProfileInfoButton({ label, children }) {
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [open])
-  return <span className="pf-info-control" ref={rootRef}>
+  return <span className="pf-info-control" ref={rootRef} onPointerEnter={showOnHover ? () => setOpen(true) : undefined} onPointerLeave={showOnHover ? () => setOpen(false) : undefined}>
     <button className="pf-info-button" type="button" aria-label={`More information about ${label}`} aria-expanded={open} aria-describedby={open ? tooltipId : undefined} onKeyDown={(event) => {
       if (event.key === 'Escape' && open) {
         event.preventDefault()
         event.stopPropagation()
         setOpen(false)
       }
-    }} onClick={() => setOpen((value) => !value)}><Info size={14} aria-hidden="true" /></button>
+    }} onFocus={showOnHover ? () => setOpen(true) : undefined} onBlur={showOnHover ? () => setOpen(false) : undefined} onClick={() => setOpen((value) => showOnHover || !value)}><Info size={14} aria-hidden="true" /></button>
     {open && <span className="pf-info-tooltip" id={tooltipId} role="tooltip">{children}</span>}
   </span>
 }
 
-export function ProfileField({ label, required = false, children, hint, info }) {
+export function ProfileField({ label, required = false, children, hint, info, infoOnHover = false, error }) {
+  const errorId = useId()
   return <div className="pf-field">
-    <span className="pf-field__heading"><span>{label}{required && <span className="pf-required" aria-hidden="true">*</span>}</span>{info && <ProfileInfoButton label={label}>{info}</ProfileInfoButton>}</span>
-    {children}
+    <span className="pf-field__heading"><span>{label}{required && <span className="pf-required" aria-hidden="true">*</span>}</span>{info && <ProfileInfoButton label={label} showOnHover={infoOnHover}>{info}</ProfileInfoButton>}</span>
+    {error ? cloneElement(children, { 'aria-invalid': true, 'aria-describedby': [children.props['aria-describedby'], errorId].filter(Boolean).join(' ') }) : children}
+    {error && <p id={errorId} className="pf-field-error" role="alert">{error}</p>}
     {hint && <small>{hint}</small>}
   </div>
 }

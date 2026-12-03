@@ -238,7 +238,7 @@ export function ProfileEditor({ user, profile, initialPanel = 'basics', onClose,
           <ProfileField label="Public contact email" info="Optional contact address for people who may want to reach you." hint="Up to 254 characters."><input aria-label="Public contact email" type="email" value={form.public_email ?? ''} onChange={(event) => change('public_email', event.target.value)} maxLength={254} placeholder="Public contact email (optional)" /></ProfileField>
         </>}
         {panel === 'details' && <>
-          <ProfileField label="Fundraising status" info="Choose whether you are currently raising or preparing to raise funds."><select aria-label="Fundraising status" value={form.fundraising_status ?? 'undisclosed'} onChange={(event) => change('fundraising_status', event.target.value)}><option value="undisclosed">Prefer not to disclose</option><option value="not_raising">Not raising</option><option value="preparing">Preparing to raise</option><option value="raising">Raising</option></select></ProfileField>
+          <ProfileField label="Fundraising status" infoOnHover info="Choose whether you are currently raising or preparing to raise funds."><select aria-label="Fundraising status" value={form.fundraising_status ?? 'undisclosed'} onChange={(event) => change('fundraising_status', event.target.value)}><option value="undisclosed">Prefer not to disclose</option><option value="not_raising">Not raising</option><option value="preparing">Preparing to raise</option><option value="raising">Raising</option></select></ProfileField>
         </>}
         {pendingFiles > 0 && <p className="pf-note" role="status">Reading your upload…</p>}
       </div>

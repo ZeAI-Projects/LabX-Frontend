@@ -11,6 +11,7 @@ import './FounderWorlds.css'
 import './labxshell.css'
 
 const JoinRoadmapPopup = lazy(() => import('../../features/roadmap/pages/JoinRoadmapPage.jsx').then(module => ({ default: module.JoinRoadmapPopup })))
+const NotificationsPopup = lazy(() => import('../../features/notifications/pages/NotificationsPage.jsx').then(module => ({ default: module.NotificationsPopup })))
 
 const pageTitles = {
   dashboard: 'Dashboard',
@@ -45,7 +46,7 @@ export function AppShell({ children }) {
   }
 
   return (
-    <div className="app-layout app-shell">
+    <div className={`app-layout app-shell${['dashboard', 'chats', 'leaderboard', 'events', 'achievements', 'profile', 'notifications'].includes(section) ? ' app-shell--standard-ui' : ''}`}>
       <a className="labx-skip-link" href="#app-page-content">Skip to page content</a>
       <Sidebar user={user} onSignOut={signOut} />
       <MobileNavigation user={user} onSignOut={signOut} />
@@ -61,6 +62,7 @@ export function AppShell({ children }) {
       </main>
       <ProgressCelebration key={user.id}/>
       {user.role === 'founder' && section === 'roadmap' && new URLSearchParams(search).get('join') === '1' && <Suspense fallback={null}><JoinRoadmapPopup key={user.id} /></Suspense>}
+      {new URLSearchParams(search).get('notifications') === '1' && <Suspense fallback={null}><NotificationsPopup key={user.id} /></Suspense>}
     </div>
   )
 }
