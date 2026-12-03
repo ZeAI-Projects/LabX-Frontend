@@ -1,0 +1,114 @@
+dialog.mission-reference-dialog { width: min(700px, calc(100vw - 24px)); max-height: calc(100dvh - 28px); padding: 0; border: 1px solid #116477; border-radius: 20px; background: #101725; color: #f4f5f8; }
+.mission-reference-dialog .mission-reference-head { display: block; position: relative; flex-shrink: 0; padding: 30px 34px 15px; background: #101725; border: 0; }
+.mission-reference-dialog .mission-reference-head h2 { margin: 15px 0 0; color: #f7f7fc; font-size: 25px; line-height: 1.25; font-weight: 800; letter-spacing: -.035em; }
+.mission-reference-head .mission-dialog-actions { position: absolute; right: 20px; top: 16px; gap: 6px; }
+.mission-reference-head .mission-publish-pill { font-size: 10px; padding: 5px 8px; min-height: 27px; }
+.mission-reference-head .rm-icon-button { background: transparent; border: 0; color: #8c9caf; width: 30px; height: 30px; padding: 4px; }
+.mission-pills { display: flex; flex-wrap: wrap; gap: 9px; padding-right: 26px; }
+.mission-reference-head:has(.mission-publish-pill:not([hidden])) .mission-pills { padding-top: 26px; }
+.mission-pills > span { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; font-size: 10px; line-height: 1; font-weight: 850; white-space: nowrap; }
+.mission-pill-core { color: #8178ff; background: #6b62eb26; }
+.mission-pill-points { color: #ffb000; background: #ffad0020; }
+.mission-pill-state { color: #00d7f4; background: #00c9e319; }
+.mission-pill-state.is-complete { color: #68dfb2; background: #16b97a22; }
+.mission-reference-dialog > .rm-dialog-content, .mission-reference-dialog > .rmj-mock-mission-content { padding: 0 34px 28px; overflow-y: auto; min-height: 0; }
+.mission-reference-dialog .mission-brief-details { margin: 0; }
+.mission-reference-dialog .rmj-mission-deliverables { display: grid; gap: 16px; margin: 0; }
+.mission-reference-dialog .rmj-mission-deliverables section { padding: 16px; border: 1px solid #ffffff12; border-radius: 12px; background: #1a2130; }
+.mission-reference-dialog .rmj-mission-deliverables h3 { margin: 0 0 6px; color: #00d9f0; font-size: 12px; font-weight: 850; letter-spacing: .04em; text-transform: uppercase; }
+.mission-reference-dialog .rmj-mission-deliverables section:nth-child(2) h3 { color: #c486ff; }
+.mission-reference-dialog .rmj-mission-deliverables section:nth-child(3) h3 { color: #ffb000; }
+.mission-reference-dialog .rmj-mission-deliverables p { color: #c3ccd8; font-size: 14px; line-height: 1.5; }
+.mission-reference-dialog .mission-edit-brief { font-size: 10px; padding: 3px 0; margin-top: 7px; }
+.mission-reference-form { display: grid; gap: 8px; margin-top: 24px; padding-top: 22px; border-top: 1px solid #ffffff15; }
+.mission-reference-form > h3 { margin: 0 0 7px; color: #fff; font-size: 18px; letter-spacing: -.025em; }
+.mission-reference-form > label { color: #939daa; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .035em; }
+.mission-reference-form > :is(input,textarea) { width: 100%; padding: 13px 15px; border: 1px solid #ffffff12; border-radius: 12px; background: #0e131e; color: #dfe5ee; font: inherit; font-size: 14px; line-height: 1.5; }
+.mission-reference-form > textarea { min-height: 100px; resize: vertical; margin-bottom: 5px; }
+.mission-reference-form > :is(input,textarea):focus { outline: 2px solid #00ccec; outline-offset: 3px; border-color: #6f63ed; }
+.mission-reference-submit { display: flex; gap: 10px; margin-top: 20px; }
+.mission-reference-submit > button[type=submit] { display: flex; justify-content: center; align-items: center; gap: 6px; flex: 1; min-height: 46px; padding: 12px; border: 0; border-radius: 11px; background: linear-gradient(110deg,#6960ef,#4334d1); color: white; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.mission-reference-submit > button:disabled { opacity: .6; cursor: wait; }
+@media(max-width: 560px) {
+  .mission-reference-dialog .mission-reference-head { padding: 22px 18px 14px; }
+  .mission-reference-dialog .mission-reference-head h2 { font-size: 22px; }
+  .mission-reference-dialog > .rm-dialog-content, .mission-reference-dialog > .rmj-mock-mission-content { padding: 0 18px 20px; }
+  .mission-reference-head .mission-dialog-actions { top: 10px; right: 12px; }
+  .mission-pills { gap: 5px; }
+  .mission-pills > span { font-size: 9px; padding: 5px 7px; }
+  .mission-reference-submit { flex-wrap: wrap; }
+}
+.mission-email-invite { margin-top: 16px; padding: 14px; border: 1px solid #334155; border-radius: 12px; max-height: 42dvh; overflow-y: auto; }
+.mission-email-invite h3 { margin: 0; }
+.mission-email-invite p { font-size: 12px; line-height: 1.5; color: #c3ccd8; }
+.mission-email-invite form { display: grid; gap: 10px; }
+.mission-email-invite input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #526175; border-radius: 8px; background: #0e131e; color: white; }
+.mission-email-invite form > div { display: flex; flex-wrap: wrap; gap: 8px; }
+@media(max-width: 380px) { .mission-reference-head .mission-dialog-actions { gap: 3px; } .mission-reference-head .mission-publish-pill { padding: 5px; font-size: 9px; } }
+.mission-reference-head .mission-pills { flex-wrap: nowrap; align-items: center; gap: 8px; padding: 0 !important; }
+.mission-reference-head .mission-dialog-actions { position: static; display: flex; margin-left: auto; flex-shrink: 0; }
+.mission-reference-head .mission-publish-pill { width: 30px; height: 30px; padding: 6px; justify-content: center; }
+.mission-reference-head .mission-pills > span { flex-shrink: 0; }
+dialog.mission-email-invite { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px; color: #e2e8f0; background: #101725; }
+.mission-email-invite select { padding: 10px; border: 1px solid #526175; border-radius: 8px; background: #0e131e; color: white; }
+@media(max-width: 560px) { .mission-reference-head .mission-pills { gap: 3px; } .mission-reference-head .mission-pills > span { padding: 5px 4px; font-size: 8px; } .mission-reference-head .mission-dialog-actions { gap: 2px; } .mission-reference-head .mission-publish-pill, .mission-reference-head .rm-icon-button { width: 24px; min-width: 24px; padding: 4px; } }
+/* Preserve one header row and every action, including Close, at narrow widths. */
+@media(max-width: 380px) {
+  .mission-reference-dialog .mission-reference-head { padding-inline: 10px; }
+  .mission-reference-head .mission-pills { gap: 1px; }
+  .mission-reference-head .mission-pills > span { gap: 2px; font-size: 7px; padding: 5px 2px; }
+  .mission-reference-head .mission-pills > span > svg { width: 10px; height: 10px; flex: 0 0 10px; }
+}
+
+/* Shared popup surfaces also apply to dialogs rendered outside the app shell. */
+dialog.mission-reference-dialog { --mission-surface: #101725; --mission-panel: #1a2130; background: var(--mission-surface); }
+.mission-reference-dialog .mission-reference-head,
+.mission-reference-dialog > .rm-dialog-content,
+.mission-reference-dialog > .rmj-mock-mission-content { background: var(--mission-surface); }
+.mission-reference-dialog .rmj-mission-deliverables section { background: var(--mission-panel); }
+.mission-reference-head { isolation: isolate; }
+.mission-icon-action { position: relative; display: inline-flex; flex: 0 0 auto; }
+.mission-icon-action[hidden] { display: none; }
+.mission-reference-head .mission-icon-action > button { display: grid; place-items: center; cursor: pointer; }
+.mission-reference-head .mission-icon-action > button:focus-visible { outline: 2px solid #8ceaf4; outline-offset: 3px; }
+.mission-reference-head .mission-icon-action > button:disabled { cursor: wait; opacity: .55; }
+.mission-action-tooltip { position: absolute; z-index: 20; right: 0; top: calc(100% + 9px); width: max-content; max-width: min(220px, calc(100vw - 44px)); padding: 8px 11px; border: 1px solid #426781; border-radius: 8px; background: linear-gradient(135deg,#193247,#132437); box-shadow: 0 8px 24px #02091470; color: #e3f6fc; font-size: 11px; font-weight: 550; line-height: 1.45; white-space: normal; pointer-events: none; }
+.mission-action-tooltip::before { content: ''; position: absolute; right: 10px; top: -5px; width: 8px; height: 8px; border-top: 1px solid #426781; border-left: 1px solid #426781; background: #193247; transform: rotate(45deg); }
+dialog.mission-email-invite { border-color: #315368; background: #101725; box-shadow: 0 18px 60px #02081780; }
+.mission-email-invite h2 { margin: 0; color: #f4f7fc; font-size: 21px; }
+.mission-email-invite form { margin-top: 18px; gap: 9px; }
+.mission-email-invite :is(input,select) { min-height: 43px; border-color: #39506c; background: #0f1b2b; color: #dce8f6; }
+.mission-email-invite :is(input,select):focus-visible { border-color: #78d8e7; outline: 2px solid #78d8e7; outline-offset: 2px; }
+.mission-email-invite :is(input,select)[aria-invalid=true] { border-color: #e18599; background: #3a202b55; }
+.mission-email-invite p.mission-invite-error { display: block; margin: -2px 0 6px; padding: 8px 10px; border: 1px solid #ad536a45; border-radius: 7px; background: #e34f6a12; color: #ffc1cd; font-size: 12px; line-height: 1.5; }
+.mission-email-invite .mission-invite-success { padding: 12px 14px; border: 1px solid #4cc6a040; border-radius: 9px; background: #4cc6a012; color: #b7efdc; line-height: 1.6; }
+.mission-email-invite form > div:last-child { margin-top: 10px; }
+
+.mission-invite-success h3 { margin: 8px 0; color: #b7efdc; }
+.mission-invite-success > svg { color: #72dfb5; }
+
+.mission-email-combobox { position:relative; }
+.mission-email-combobox input { width:100%;box-sizing:border-box; }
+.mission-email-combobox [role=listbox] { position:absolute;top:100%;left:0;right:0;z-index:20;list-style:none;margin:4px 0 0;padding:5px;max-height:190px;overflow:auto;border:1px solid #34475d;border-radius:9px;background:#111c2b;box-shadow:0 12px 24px #0008; }
+.mission-email-combobox [role=option] { padding:10px;border-radius:6px;color:#d6e6f3;cursor:pointer;overflow-wrap:anywhere; }
+.mission-email-combobox [role=option]:hover,.mission-email-combobox [aria-selected=true] { background:#243b50;color:#a3e2ee; }
+.mission-icon-action a.rm-icon-button { display:grid;place-items:center;text-decoration:none; }
+
+
+.mission-reference-head .mission-pills { align-items:center; }
+.mission-reference-head .mission-pills > span { min-height:26px;box-sizing:border-box;align-self:center;justify-content:center; }
+.mission-reference-head .mission-pill-state { line-height:1;vertical-align:middle; }
+
+/* Consistent text and field spacing in both collaboration popups. */
+dialog.mission-email-invite { line-height:1.6; }
+.mission-email-invite .roadmap-team-heading h2 { margin:0;line-height:1.35; }
+.mission-email-invite > p { margin:12px 0 0;line-height:1.65; }
+.mission-email-invite form { gap:8px; }
+.mission-email-invite form > label:not(:first-child),
+.mission-email-invite form > .mission-allocation-label { margin-top:10px; }
+.mission-email-invite .mission-allocation-label { flex-wrap:nowrap;gap:6px;line-height:1.5; }
+.mission-email-invite .mission-allocation-label label { margin:0; }
+.mission-email-invite :is(input,select) { line-height:1.5; }
+.mission-email-invite .mission-pool-summary { margin:0;line-height:1.6; }
+.mission-email-invite form > div:last-child { margin-top:16px;gap:10px; }
+.mission-email-invite .rm-button { line-height:1.5; }

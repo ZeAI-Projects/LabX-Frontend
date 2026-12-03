@@ -1,0 +1,15 @@
+.mission-points-with-info { display:inline-flex; align-items:center; gap:6px; }
+.mission-points-info { display:inline-flex; }
+.mission-points-info > button { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border:0; border-radius:50%; color:inherit; background:transparent; cursor:pointer; }
+.mission-points-info > button:hover, .mission-points-info > button:focus-visible { background:#ffffff18; outline:1px solid currentColor; }
+.mission-points-tooltip { position:fixed; z-index:2000; box-sizing:border-box; padding:12px; border:1px solid #496178; border-radius:10px; background:#152536; color:#e2ecf5; box-shadow:0 8px 24px #0006; font-size:12px; line-height:1.6; font-weight:400; text-transform:none; letter-spacing:normal; white-space:normal; overflow:auto; }
+.mission-pool-summary { margin:0; color:#acc2d4; font-size:12px; line-height:1.5; }
+
+.mission-preview-context dt .mission-points-info > button { color:inherit; }
+.allocation-sort-heading { display:inline-flex;align-items:center;gap:4px;color:inherit; }
+.allocation-sort-heading .mission-points-info > button { color:inherit; }
+.mission-allocation-label { display:flex; align-items:center; gap:6px; color:inherit; }
+.mission-opportunity-field > .mission-allocation-label { margin-bottom:7px; color:#c7d6e9; font-size:.75rem; font-weight:600; }
+.mission-allocation-explanation { display:grid; gap:10px; line-height:1.7; font-weight:400; }
+.mission-allocation-explanation > strong { color:#a3e2ee; font-size:13px; }
+.mission-allocation-example { border-top:1px solid #496178; padding-top:9px; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowLeft, Flag, Sparkles } from 'lucide-react';
+import { ArrowLeft, Flag, Sparkles, X } from 'lucide-react';
 import { TierRankBadge } from '../../../components/common/TierRankBadge.jsx';
 
 export function MilestonePreview({ milestone, onClose }) {
@@ -12,9 +12,10 @@ export function MilestonePreview({ milestone, onClose }) {
   }, []);
 
   return (
-    <dialog onCancel={event => event.preventDefault()} ref={dialogRef} className="roadmap-milestone-dialog" aria-labelledby="milestone-preview-title" onClose={onClose}>
+    <dialog ref={dialogRef} className="roadmap-milestone-dialog" aria-labelledby="milestone-preview-title" onClose={onClose}>
       <div className="roadmap-milestone-dialog__toolbar">
-        <button type="button" className="roadmap-dialog-close ui-popup-back" title="Back from milestone preview" aria-label="Back from milestone preview" onClick={() => dialogRef.current.close()}><ArrowLeft size={18} aria-hidden="true" /></button>
+        <button type="button" className="roadmap-dialog-back" onClick={() => dialogRef.current.close()}><ArrowLeft size={16} />Roadmap Highway</button>
+        <button type="button" className="roadmap-dialog-close" aria-label="Close milestone preview" onClick={() => dialogRef.current.close()}><X size={20} /></button>
       </div>
       <p className="roadmap-dialog-kicker">Mock milestone · View only</p>
       <h2 id="milestone-preview-title">{milestone.name}</h2>

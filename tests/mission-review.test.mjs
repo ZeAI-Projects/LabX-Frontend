@@ -86,7 +86,10 @@ test('assignment -> member work -> immutable submission does not complete or eva
   assert.throws(() => app.call('saveMissionDraft', payload()), /frozen/)
   assert.throws(() => { app.work().versions[0].payload.notes = 'mutate' }, TypeError)
   app.signIn(owner)
-  assert.throws(() => app.call('submitMission', payload()), /assigned to a member/)
+  const memberVersion = structuredClone(app.work().versions[0])
+  app.call('submitMission', payload({ notes: 'Founder contribution', submissionMode: 'manual' }))
+  assert.equal(app.read().founderWorkByMissionId[missionId].status, 'completed')
+  assert.deepEqual(app.work().versions[0], memberVersion, 'Founder work does not approve or modify the member submission')
 })
 
 test('member evidence validation reuses existing limits and retains draft on recoverable failures', () => {
@@ -329,4 +332,208 @@ test('delayed evaluation counts on its completion day across midnight IST while 
   assert.equal(recognitionActivity.length, 1)
   assert.equal(recognitionActivity[0].date, completedAt)
   assert.notEqual(recognitionActivity[0].date, submittedAt, 'Recognition belongs to the evaluation completion date')
+})
+
+function roleFixture({ firstMission = false, sameMember = false } = {}) {
+  let current = owner
+  const id = firstMission ? 'discover-l1-m1' : missionId
+  const records = new Map()
+  const approved = []
+  let assignments = []
+  const storage = {
+    readJSON: (key) => structuredClone(records.get(key) ?? null),
+    writeJSON: (key, value) => records.set(key, structuredClone(value)),
+    writeJSONStrict: (key, value) => records.set(key, structuredClone(value)),
+  }
+  const options = { storage, auth: { getUser: () => current }, onApproved: (...args) => approved.push(args),
+    getAccess: () => ({ user: current, project, role: current.id === owner.id ? 'owner' : 'member',
+      missionAssignments: assignments.filter((assignment) => current.id === owner.id || assignment.memberId === current.id),
+      assignedMissionIds: assignments.filter((assignment) => assignment.memberId === current.id).map((assignment) => assignment.missionId),
+    }),
+  }
+  const store = createRoadmapStore(options)
+  if (!firstMission) store.submitMission(project.id, owner.id, 'discover-l1-m1', payload(), owner.id)
+  approved.length = 0
+  assignments = [
+    { id: 'research-assignment', missionId: id, memberId: member.id, memberName: member.full_name, role: 'Researcher' },
+    { id: 'design-assignment', missionId: id, memberId: sameMember ? member.id : other.id, memberName: sameMember ? member.full_name : other.full_name, role: 'Designer' },
+  ]
+  return { store, storage, id, approved, assignments,
+    signIn: (user) => { current = user },
+    read: (assignmentId) => createRoadmapStore(options).read(project.id, owner.id, current.id, assignmentId),
+    work: (assignmentId) => createRoadmapStore(options).read(project.id, owner.id, current.id, assignmentId).missionWorkflowsById[id],
+    submit: (assignmentId, evidence) => store.submitToFounder(project.id, owner.id, id, evidence, current.id, assignmentId),
+    evaluate: (assignmentId) => {
+      current = owner
+      const work = store.read(project.id, owner.id, owner.id, assignmentId).missionWorkflowsById[id]
+      const latest = work.versions.at(-1)
+      store.reviewSubmission(project.id, owner.id, id, { version: latest.version, submissionId: latest.id, decision: 'approved' }, owner.id)
+      const uploaded = store.beginApprovedUpload(project.id, owner.id, id, { version: latest.version, submissionId: latest.id }, owner.id)
+      const jobId = uploaded.missionWorkflowsById[id].evaluationJobs.at(-1).id
+      for (const action of ['queue', 'evaluate', 'complete_meets']) store.advanceEvaluation(project.id, owner.id, id, { jobId, action }, owner.id)
+    },
+  }
+}
+
+test('multiple mission role submissions persist independently, reviews target exact submissions, and completion advances once', () => {
+  const app = roleFixture()
+  app.signIn(member)
+  app.submit('research-assignment', payload({ notes: `${payload().notes} PRIVATE_RESEARCH_EVIDENCE` }))
+  app.signIn(other)
+  assert.equal(app.work('design-assignment').status, 'assigned')
+  assert.equal(JSON.stringify(app.read()).includes('PRIVATE_RESEARCH_EVIDENCE'), false)
+  app.submit('design-assignment', payload({ notes: `${payload().notes} PRIVATE_DESIGN_EVIDENCE` }))
+  app.signIn(owner)
+  assert.equal(Object.keys(app.read().missionWorkflowsByAssignment).length, 2)
+  assert.equal(app.work('research-assignment').status, 'submitted')
+  assert.equal(app.work('design-assignment').status, 'submitted')
+  app.evaluate('design-assignment')
+  assert.equal(app.read().completedCount, 2)
+  assert.equal(app.work('research-assignment').status, 'submitted')
+  assert.equal(app.work('design-assignment').status, 'completed')
+  app.evaluate('research-assignment')
+  assert.equal(app.read().completedCount, 2)
+  assert.equal(app.approved.length, 1, 'A shared mission advances and records achievement progress only once')
+  app.signIn(member)
+  assert.equal(app.work('research-assignment').status, 'completed')
+  assert.equal(JSON.stringify(app.read()).includes('PRIVATE_DESIGN_EVIDENCE'), false)
+  assert.deepEqual(Object.keys(app.read().missionWorkflowsByAssignment), ['research-assignment'])
+  assert.throws(() => app.submit('design-assignment', payload()), /reviewed submission changed/)
+})
+
+test('one member can work on two roles in a mission without replacing either draft or submission', () => {
+  const app = roleFixture({ sameMember: true })
+  app.signIn(member)
+  app.store.saveMissionDraft(project.id, owner.id, app.id, payload({ notes: 'Research draft' }), member.id, 'research-assignment')
+  app.store.saveMissionDraft(project.id, owner.id, app.id, payload({ notes: 'Design draft' }), member.id, 'design-assignment')
+  assert.equal(app.work('research-assignment').draft.notes, 'Research draft')
+  assert.equal(app.work('design-assignment').draft.notes, 'Design draft')
+  app.submit('design-assignment', payload())
+  assert.equal(app.work('research-assignment').status, 'in_progress')
+  assert.equal(app.work('design-assignment').status, 'submitted')
+  app.submit('research-assignment', payload())
+  app.signIn(owner)
+  assert.equal(app.work('design-assignment').versions[0].id, 'design-assignment:v1')
+  assert.equal(app.work('research-assignment').versions[0].id, 'research-assignment:v1')
+})
+
+test('an explicitly assigned first-mission role can submit for owner review and approved evaluation persists', () => {
+  const app = roleFixture({ firstMission: true })
+  app.signIn(member)
+  app.submit('research-assignment', payload())
+  assert.equal(app.work('research-assignment').status, 'submitted')
+  app.evaluate('research-assignment')
+  assert.equal(app.read().completedCount, 1)
+  assert.equal(app.read().currentMilestoneId, 'discover-l1-m2')
+  assert.equal(app.work('research-assignment').status, 'completed')
+  app.signIn(other)
+  app.submit('design-assignment', payload())
+  app.evaluate('design-assignment')
+  assert.equal(app.read().completedCount, 1)
+  assert.equal(app.approved.length, 1)
+})
+
+test('legacy per-mission submissions survive a new role saving before the original assignee returns', () => {
+  const app = roleFixture();
+  app.assignments[0].role = '';
+  app.signIn(member);
+  app.submit('research-assignment', payload({ notes: `${payload().notes} LEGACY_PRIVATE_RESEARCH` }));
+  const key = roadmapWorkflowKey(owner.id, project.id);
+  const legacy = app.storage.readJSON(key);
+  delete legacy.missionWorkflowsByAssignment;
+  app.storage.writeJSON(key, legacy);
+  app.signIn(other);
+  app.submit('design-assignment', payload({ notes: `${payload().notes} NEW_PRIVATE_DESIGN` }));
+  app.signIn(member);
+  assert.equal(app.work('research-assignment').status, 'submitted');
+  assert.equal(app.work('research-assignment').latestVersion, 1);
+  assert.ok(app.work('research-assignment').versions[0].payload.notes.includes('LEGACY_PRIVATE_RESEARCH'));
+  assert.equal(JSON.stringify(app.read()).includes('NEW_PRIVATE_DESIGN'), false);
+  app.signIn(owner);
+  assert.equal(app.work('research-assignment').status, 'submitted');
+  assert.equal(app.work('design-assignment').status, 'submitted');
+});
+
+
+test('founder and member drafts coexist; founder completion does not freeze or overwrite member work', () => {
+  const app = fixture()
+  app.signIn(member)
+  app.call('saveMissionDraft', payload({ notes: 'Independent member draft', submissionMode: 'manual' }))
+  const memberBefore = structuredClone(app.work())
+  app.signIn(owner)
+  app.call('saveFounderMissionDraft', payload({ notes: 'Independent founder draft', submissionMode: 'manual' }))
+  assert.equal(app.reload().founderWorkByMissionId[missionId].draft.notes, 'Independent founder draft')
+  assert.deepEqual(app.work(), memberBefore)
+  app.fail(true)
+  assert.throws(() => app.call('saveFounderMissionDraft', payload({ notes: 'Unsaved change' })), /Storage is full/)
+  app.fail(false)
+  assert.equal(app.read().founderWorkByMissionId[missionId].draft.notes, 'Independent founder draft')
+  app.call('submitMission', payload({ notes: 'Founder completed research', submissionMode: 'manual' }))
+  const founderCompletion = structuredClone(app.read().submissionsByMilestone[missionId])
+  assert.deepEqual(app.work(), memberBefore)
+  app.signIn(member)
+  assert.deepEqual(app.read().founderWorkByMissionId, {}, 'Member cannot read the founder draft or submission')
+  assert.throws(() => app.call('saveFounderMissionDraft', payload()), /Only the project owner/)
+  app.call('submitToFounder', payload({ notes: 'Member completed design', submissionMode: 'manual' }))
+  const submitted = structuredClone(app.work().versions[0])
+  approve(app)
+  const job = upload(app)
+  advance(app, job, 'queue'); advance(app, job, 'evaluate'); advance(app, job, 'complete_meets')
+  assert.deepEqual(app.read().submissionsByMilestone[missionId], founderCompletion, 'Later member completion preserves the founder evidence that unlocked progress')
+  assert.equal(app.reload().founderWorkByMissionId[missionId].submission.notes, 'Founder completed research')
+  assert.deepEqual(app.work().versions[0].payload, submitted.payload)
+  assert.equal(app.work().status, 'completed')
+  assert.equal(app.approvals.length, 1, 'Mission progression is awarded once')
+})
+
+test('founder can finish own draft after member completion without replacing accepted member evidence', () => {
+  const app = fixture()
+  app.call('saveFounderMissionDraft', payload({ notes: 'Founder draft', submissionMode: 'manual' }))
+  submit(app, payload({ notes: 'Member independent submission', submissionMode: 'manual' }))
+  approve(app)
+  const job = upload(app)
+  advance(app, job, 'queue'); advance(app, job, 'evaluate'); advance(app, job, 'complete_meets')
+  const canonical = structuredClone(app.read().submissionsByMilestone[missionId])
+  assert.equal(app.read().founderWorkByMissionId[missionId].draft.notes, 'Founder draft')
+  app.call('submitMission', payload({ notes: 'Founder independent completion', submissionMode: 'manual' }))
+  assert.deepEqual(app.read().submissionsByMilestone[missionId], canonical)
+  assert.equal(app.read().founderWorkByMissionId[missionId].submission.notes, 'Founder independent completion')
+  assert.equal(app.read().completedCount, 2)
+  assert.equal(app.approvals.length, 1)
+  assert.throws(() => app.call('submitMission', payload()), /already approved/)
+  assert.throws(() => app.call('saveFounderMissionDraft', payload()), /already approved/)
+})
+
+test('unfinished member work remains actionable after the founder completes the final roadmap mission', () => {
+  let user = owner
+  let assignments = []
+  const values = new Map()
+  const storage = { readJSON: key => values.has(key) ? structuredClone(values.get(key)) : null, writeJSON: (key, value) => values.set(key, structuredClone(value)) }
+  const auth = { getUser: () => user }
+  const getAccess = () => ({ project, user, role: user.id === owner.id ? 'owner' : 'member', assignedMissionIds: assignments.map(item => item.missionId), missionAssignments: assignments })
+  const store = createRoadmapStore({ storage, auth, getAccess })
+  const missions = store.read(project.id, owner.id, owner.id).stages.flatMap(stage => stage.levels.flatMap(level => level.milestones))
+  const manual = notes => ({ notes, submissionMode: 'manual' })
+  for (const mission of missions.slice(0, -1)) store.submitMission(project.id, owner.id, mission.id, manual('Founder completed earlier mission'), owner.id)
+  const lastId = missions.at(-1).id
+  assignments = [{ id: 'final-assignment', missionId: lastId, memberId: member.id, memberName: member.full_name, role: 'Researcher' }]
+  user = member
+  store.saveMissionDraft(project.id, owner.id, lastId, manual('Member final draft'), member.id, 'final-assignment')
+  user = owner
+  const complete = store.submitMission(project.id, owner.id, lastId, manual('Founder final work'), owner.id)
+  assert.equal(complete.isComplete, true)
+  user = member
+  let snapshot = store.submitToFounder(project.id, owner.id, lastId, manual('Member final evidence'), member.id, 'final-assignment')
+  assert.equal(snapshot.isComplete, true)
+  assert.equal(snapshot.missionWorkflowsById[lastId].status, 'submitted')
+  user = owner
+  const version = snapshot.missionWorkflowsById[lastId].versions[0]
+  const selection = { version: 1, submissionId: version.id, assignmentId: 'final-assignment' }
+  store.reviewSubmission(project.id, owner.id, lastId, { ...selection, decision: 'approved' }, owner.id)
+  snapshot = store.beginApprovedUpload(project.id, owner.id, lastId, selection, owner.id)
+  const jobId = snapshot.missionWorkflowsById[lastId].evaluationJobs[0].id
+  for (const action of ['queue', 'evaluate', 'complete_meets']) snapshot = store.advanceEvaluation(project.id, owner.id, lastId, { jobId, action, assignmentId: 'final-assignment' }, owner.id)
+  assert.equal(snapshot.missionWorkflowsById[lastId].status, 'completed')
+  assert.equal(snapshot.founderWorkByMissionId[lastId].submission.notes, 'Founder final work')
+  assert.equal(snapshot.completedCount, 75)
 })

@@ -1,6 +1,7 @@
+import { getMissionRewardSnapshot } from './opportunity_rewards.js'
 import { createSafeStorage, localStore } from '../../../services/storage/local_storage.js'
 import { createMockRoadmap } from './mock_roadmap.js'
-import { createMissionReviewActions, normalizeMissionWorkflows, visibleMissionWorkflows } from './mission_review.js'
+import { createMissionReviewActions, normalizeMissionWorkflows, normalizeAssignmentWorkflows, visibleAssignmentWorkflows, visibleMissionWorkflows } from './mission_review.js'
 
 export const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
 export const MISSION_NOTES_MIN_LENGTH = 80
@@ -51,6 +52,13 @@ function check(id, label, passed, message) {
 }
 
 function evaluate(payload, isInitial, stageNames) {
+  // Preserve historical evaluations; current UI saves without evidence checks.
+  if (payload?.submissionMode === 'manual') return {
+    approved: true, notes: cleanText(payload.notes).slice(0, 10000),
+    url: validUrl(payload.url) ? payload.url.trim() : '',
+    file: validFile(payload.file) ? payload.file : null,
+    placement: null, checks: [], feedback: 'Submission saved.',
+  }
   const notes = cleanText(payload?.notes)
   const url = cleanText(payload?.url)
   const suppliedUrl = payload?.url !== undefined && payload.url !== null && payload.url !== ''
@@ -120,7 +128,8 @@ function evaluate(payload, isInitial, stageNames) {
 }
 
 function catalogFor(project) {
-  return createMockRoadmap({ domain: cleanText(project?.assessment_result?.domain) || 'Your venture', stage: 'Discover', level: 1 })
+  return createMockRoadmap({ domain: cleanText(project?.assessment_result?.domain) || 'Your venture', stage: 'Discover', level: 1,
+    prototype: project?.assessment_result?.prototype === true, requireEveryMission: true })
 }
 
 function flatten(roadmap) {
@@ -128,7 +137,7 @@ function flatten(roadmap) {
 }
 
 function emptyRecord(project) {
-  return { version: 1, ownerId: project.owner_id, projectId: project.id, submissionsByMilestone: {}, missionWorkflowsById: {} }
+  return { version: 1, ownerId: project.owner_id, projectId: project.id, submissionsByMilestone: {}, founderWorkByMissionId: {}, missionWorkflowsById: {}, missionWorkflowsByAssignment: {} }
 }
 
 function boundedPayload(payload) {
@@ -136,6 +145,7 @@ function boundedPayload(payload) {
   // objects. Invalid but bounded input is retained to explain a rejection.
   const source = isRecord(payload) ? payload : {}
   const result = {
+    ...(source.submissionMode === 'manual' ? { submissionMode: 'manual' } : {}),
     notes: typeof source.notes === 'string' ? source.notes.slice(0, REQUIREMENTS.notesMaxLength + 1) : '',
     url: typeof source.url === 'string' ? source.url.slice(0, REQUIREMENTS.urlMaxLength + 1) : source.url == null ? '' : '[invalid URL]',
     file: source.file == null ? null : {
@@ -165,6 +175,13 @@ function normalizeRecord(project, record, catalog) {
     || record.projectId !== project.id || !isRecord(record.submissionsByMilestone)) return normalized
   const missions = flatten(catalog)
   normalized.missionWorkflowsById = normalizeMissionWorkflows(record.missionWorkflowsById, missions, project)
+  normalized.missionWorkflowsByAssignment = normalizeAssignmentWorkflows(record.missionWorkflowsByAssignment, missions, project)
+  // Preserve legacy work before a different role becomes the per-mission projection.
+  for (const work of Object.values(normalized.missionWorkflowsById)) {
+    if (cleanText(work.assignmentId) && !normalized.missionWorkflowsByAssignment[work.assignmentId]) {
+      normalized.missionWorkflowsByAssignment[work.assignmentId] = clone(work)
+    }
+  }
   const stageNames = catalog.stages.map((stage) => stage.name)
   let next = 0
   while (next < missions.length) {
@@ -173,6 +190,8 @@ function normalizeRecord(project, record, catalog) {
     if (!isRecord(saved) || saved.missionId !== mission.id || !['approved', 'rejected'].includes(saved.status)
       || !Number.isSafeInteger(saved.attempt) || saved.attempt < 1 || !validDate(saved.submittedAt)
       || !cleanText(saved.submittedBy) || next === 0 && saved.submittedBy !== project.owner_id
+        && !Object.values(normalized.missionWorkflowsByAssignment).some((work) => work.missionId === mission.id && work.role && work.memberId === saved.submittedBy
+          && work.evaluationJobs.some((job) => job.id === saved.evaluationJobId && job.status === 'completed' && job.result?.outcome === 'meets_requirements'))
       || !isRecord(saved.payload)) break
     const payload = boundedPayload(saved.payload)
     const evaluation = evaluate(payload, next === 0, stageNames)
@@ -186,6 +205,7 @@ function normalizeRecord(project, record, catalog) {
       ...(Number.isSafeInteger(saved.reviewVersion) ? { reviewVersion: saved.reviewVersion } : {}),
       ...(cleanText(saved.evaluationJobId) ? { evaluationJobId: saved.evaluationJobId } : {}),
       submittedBy: saved.submittedBy,
+      ...(saved.rewardAllocation?.rewardModel === 'equal-share' ? { rewardAllocation: clone(saved.rewardAllocation), labxPointsAwarded: saved.labxPointsAwarded } : {}),
       payload,
       notes: evaluation.notes,
       url: evaluation.url,
@@ -199,6 +219,34 @@ function normalizeRecord(project, record, catalog) {
     next = next === 0 && evaluation.placement
       ? Math.max(1, (evaluation.placement.stageIndex * 5 + evaluation.placement.level - 1) * 3)
       : next + 1
+  }
+  // Founder contributions are independent from the member whose evidence first
+  // advanced this mission. Preserve drafts and own submissions across reviews.
+  for (const mission of missions) {
+    const source = record.founderWorkByMissionId?.[mission.id]
+    const canonical = normalized.submissionsByMilestone[mission.id]
+    const previous = canonical?.submittedBy === project.owner_id ? canonical : null
+    const saved = source?.submission || previous
+    let submission = null
+    if (isRecord(saved) && saved.missionId === mission.id && saved.submittedBy === project.owner_id
+      && ['approved', 'rejected'].includes(saved.status) && validDate(saved.submittedAt)
+      && Number.isSafeInteger(saved.attempt) && saved.attempt > 0 && isRecord(saved.payload)) {
+      const payload = boundedPayload(saved.payload)
+      const checked = evaluate(payload, mission.id === missions[0].id, stageNames)
+      if ((saved.status === 'approved') === checked.approved) submission = {
+        missionId: mission.id, submittedBy: project.owner_id, submittedAt: saved.submittedAt,
+        attempt: saved.attempt, status: saved.status, payload, notes: checked.notes,
+        ...(saved.rewardAllocation?.rewardModel === 'equal-share' ? { rewardAllocation: clone(saved.rewardAllocation), labxPointsAwarded: saved.labxPointsAwarded } : {}),
+        url: checked.url, file: checked.file, placement: checked.placement,
+        feedback: checked.feedback, checks: checked.checks, isSimulated: true,
+      }
+    }
+    const validSource = isRecord(source) && source.missionId === mission.id && validDate(source.updatedAt)
+    const draft = submission?.status !== 'approved' && validSource && isRecord(source.draft) ? boundedPayload(source.draft) : null
+    if (submission || draft) normalized.founderWorkByMissionId[mission.id] = {
+      missionId: mission.id, status: submission?.status === 'approved' ? 'completed' : draft ? 'in_progress' : 'rejected',
+      draft, submission, updatedAt: validSource ? source.updatedAt : submission.submittedAt,
+    }
   }
   return normalized
 }
@@ -243,21 +291,25 @@ export function createRoadmapSnapshot(project, record = null) {
     progressPercent: Math.round(covered / missions.length * 100),
     isComplete,
     submissionsByMilestone: submissions,
+    founderWorkByMissionId: normalized.founderWorkByMissionId,
     placement,
     simulationNotice: SIMULATION_NOTICE,
     missionWorkflowsById: normalized.missionWorkflowsById,
+    missionWorkflowsByAssignment: normalized.missionWorkflowsByAssignment,
   })
 }
 
 function visibleSnapshot(project, record, granted) {
   const snapshot = createRoadmapSnapshot(project, record)
   const visible = clone(snapshot)
-  visible.missionWorkflowsById = visibleMissionWorkflows(snapshot.missionWorkflowsById, granted)
+  visible.missionWorkflowsById = visibleMissionWorkflows(snapshot.missionWorkflowsById, granted, snapshot.missionWorkflowsByAssignment)
+  visible.missionWorkflowsByAssignment = visibleAssignmentWorkflows(snapshot.missionWorkflowsById, granted, snapshot.missionWorkflowsByAssignment)
   if (granted.role === 'owner') return freeze(visible)
+  visible.founderWorkByMissionId = {}
   const assigned = new Set(Array.isArray(granted.assignedMissionIds) ? granted.assignedMissionIds : [])
-  assigned.delete('discover-l1-m1')
+  if (!granted.missionAssignments?.some((assignment) => assignment.missionId === 'discover-l1-m1' && assignment.role)) assigned.delete('discover-l1-m1')
   visible.submissionsByMilestone = Object.fromEntries(Object.entries(visible.submissionsByMilestone)
-    .filter(([missionId]) => assigned.has(missionId)))
+    .filter(([missionId, submission]) => assigned.has(missionId) && submission.submittedBy === granted.user.id))
   flatten(visible).forEach((mission) => {
     mission.submission = visible.submissionsByMilestone[mission.id] ?? null
   })
@@ -294,12 +346,22 @@ export function createRoadmapStore({ storage = localStore, auth, getAccess, now 
   function canSubmit(granted, snapshot, missionId) {
     const mission = flatten(snapshot).find((entry) => entry.id === missionId)
     if (!mission) throw new Error('This mission is unavailable.')
-    if (missionId === 'discover-l1-m1' && granted.role !== 'owner') throw new Error('Only the project owner can submit the initial mission.')
+    const roleAssignment = granted.missionAssignments?.some((assignment) => assignment.missionId === missionId && assignment.memberId === granted.user.id && assignment.role)
+    if (missionId === 'discover-l1-m1' && granted.role !== 'owner' && !roleAssignment) throw new Error('Only the project owner can submit the initial mission.')
     if (granted.role === 'member' && (!Array.isArray(granted.assignedMissionIds) || !granted.assignedMissionIds.includes(missionId))) {
       throw new Error('This mission is not assigned to you.')
     }
+    if (mission.state === 'completed' && granted.role === 'member') return
     if (mission.state === 'completed') throw new Error('This mission is already approved.')
     if (mission.state !== 'active') throw new Error('Complete the active mission before submitting this mission.')
+  }
+  function canContribute(granted, snapshot, missionId) {
+    if (granted.role !== 'owner') throw new Error('Only the project owner can save founder work.')
+    if (granted.project.status === 'completed') throw new Error('Completed projects are view-only.')
+    const mission = flatten(snapshot).find(entry => entry.id === missionId)
+    if (!mission) throw new Error('This mission is unavailable.')
+    if (snapshot.founderWorkByMissionId[missionId]?.status === 'completed') throw new Error('Your work on this mission is already approved.')
+    if (!['active', 'completed'].includes(mission.state)) throw new Error('Complete the active mission before submitting this mission.')
   }
   const reviewActions = createMissionReviewActions({
     local, auth, access, canSubmit, now, onApproved, announce, clone, freeze,
@@ -308,38 +370,64 @@ export function createRoadmapStore({ storage = localStore, auth, getAccess, now 
   })
   return {
     ...reviewActions,
-    read(projectId, ownerId, expectedUserId = auth?.getUser?.()?.id) {
+    read(projectId, ownerId, expectedUserId = auth?.getUser?.()?.id, selectedAssignmentId) {
       access(projectId, ownerId, expectedUserId)
       const record = local.readJSON(roadmapWorkflowKey(ownerId, projectId))
       const latestAccess = access(projectId, ownerId, expectedUserId)
-      return visibleSnapshot(latestAccess.project, record, latestAccess)
+      return visibleSnapshot(latestAccess.project, record, { ...latestAccess, selectedAssignmentId })
+    },
+    saveFounderMissionDraft(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id) {
+      const granted = access(projectId, ownerId, expectedUserId)
+      const key = roadmapWorkflowKey(ownerId, projectId)
+      const before = local.readJSON(key)
+      const record = normalizeRecord(granted.project, before, catalogFor(granted.project))
+      const snapshot = createRoadmapSnapshot(granted.project, record)
+      canContribute(granted, snapshot, missionId)
+      record.founderWorkByMissionId[missionId] = {
+        missionId, status: 'in_progress', draft: boundedPayload(payload),
+        submission: record.founderWorkByMissionId[missionId]?.submission || null,
+        updatedAt: new Date(now()).toISOString(),
+      }
+      const latest = access(projectId, ownerId, expectedUserId)
+      canContribute(latest, snapshot, missionId)
+      if (JSON.stringify(local.readJSON(key)) !== JSON.stringify(before)) throw new Error('Mission work changed. Refresh before saving again.')
+      if (local.writeJSONStrict) local.writeJSONStrict(key, record)
+      else local.writeJSON(key, record)
+      announce(ownerId, projectId)
+      return visibleSnapshot(latest.project, record, latest)
     },
     submitMission(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id) {
       const granted = access(projectId, ownerId, expectedUserId)
       if (granted.role === 'member') return reviewActions.submitToFounder(projectId, ownerId, missionId, payload, expectedUserId)
-      if (granted.missionAssignments?.some((item) => item.missionId === missionId)) {
-        throw new Error('This mission is assigned to a member. Review their submission before uploading it for evaluation.')
-      }
       const key = roadmapWorkflowKey(ownerId, projectId)
       const before = local.readJSON(key)
       const catalog = catalogFor(granted.project)
       const record = normalizeRecord(granted.project, before, catalog)
       const snapshot = createRoadmapSnapshot(granted.project, record)
-      canSubmit(granted, snapshot, missionId)
+      canContribute(granted, snapshot, missionId)
       const savedPayload = boundedPayload(payload)
       const evaluation = evaluate(savedPayload, missionId === 'discover-l1-m1', catalog.stages.map((stage) => stage.name))
-      record.submissionsByMilestone[missionId] = {
+      const mission = catalog.stages.flatMap(stage => stage.levels.flatMap(level => level.milestones)).find(item => item.id === missionId)
+      const rewardAllocation = record.submissionsByMilestone[missionId]?.rewardAllocation || getMissionRewardSnapshot(local, ownerId, projectId, missionId, mission.labxPoints)
+      const contribution = {
         missionId,
-        attempt: (record.submissionsByMilestone[missionId]?.attempt ?? 0) + 1,
+        attempt: (record.founderWorkByMissionId[missionId]?.submission?.attempt ?? 0) + 1,
         status: evaluation.approved ? 'approved' : 'rejected',
         submittedAt: new Date(now()).toISOString(),
         submittedBy: expectedUserId,
+        ...(evaluation.approved ? { rewardAllocation, labxPointsAwarded: rewardAllocation.founderRetainedPoints } : {}),
         payload: savedPayload,
+      }
+      const advancesProgress = evaluation.approved && record.submissionsByMilestone[missionId]?.status !== 'approved'
+      if (record.submissionsByMilestone[missionId]?.status !== 'approved') record.submissionsByMilestone[missionId] = contribution
+      record.founderWorkByMissionId[missionId] = {
+        missionId, status: evaluation.approved ? 'completed' : 'rejected', draft: null,
+        submission: contribution, updatedAt: contribution.submittedAt,
       }
       // Keep these checks immediately before the write: collaborators, accounts,
       // and storage can change independently of an open submission form.
       const latestAccess = access(projectId, ownerId, expectedUserId)
-      canSubmit(latestAccess, snapshot, missionId)
+      canContribute(latestAccess, snapshot, missionId)
       if (JSON.stringify(local.readJSON(key)) !== JSON.stringify(before)) {
         throw new Error('Roadmap progress changed. Refresh before submitting again.')
       }
@@ -349,7 +437,7 @@ export function createRoadmapStore({ storage = localStore, auth, getAccess, now 
       // Recognition follows a persisted, authorized approval. Reads and rejected
       // evidence never create activity. Keep the complete validated snapshot
       // internal; members still receive only their permitted evidence below.
-      if (evaluation.approved && typeof onApproved === 'function') {
+      if (advancesProgress && typeof onApproved === 'function') {
         onApproved(returnAccess.user, returnAccess.project, createRoadmapSnapshot(returnAccess.project, record))
       }
       return visibleSnapshot(returnAccess.project, record, returnAccess)

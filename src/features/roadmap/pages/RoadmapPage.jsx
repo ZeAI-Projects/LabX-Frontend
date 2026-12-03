@@ -1,164 +1,427 @@
-import { useEffect, useReducer, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, FlaskConical, LockKeyhole, Play, Sparkles, Trophy, Users } from 'lucide-react';
-import { TierRankBadge } from '../../../components/common/TierRankBadge.jsx';
+import { MissionAttachmentList } from '../components/MissionAttachmentList.jsx';
+import { LeaveMissionConfirmation } from '../components/LeaveMissionConfirmation.jsx';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Clock3, LogOut, X } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { roadmapStore } from '../services/roadmap_store.js';
 import { collaborationStore } from '../services/roadmap_collaboration.js';
+import { roadmapProgressionMockStore } from '../services/roadmap_progression_mock.js';
+import { getMockProjectMission } from '../services/mock_roadmap.js';
+import { requestDemoMissionExit } from '../services/roadmap_member_actions.js';
+import { formatRoadmapDate } from '../../projects/services/project_list.js';
+import { useCollaborationAction } from '../components/collaboration_ui.js';
 import { MissionDialog } from '../components/MissionDialog.jsx';
+import { MockMissionDialog } from '../components/MockMissionDialog.jsx';
 import { RoadmapTeam } from '../components/RoadmapTeam.jsx';
-import { RoadmapHighway } from '../components/RoadmapHighway.jsx';
-import { JoinRoadmapTrigger } from '../components/JoinRoadmapTrigger.jsx';
+import { RoadmapJourney } from '../components/RoadmapJourney.jsx';
 import { MISSION_WORKFLOW_LABELS } from '../services/mission_review.js';
 import '../components/MissionWorkQueue.css';
 import '../components/RoadmapWorkflow.css';
 import '../components/RoadmapReference.css';
-
-const stateLabel = { active: 'Your next mission', locked: 'Locked', completed: 'Completed', credited: 'Placement credit' };
-const covered = (mission) => ['completed', 'credited'].includes(mission.state);
-const stageStatus = (stage) => {
-  const missions = stage.levels.flatMap((level) => level.milestones);
-  if (missions.every(covered)) return missions.some((mission) => mission.state === 'credited') ? 'credited' : 'completed';
-  return stage.isCurrent ? 'current' : 'locked';
-};
+import '../components/RoadmapScene.css';
+import '../components/RoadmapControls.css';
 
 export function RoadmapPage({ project, ownerId = project.owner_id }) {
   const { user } = useAuth();
-  return <RoadmapSession key={`${user.id}:${ownerId}:${project.id}`} project={project} ownerId={ownerId} />;
+  return project.visualDemo
+    ? <MockRoadmapSession key={`${user.id}:${project.id}`} project={project} userId={user.id} />
+    : <RoadmapSession key={`${user.id}:${ownerId}:${project.id}`} project={project} ownerId={ownerId} />;
+}
+
+function PageError({ message }) {
+  return <section className="rm-page rm-access-error"><h1>Roadmap unavailable</h1><p role="alert">{message}</p><Link to="/roadmap" className="roadmap-back-button"><ArrowLeft size={16} aria-hidden="true" />Back to roadmaps</Link></section>;
+}
+
+function MissionExitAction({ assignment, userId }) {
+  const action = useCollaborationAction();
+  const [confirming, setConfirming] = useState(false);
+  const navigate = useNavigate();
+  const leave = () => action.run(() => assignment.visualDemo
+    ? requestDemoMissionExit(userId, assignment.projectId, assignment.missionId)
+    : collaborationStore.leaveAssignment(assignment.projectId, assignment.ownerId, assignment.missionId, userId, assignment.role), '', () => navigate('/roadmap?view=joined', { replace: true }));
+  return <><button type="button" className="rmj-member-exit" aria-label="Leave this mission" title="Leave this mission" disabled={action.busy} onClick={() => setConfirming(true)}><LogOut size={15} aria-hidden="true" /></button>{confirming && <LeaveMissionConfirmation missionName={assignment.missionName} busy={action.busy} error={action.error} onBack={() => setConfirming(false)} onConfirm={leave} />}</>;
+}
+
+function ReviewQueueDialog({ title, description, items, actionLabel, onClose, onOpenMission, memberView = false }) {
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, []);
+
+  const openMission = (item) => {
+    dialogRef.current?.close();
+    onOpenMission({ ...item.mission, assignmentId: item.assignmentId });
+  };
+
+  return createPortal(<dialog ref={dialogRef} className={`roadmap-review-dialog${memberView ? ' roadmap-review-dialog--member' : ''}`} aria-labelledby="roadmap-review-title"
+    onCancel={(event) => event.preventDefault()}>
+    <header className="roadmap-review-heading">
+      <div><span className="roadmap-team-kicker">Roadmap workspace</span><h2 id="roadmap-review-title">{title}</h2><p>{description}</p></div>
+      <button type="button" className="roadmap-team-close" aria-label="Close review queue" onClick={onClose}><X size={19} aria-hidden="true" /></button>
+    </header>
+    {items.length ? <ul className="roadmap-review-list">{items.map((item) => <li key={item.id} className="mission-clickable-row" tabIndex={0} onClick={event => { if (!event.target.closest('button,a')) openMission(item); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); openMission(item); } }}>
+      <div className="roadmap-review-item-heading">
+        <div><strong>{item.mission.name}</strong><small>{item.mission.stageName} · Level {item.mission.level}</small></div>
+        <span className={`roadmap-review-status is-${item.status}${['submitted', 'resubmitted', 'under_review'].includes(item.status) ? ' is-pending' : ''}`}><Clock3 size={13} aria-hidden="true" />{item.statusLabel}</span>
+      </div>
+      {item.submittedBy && <p><span>Submitted by</span><strong>{item.submittedBy}</strong></p>}
+      {item.submittedAt && <p><span>Submitted</span><strong>{formatRoadmapDate(item.submittedAt)}</strong></p>}
+      {item.notes && <p className="roadmap-review-notes"><span>Submission details</span>{item.notes}</p>}
+      {item.attachments?.length > 0 && <section className="roadmap-review-files"><h3>Uploaded deliverables</h3><MissionAttachmentList files={item.attachments} /></section>}
+      <button type="button" className="roadmap-team-button roadmap-team-button--primary" onClick={() => openMission(item)}>{actionLabel}</button>
+    </li>)}</ul> : <p className="roadmap-review-empty">{title === 'Review and Approve' ? 'There are no member submissions waiting for review.' : 'There are no mission approvals waiting for you.'}</p>}
+  </dialog>, document.body);
+}
+
+function RoadmapBreadcrumb({ project, isOwner, ownerId, roadmap, onChange, onOpenReview, reviewCount, exitAction }) {
+  return <>
+    <div className="rmj-breadcrumb-context">
+      <Link className="roadmap-back-button" to={isOwner ? '/roadmap' : '/roadmap?view=joined'}><ArrowLeft size={14} />All roadmaps</Link>
+    </div>
+    <div className="rmj-breadcrumb-actions">
+      {isOwner && <RoadmapTeam project={project} roadmap={roadmap} onChange={onChange} ownerId={ownerId} />}
+      <button type="button" className="rmj-review-button" onClick={onOpenReview}>
+        {isOwner ? 'Review and Approve' : 'Pending Approval'} <span>{reviewCount}</span>
+      </button>
+      {!isOwner && exitAction}
+    </div>
+  </>;
+}
+
+function restrictRoadmapToMission(roadmap, missionId, completed = false, submitted = false) {
+  const stageIndex = roadmap.stages.findIndex((stage) => stage.levels.some((level) => level.milestones.some((mission) => mission.id === missionId)));
+  if (stageIndex < 0) throw new Error('The assigned mission is not part of this roadmap.');
+  const targetStage = roadmap.stages[stageIndex];
+  const levelIndex = targetStage.levels.findIndex((level) => level.milestones.some((mission) => mission.id === missionId));
+  const targetLevel = targetStage.levels[levelIndex];
+  const stages = roadmap.stages.map((stage, index) => ({
+    ...stage,
+    isCurrent: index === stageIndex,
+    isUnlocked: index === stageIndex,
+    levels: stage.levels.map((level) => ({
+      ...level,
+      milestones: level.milestones.map((mission) => mission.id === missionId
+        ? { ...mission, state: completed ? 'completed' : submitted ? 'submitted' : 'active', isOptional: false }
+        : { ...mission, state: 'locked', isOptional: false }),
+    })),
+  }));
+  const assignedMission = stages[stageIndex].levels[levelIndex].milestones.find((mission) => mission.id === missionId);
+  const completedCount = completed ? 1 : 0;
+  return {
+    ...roadmap,
+    stages,
+    currentStageIndex: stageIndex,
+    currentLevel: targetLevel.number,
+    currentMilestoneId: missionId,
+    completedCount,
+    skippedCount: 0,
+    resolvedCount: completedCount,
+    progressPercent: completed ? Math.round(100 / roadmap.totalCount) : 0,
+    isComplete: false,
+    assignedMission,
+  };
 }
 
 function RoadmapSession({ project, ownerId }) {
   const { user } = useAuth();
   const [, refresh] = useReducer((value) => value + 1, 0);
   const [searchParams, setSearchParams] = useSearchParams();
-  const stageNavigation = useRef(null);
+  const [levelSelection, setLevelSelection] = useState({ activeLevelId: null, selectedLevelId: null });
+  const [reviewOpen, setReviewOpen] = useState(false);
+
   useEffect(() => {
     for (const event of ['storage', 'focus', 'labx:roadmap-change']) window.addEventListener(event, refresh);
     return () => { for (const event of ['storage', 'focus', 'labx:roadmap-change']) window.removeEventListener(event, refresh); };
   }, []);
-  let access, roadmap, error;
+
+  let access;
+  let storedRoadmap;
+  let loadError;
   try {
     access = collaborationStore.getAccess(project.id, ownerId, user.id);
-    roadmap = roadmapStore.read(project.id, ownerId, user.id);
-  } catch (err) { error = err.message; }
-  if (error) return <section className="rm-page rm-access-error"><h1>Roadmap unavailable</h1><p role="alert">{error}</p><Link to="/roadmap" className="rm-button">Back to roadmaps</Link></section>;
+    storedRoadmap = roadmapStore.read(project.id, ownerId, user.id, searchParams.get('assignment'));
+  } catch (error) {
+    loadError = error.message;
+  }
 
-  const isOwner = access.role === 'owner';
-  const allMissions = roadmap.stages.flatMap((stage) => stage.levels.flatMap((level) => level.milestones));
-  const current = allMissions.find((mission) => mission.id === roadmap.currentMilestoneId);
-  const canOpen = (mission) => mission.state !== 'locked' && (isOwner || access.assignedMissionIds.includes(mission.id));
+  const isOwner = access?.role === 'owner';
+  const requestedMissionId = searchParams.get('milestone');
+  const memberMissionId = !isOwner && access?.assignedMissionIds.includes(requestedMissionId)
+    ? requestedMissionId
+    : !isOwner ? access?.assignedMissionIds.find((id) => !['completed', 'approved'].includes(storedRoadmap?.missionWorkflowsById?.[id]?.status))
+      || access?.assignedMissionIds[0] : null;
+  let roadmap = storedRoadmap;
+  const memberWorkflowStatus = !isOwner ? storedRoadmap?.missionWorkflowsById?.[memberMissionId]?.status : null;
+  if (roadmap && !isOwner && memberMissionId) {
+    roadmap = restrictRoadmapToMission(
+      roadmap,
+      memberMissionId,
+      memberWorkflowStatus ? memberWorkflowStatus === 'completed'
+        && storedRoadmap.missionWorkflowsById[memberMissionId]?.evaluationJobs.at(-1)?.result?.outcome === 'meets_requirements'
+        : roadmap.stages.some((stage) => stage.levels.some((level) => level.milestones.some((mission) => mission.id === memberMissionId && ['completed', 'credited'].includes(mission.state)))),
+      ['submitted', 'resubmitted', 'under_review'].includes(memberWorkflowStatus),
+    );
+  }
+  const allMissions = roadmap?.stages.flatMap((stage) => stage.levels.flatMap((level) => level.milestones)) || [];
+  const currentMission = allMissions.find((mission) => mission.id === roadmap.currentMilestoneId);
+  const canOpen = (mission) => mission.state !== 'locked' && (isOwner || mission.id === memberMissionId);
   const selectedMission = allMissions.find((mission) => mission.id === searchParams.get('milestone') && canOpen(mission));
-  const requestedStage = roadmap.stages.findIndex((stage) => stage.name === searchParams.get('stage'));
-  const activeStageIndex = selectedMission?.stageIndex ?? (requestedStage < 0 ? roadmap.currentStageIndex : requestedStage);
-  const stage = roadmap.stages[activeStageIndex];
-  const stageMissions = stage.levels.flatMap((level) => level.milestones);
-  const stageCovered = stageMissions.filter(covered).length;
-  const earlierRemaining = allMissions.filter((mission) => mission.stageIndex < activeStageIndex && !covered(mission)).length;
-  const currentAssigned = current && canOpen(current) && (isOwner || current.id !== 'discover-l1-m1');
-  const assigned = allMissions.filter((mission) => access.assignedMissionIds.includes(mission.id));
-  const workItems = Object.entries(roadmap.missionWorkflowsById || {}).map(([missionId, work]) => ({
-    ...work, mission: allMissions.find((mission) => mission.id === missionId),
+  const activeLevelId = currentMission ? `${currentMission.stageName.toLowerCase()}-level-${currentMission.level}` : null;
+  const workItems = Object.values(roadmap?.missionWorkflowsByAssignment || roadmap?.missionWorkflowsById || {}).map((work) => ({
+    ...work, mission: allMissions.find((mission) => mission.id === work.missionId),
   })).filter((work) => work.mission);
-  const reviewCount = workItems.filter((work) => ['submitted', 'resubmitted', 'under_review'].includes(work.status)).length;
-  const setStage = (index) => {
-    setSearchParams((params) => { const next = new URLSearchParams(params); next.set('stage', roadmap.stages[index].name); next.delete('milestone'); return next; });
-    requestAnimationFrame(() => {
-      const navigation = stageNavigation.current;
-      const tab = navigation?.querySelector(`[data-stage-id="${roadmap.stages[index].id}"]`);
-      if (!tab) return;
-      tab.focus({ preventScroll: true });
-      const bounds = tab.getBoundingClientRect();
-      const navBounds = navigation.getBoundingClientRect();
-      if (bounds.left < navBounds.left || bounds.right > navBounds.right) {
-        navigation.scrollTo({ left: navigation.scrollLeft + bounds.left - navBounds.left - (navBounds.width - bounds.width) / 2,
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      }
+  const pendingWorkItems = workItems.filter((work) => ['submitted', 'resubmitted', 'under_review'].includes(work.status));
+  const reviewCount = pendingWorkItems.length;
+  const reviewItems = isOwner
+    ? pendingWorkItems.map((work) => {
+      const version = work.versions?.at(-1);
+      return {
+        id: work.assignmentId || work.mission.id,
+        assignmentId: work.assignmentId,
+        mission: work.mission,
+        submittedBy: [work.memberName || work.memberId, work.role].filter(Boolean).join(' · '),
+        submittedAt: version?.submittedAt,
+        status: work.status,
+        statusLabel: MISSION_WORKFLOW_LABELS[work.status] || 'Submitted',
+        notes: version?.payload?.notes,
+        attachments: version?.payload?.attachments || [],
+      };
+    })
+    : workItems.map((work) => {
+      const mission = work.mission;
+      const version = work?.versions?.at(-1);
+      return {
+        id: work.assignmentId || mission.id,
+        assignmentId: work.assignmentId,
+        mission,
+        submittedBy: [work.memberName || 'You', work.role].filter(Boolean).join(' · '),
+        submittedAt: version?.submittedAt,
+        status: work?.status || 'assigned',
+        statusLabel: MISSION_WORKFLOW_LABELS[work?.status] || (mission.state === 'locked' ? 'Locked' : 'Inprogress'),
+        notes: version?.payload?.notes,
+        attachments: version?.payload?.attachments || [],
+      };
     });
-  };
+  const exitAssignment = !isOwner ? access?.missionAssignments.find((assignment) => assignment.missionId === memberMissionId
+    && (!searchParams.get('assignment') || assignment.id === searchParams.get('assignment'))) : null;
+  const exitAction = exitAssignment ? <MissionExitAction assignment={{
+    ...exitAssignment, missionName: allMissions.find((mission) => mission.id === exitAssignment.missionId)?.name,
+    projectName: project.name,
+  }} userId={user.id} onChange={refresh} /> : null;
+
+  const selectedLevelId = selectedMission
+    ? `${selectedMission.stageName.toLowerCase()}-level-${selectedMission.level}`
+    : levelSelection.activeLevelId === activeLevelId ? levelSelection.selectedLevelId : activeLevelId;
+  const selectLevel = (id) => setLevelSelection({ activeLevelId, selectedLevelId: id });
+
+  if (loadError) return <PageError message={loadError} />;
+
   const openMission = (mission) => {
     if (!mission || !canOpen(mission)) return;
-    setSearchParams((params) => { const next = new URLSearchParams(params); next.set('stage', mission.stageName); next.set('milestone', mission.id); return next; });
+    selectLevel(`${mission.stageName.toLowerCase()}-level-${mission.level}`);
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params);
+      next.delete('stage');
+      next.delete('assignment');
+      next.delete('work');
+      if (mission.assignmentId) next.set('assignment', mission.assignmentId);
+      next.set('milestone', mission.id);
+      return next;
+    });
   };
   const closeMission = () => {
-    setSearchParams((params) => { const next = new URLSearchParams(params); next.delete('milestone'); return next; }, { replace: true });
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params);
+      next.delete('milestone');
+      next.delete('panel');
+      next.delete('assignment');
+      next.delete('work');
+      return next;
+    }, { replace: true });
+  };
+  const showPublish = () => setSearchParams(params => { const next = new URLSearchParams(params); next.set('panel', 'publish'); return next; });
+  const backToMission = () => setSearchParams(params => { const next = new URLSearchParams(params); next.delete('panel'); return next; });
+  const journeyProject = isOwner ? project : {
+    ...project,
+    memberView: true,
+    founderName: project.created_by || project.founderName || 'Founder',
+  };
+  return <div className="rm-page rm-reference rm-page-journey">
+    <RoadmapJourney project={journeyProject} roadmap={roadmap} progressRoadmap={storedRoadmap} currentMission={currentMission} selectedLevelId={selectedLevelId}
+      onSelectLevel={selectLevel} canOpen={canOpen} onOpenMission={openMission}
+      lockedMessage={isOwner ? undefined : 'Only the mission assigned to you is available.'}
+    headerBar={<RoadmapBreadcrumb project={project} isOwner={isOwner} ownerId={ownerId} roadmap={roadmap} onChange={refresh} onOpenReview={() => setReviewOpen(true)} reviewCount={reviewCount} exitAction={exitAction} />} />
+    {reviewOpen && <ReviewQueueDialog
+      memberView={!isOwner}
+      title={isOwner ? 'Review and Approve' : 'Pending Approval'}
+      description={isOwner ? 'Review member submissions and open the mission to view its deliverables.' : 'Your assigned missions and their current founder-review status.'}
+      items={reviewItems}
+      actionLabel={isOwner ? 'Review mission' : 'Open mission'}
+      onClose={() => setReviewOpen(false)}
+      onOpenMission={(mission) => { setReviewOpen(false); openMission(mission); }}
+    />}
+    {selectedMission && <MissionDialog key={`${user.id}:${selectedMission.id}:${roadmap.missionWorkflowsById?.[selectedMission.id]?.assignmentId || 'owner'}`}
+      project={project} ownerId={ownerId} userId={user.id} mission={selectedMission} roadmap={roadmap} isOwner={isOwner}
+      onClose={closeMission} onChange={refresh} onPublish={showPublish} publishing={searchParams.get('panel') === 'publish'} onBack={backToMission} />}
+  </div>;
+}
+
+function MockRoadmapSession({ project, userId }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [snapshot, setSnapshot] = useState(() => {
+    try { return { roadmap: roadmapProgressionMockStore.read(project, userId), error: '' }; }
+    catch (error) { return { roadmap: null, error: error.message }; }
+  });
+  const [levelSelection, setLevelSelection] = useState({ activeLevelId: null, selectedLevelId: null });
+  const missionId = searchParams.get('milestone');
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const assignedMission = project.memberView ? getMockProjectMission(project) : null;
+  const assignedMissionId = project.assignedMissionId || assignedMission?.id;
+  const storedSubmission = snapshot.roadmap?.submissionsByMissionId?.[assignedMissionId];
+  const submission = storedSubmission || project.assignmentSubmission;
+  const roadmapWithSampleSubmission = snapshot.roadmap && project.memberView && !storedSubmission && submission
+    ? {
+      ...snapshot.roadmap,
+      submissionsByMissionId: {
+        ...snapshot.roadmap.submissionsByMissionId,
+        [assignedMissionId]: submission,
+      },
+    }
+    : snapshot.roadmap;
+  const roadmap = roadmapWithSampleSubmission && project.memberView
+    ? restrictRoadmapToMission(
+      roadmapWithSampleSubmission,
+      assignedMissionId,
+      project.assignmentWorkStatus === 'completed'
+        || submission?.status === 'completed' || Boolean(submission?.labxPointsAwarded),
+      submission?.status === 'submitted',
+    )
+    : snapshot.roadmap;
+  const error = snapshot.error;
+  const missions = roadmap?.stages.flatMap((stage) => stage.levels.flatMap((level) => level.milestones)) || [];
+  const currentMission = missions.find((mission) => mission.id === roadmap?.currentMilestoneId);
+  const activeLevelId = currentMission ? `${currentMission.stageName.toLowerCase()}-level-${currentMission.level}` : null;
+  const selectedMission = missions.find((mission) => mission.id === missionId && mission.state !== 'locked'
+    && (!project.memberView || mission.id === assignedMissionId));
+  const assignedSubmission = assignedMission ? roadmap?.submissionsByMissionId?.[assignedMission.id] : null;
+  const reviewItems = project.memberView
+    ? assignedMission ? [{
+      id: assignedMission.id,
+      mission: assignedMission,
+      submittedBy: assignedSubmission?.status === 'submitted' ? 'You' : null,
+      submittedAt: assignedSubmission?.submittedAt,
+      status: assignedSubmission?.status || project.assignmentWorkStatus || 'assigned',
+      statusLabel: assignedSubmission?.status === 'submitted' ? 'Pending Approval'
+        : project.assignmentWorkStatus === 'completed' ? 'Completed'
+          : project.assignmentWorkStatus === 'in_progress' ? 'Inprogress' : 'Inprogress',
+      notes: assignedSubmission?.notes,
+      attachments: assignedSubmission?.attachments || [],
+    }] : []
+    : Object.entries(roadmap?.submissionsByMissionId || {}).flatMap(([id, submission]) => {
+      if (submission.status !== 'submitted') return [];
+      const mission = missions.find((entry) => entry.id === id);
+      return mission ? [{
+        id,
+        mission,
+        submittedBy: submission.submittedBy || 'Member',
+        submittedAt: submission.submittedAt,
+        status: submission.status,
+        statusLabel: 'Pending Approval',
+        notes: submission.notes,
+        attachments: submission.attachments || [],
+      }] : [];
+    });
+  const reviewCount = project.memberView
+    ? reviewItems.filter((item) => item.status === 'submitted').length
+    : reviewItems.length;
+
+  const selectedLevelId = levelSelection.activeLevelId === activeLevelId ? levelSelection.selectedLevelId : activeLevelId;
+  const selectLevel = (id) => setLevelSelection({ activeLevelId, selectedLevelId: id });
+  const openMission = (mission) => {
+    if (!mission || mission.state === 'locked') return;
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params);
+      next.set('milestone', mission.id);
+      return next;
+    }, { replace: true });
+  };
+  const closeMission = () => {
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params);
+      next.delete('milestone');
+      next.delete('panel');
+      return next;
+    }, { replace: true });
   };
 
-  return <div className="rm-page rm-reference" style={{ '--stage-color': stage.tier.color }}>
-    <div className="rm-project-bar">
-      <div className="rm-project-context">
-        <Link className="rm-back" to={isOwner ? '/roadmap' : '/roadmap?view=joined'}><ArrowLeft size={14} />All roadmaps</Link>
-        <span aria-hidden="true">/</span><span className="rm-project-name">{project.name}</span>
-      </div>
-      <div className="roadmap-team-toolbar">{!isOwner && <span className="rm-member-badge"><Users size={15} />Joined roadmap</span>}{isOwner && <JoinRoadmapTrigger projectId={project.id} view="founder" className="roadmap-team-button">Find collaborators<ArrowRight size={15} /></JoinRoadmapTrigger>}<RoadmapTeam project={project} roadmap={roadmap} onChange={refresh} /></div>
+  const completeMission = (id, submission) => {
+    const updated = project.memberView
+      ? roadmapProgressionMockStore.submitMission(project, userId, id, submission)
+      : roadmapProgressionMockStore.completeMission(project, userId, id, submission);
+    setSnapshot({ roadmap: updated, error: '' });
+  };
+  const exitAction = project.memberView ? <MissionExitAction assignment={{
+    projectId: project.id,
+    projectName: project.name,
+    missionId: assignedMissionId,
+    missionName: getMockProjectMission(project)?.name || 'assigned mission',
+    visualDemo: true,
+  }} userId={userId} onChange={() => {}} /> : null;
+  const openReviewItem = (mission) => {
+    setReviewOpen(false);
+    openMission(mission);
+  };
+  const headerBar = <>
+    <div className="rmj-breadcrumb-context">
+      <Link className="roadmap-back-button" to={project.visualCollection === 'joined' ? '/roadmap?view=joined' : '/roadmap'}><ArrowLeft size={14} />All roadmaps</Link>
     </div>
-
-    <header className="rm-domain-header">
-      <div className="rm-domain-title"><span className="rm-eyebrow">Domain progression highway</span><h2>{roadmap.domain}</h2></div>
-      <div className="rm-coverage">
-        <div className="rm-coverage-pill" role="progressbar" aria-label="Roadmap coverage" aria-valuemin={0} aria-valuemax={roadmap.totalCount} aria-valuenow={roadmap.completedCount + roadmap.creditedCount}
-          aria-valuetext={`${roadmap.completedCount} completed, ${roadmap.creditedCount} placement credits, ${roadmap.totalCount} total missions`}>
-          <span>Tier Progress: <strong>{roadmap.progressPercent}%</strong></span><i aria-hidden="true" /><span>Milestones: <strong>{roadmap.completedCount + roadmap.creditedCount} / {roadmap.totalCount}</strong></span>
-        </div>
-        {roadmap.creditedCount > 0 && <small>+ {roadmap.creditedCount} covered by placement</small>}
-      </div>
-    </header>
-
-    <div className="rm-map-navigation">
-      <nav className="rm-stage-nav" aria-label="Roadmap stages" ref={stageNavigation}>
-        {roadmap.stages.map((item, index) => {
-          const status = stageStatus(item);
-          return <button key={item.id} type="button" data-stage-id={item.id} data-stage-status={status}
-            className={`rm-stage-tab is-${status}${activeStageIndex === index ? ' is-selected' : ''}`}
-            aria-pressed={activeStageIndex === index} aria-label={`${item.name}, Stage ${index + 1}${status === 'current' ? ', current' : item.isUnlocked ? ', available' : ', locked'}`}
-            style={{ '--tab-color': item.tier.color }} onClick={() => setStage(index)}>
-            <span className="rm-stage-crest" aria-hidden="true"><TierRankBadge stageIndex={index} size={36} state={status === 'locked' ? 'locked' : 'active'} /></span>
-            <span className="rm-stage-card-title"><small>STAGE {index + 1}</small><strong>{item.name}</strong></span>
-            <span className="rm-stage-card-status">
-              {status === 'completed' ? <>Complete<Check size={13} /></> : status === 'credited' ? <>Covered<Sparkles size={12} /></> : status === 'current' ? 'Current' : <LockKeyhole size={15} />}
-            </span>
-          </button>;
-        })}
-      </nav>
+    <div className="rmj-breadcrumb-actions">
+      {project.memberView
+        ? <>
+          <button type="button" className="rmj-review-button" onClick={() => setReviewOpen(true)}>
+            Pending Approval <span>{reviewCount}</span>
+          </button>
+          {exitAction}
+        </>
+        : <>
+          <RoadmapTeam project={project} roadmap={roadmap} showForPrototype />
+          <button type="button" className="rmj-review-button" onClick={() => setReviewOpen(true)}>
+            Review and Approve <span>{reviewCount}</span>
+          </button>
+        </>}
     </div>
-    {current && !currentAssigned && <p className="rm-permission-note"><LockKeyhole size={15} />{current.id === 'discover-l1-m1' ? 'The main founder completes the initial mission.' : 'The main founder can assign the current mission to you.'}</p>}
-    {roadmap.isComplete && <div className="rm-complete-banner"><Trophy size={26} /><div><h2>Roadmap completed!</h2><p>All five stages covered. Look how far you have come.</p></div></div>}
+  </>;
 
-    {!isOwner && <section className="rm-member-summary" aria-label="Your assigned missions">
-      <div><Users size={20} /><span><strong>Your assigned missions</strong><small>Only the main founder manages this roadmap and its team.</small></span></div>
-      {assigned.length ? <ul>{assigned.map((mission) => <li key={mission.id}><button className="rm-button" type="button" disabled={!canOpen(mission)} onClick={() => openMission(mission)}>{mission.name}<span>{MISSION_WORKFLOW_LABELS[roadmap.missionWorkflowsById?.[mission.id]?.status] || 'Assigned'} · {stateLabel[mission.state]}</span></button></li>)}</ul> : <p>No missions assigned yet. Your main founder can assign one from Manage team.</p>}
-    </section>}
+  if (error || !roadmap) return <PageError message={error || 'The sample roadmap is unavailable.'} />;
+  const showPublish = () => setSearchParams(params => { const next = new URLSearchParams(params); next.set('panel', 'publish'); return next; });
+  const backToMission = () => setSearchParams(params => { const next = new URLSearchParams(params); next.delete('panel'); return next; });
 
-    {isOwner && <section className="rm-work-queue" aria-labelledby="mission-review-queue-title">
-      <header><div><span className="rm-eyebrow">{project.name} · Team missions</span><h2 id="mission-review-queue-title">Mission Review and Approval</h2></div><span className="rm-work-count">{reviewCount} awaiting review</span></header>
-      {workItems.length > 0 ? <ul>{workItems.map(({ mission, ...work }) => <li key={mission.id}>
-        <div><strong>{mission.name}</strong><small>{work.memberName || work.memberId} · {mission.stageName} · Level {mission.level}{work.latestVersion ? ` · Version ${work.latestVersion}` : ''}</small></div>
-        <span className="rm-work-status">{MISSION_WORKFLOW_LABELS[work.status] || 'Assigned'}{mission.state === 'locked' && ' · Locked'}</span>
-        <button type="button" className="rm-button" disabled={!canOpen(mission)} onClick={() => openMission(mission)} aria-label={`Open team mission: ${mission.name}`}>Open<ArrowRight size={14} /></button>
-      </li>)}</ul> : <p>No team missions yet. Add a member through Join Roadmap, then assign a mission from Manage team.</p>}
-    </section>}
-
-    <section className={`rm-board game-board-container${stage.isUnlocked ? "" : " is-stage-locked"}`} aria-labelledby="rm-stage-title">
-      <h2 id="rm-stage-title" className="rm-visually-hidden">{stage.name} your next chapter.</h2>
-      <div className="rm-stage-banner">
-        <div className={`rm-stage-pill${stage.isUnlocked ? '' : ' is-locked'}`}>
-          <span aria-hidden="true"><TierRankBadge stageIndex={activeStageIndex} size={48} state={stage.isUnlocked ? 'active' : 'locked'} /></span>
-          <div><span>STAGE {String(activeStageIndex + 1).padStart(2, '0')}</span><h3>{stage.tier.name} &mdash; {stage.name}</h3></div>
-        </div>
-        <span className="rm-stage-tally">{stageCovered} / 15 missions covered</span>
-      </div>
-      <div className={`rm-stage-context${stage.isUnlocked ? '' : ' is-locked'}`}>
-        <span className="rm-stage-context-icon" aria-hidden="true">{!stage.isUnlocked ? <LockKeyhole size={21} /> : stageCovered === 15 ? <Check size={21} /> : <Play size={19} />}</span>
-        <div role="status" aria-live="polite" aria-atomic="true"><strong>{!stage.isUnlocked ? `${stage.name} is locked` : stageCovered === 15 ? 'Stage covered' : 'Your current stage'}</strong>
-          <p>{!stage.isUnlocked ? `Explore the missions ahead. Complete ${earlierRemaining} earlier missions to unlock this stage.` : stageCovered === 15 ? 'All 15 missions in this stage are covered.' : `${15 - stageCovered} missions left in ${stage.name}. Every approved mission moves you forward.`}</p>
-        </div>
-        {activeStageIndex !== roadmap.currentStageIndex && !roadmap.isComplete
-          ? <button type="button" className="rm-button" onClick={() => setStage(roadmap.currentStageIndex)}>Return to Active Stage<ArrowRight size={15} /></button>
-          : currentAssigned && <button type="button" className="rm-button" onClick={() => openMission(current)}>Open current mission<ArrowRight size={15} /></button>}
-      </div>
-      <div className="rm-road-content"><RoadmapHighway stage={stage} canOpen={canOpen} onOpen={openMission} isOwner={isOwner} assignedMissionIds={access.assignedMissionIds} /></div>
-      <footer className="rm-board-footer"><span><Play size={12} />Current mission</span><span><Check size={14} />Completed</span><span><Sparkles size={13} />Placement credit</span><span><LockKeyhole size={13} />Locked</span></footer>
-    </section>
-    <div className="rm-bottom-note"><FlaskConical size={16} /><p>Submissions and invitations stay in this browser. Evaluation checks completeness; it does not verify evidence or award LabX points.</p></div>
-    {selectedMission && <MissionDialog key={`${user.id}:${selectedMission.id}:${roadmap.missionWorkflowsById?.[selectedMission.id]?.memberId || 'owner'}`} project={project} ownerId={ownerId} userId={user.id} mission={selectedMission} roadmap={roadmap} isOwner={isOwner} canContinue={currentAssigned} onClose={closeMission} onChange={refresh} onNext={() => { if (currentAssigned) openMission(current); else closeMission(); }} />}
+  return <div className="rm-page rm-reference rm-page-journey">
+    <RoadmapJourney project={project} roadmap={roadmap} progressRoadmap={snapshot.roadmap} currentMission={currentMission} selectedLevelId={selectedLevelId}
+      onSelectLevel={selectLevel} canOpen={(mission) => mission.state !== 'locked' && (!project.memberView || mission.id === assignedMissionId)}
+      onOpenMission={openMission} headerBar={headerBar}
+      lockedMessage={project.memberView ? 'Only the mission assigned to you is available.' : undefined}
+      showOperations={false} />
+    {reviewOpen && <ReviewQueueDialog
+      memberView={project.memberView}
+      title={project.memberView ? 'Pending Approval' : 'Review and Approve'}
+      description={project.memberView ? 'Your assigned mission and its current founder-review status.' : 'Review member submissions and open the mission to view its deliverables.'}
+      items={reviewItems}
+      actionLabel={project.memberView ? 'Open mission' : 'Review mission'}
+      onClose={() => setReviewOpen(false)}
+      onOpenMission={openReviewItem}
+    />}
+    {selectedMission && <MockMissionDialog key={`${project.id}:${selectedMission.id}`} project={project} userId={userId} roadmap={roadmap}
+      mission={selectedMission}
+      onClose={closeMission} onComplete={completeMission} onPublish={showPublish} publishing={searchParams.get('panel') === 'publish'} onBack={backToMission} />}
   </div>;
 }

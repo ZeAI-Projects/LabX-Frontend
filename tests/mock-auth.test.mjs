@@ -826,3 +826,32 @@ test('role onboarding rejects signed-out, founder, and stale-account updates', a
   assert.throws(() => tabA.store.completeRoleOnboarding({ investmentFocus: 'Health', preferredStage: 'Seed' }), /account changed/);
   assert.equal(tabB.store.getUser().onboarding_completed, false);
 });
+
+test('member email suggestions are prefix filtered, alphabetical, and scoped to signed-in founders', async () => {
+  const app = fixture();
+  await app.store.register('susan@example.com', 'ValidPass1!', 'Susan', { role: 'founder' });
+  await app.store.register('sam@example.com', 'ValidPass1!', 'Sam', { role: 'founder' });
+  await app.store.register('sally@example.com', 'ValidPass1!', 'Sally', { role: 'mentor' });
+  const { user } = await app.store.login(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password);
+  assert.deepEqual(app.store.listRegisteredFounderEmails(' S ', user.id), ['sam@example.com', 'susan@example.com']);
+  assert.deepEqual(app.store.listRegisteredFounderEmails('su', user.id), ['susan@example.com']);
+  assert.deepEqual(app.store.listRegisteredFounderEmails('suz', user.id), []);
+  assert.deepEqual(app.store.listRegisteredFounderEmails('', user.id), []);
+  assert.deepEqual(app.store.listRegisteredFounderEmails('f', user.id), []);
+  app.store.logout();
+  assert.throws(() => app.store.listRegisteredFounderEmails('s', user.id), /signed-in account changed/);
+});
+
+test('mission role email search uses matching public skills and excludes hidden profiles', async () => {
+  const app = fixture();
+  const designer = (await app.store.register('sam.design@example.com', 'Password123!', 'Sam Design', { role: 'founder' })).user;
+  const developer = (await app.store.register('sam.dev@example.com', 'Password123!', 'Sam Dev', { role: 'founder' })).user;
+  const privateMember = (await app.store.register('sam.private@example.com', 'Password123!', 'Sam Private', { role: 'founder' })).user;
+  for (const [user, skills, visible] of [[designer, ['Product design'], true], [developer, ['JavaScript'], true], [privateMember, ['Product design'], false]]) {
+    app.localStorage.setItem('labx:profile:v1:' + encodeURIComponent(user.id), JSON.stringify({ version: 1, userId: user.id, details: { skills, privacy: { skills: visible } } }));
+  }
+  const owner = (await app.store.login(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password)).user;
+  assert.deepEqual(app.store.listRegisteredFounderEmails('sam', owner.id, 'Designer'), [designer.email]);
+  assert.deepEqual(app.store.listRegisteredFounderEmails('sam', owner.id, 'Developer'), [developer.email]);
+  assert.deepEqual(app.store.listRegisteredFounderEmails('sam', owner.id, 'Tester'), []);
+});

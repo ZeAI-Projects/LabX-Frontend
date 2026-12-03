@@ -1,0 +1,132 @@
+/* Keep the same shared constellation background when opening a roadmap. */
+.app-shell--roadmap-focus .main-content.founder-world { background: transparent; }
+.app-shell--roadmap-focus .founder-world__backdrop { display: block; }
+/* Mountain journey, using the same slate surfaces and accents as the LabX shell. */
+.rm-page.rm-reference.rm-page-journey { max-width: none; margin: 0; padding: 0 !important; background: transparent; }
+.rm-reference .rmj-shell { background: transparent; }
+.rm-reference .rmj-header { padding: 9px clamp(14px,2.2vw,34px) 12px; border: 0; background: none; }
+.rm-reference .rmj-breadcrumb { display: flex; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 32px; height: auto; margin: 0 0 9px; padding: 0; }
+.rm-reference .rmj-breadcrumb-context { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; }
+.rm-reference .rmj-breadcrumb-context > a { color: #8eafc7; }
+.rm-reference .rmj-breadcrumb-context > a:hover { color: #b9edf6; }
+.rm-reference .rmj-breadcrumb-project { color: var(--text-muted); font-size: inherit; }
+.rm-reference .rmj-breadcrumb-actions { position: static; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.rm-reference .rmj-title-row { margin: 0; }
+.rm-reference .rmj-project-title h2 { margin: 3px 0 0; font-size: clamp(20px,1.8vw,25px); line-height: 1.2; color: var(--text-main); }
+.rm-reference .rmj-project-title .rmj-eyebrow { color: #82b4c9; }
+
+.rm-reference .rmj-stage-track { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 0; height: 62px; margin: 14px 0 0; padding: 0; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); }
+.rm-reference .rmj-stage-step { position: relative; display: grid; grid-template-columns: 32px minmax(0,1fr) 20px; align-items: center; gap: 11px; min-height: 60px; padding: 8px 25px; border: 1px solid transparent; border-radius: 11px; background: transparent; transform: none; opacity: 1; }
+.rm-reference .rmj-stage-step:not(:disabled):hover { background: var(--bg-card-hover); transform: none; }
+.rm-reference .rmj-stage-step.is-selected:not(.is-locked) { border-color: #6671a6; background: linear-gradient(135deg,#2a3156,var(--bg-card)); box-shadow: inset 0 0 18px #6366f114; }
+.rm-reference .rmj-stage-icon { width: 32px; height: 32px; color: #929bbf; filter: none; }
+.rm-reference .rmj-stage-icon svg { width: 29px; height: 29px; stroke-width: 1.8; }
+.rm-reference .rmj-stage-step.is-selected .rmj-stage-icon { color: #7fc8da; filter: none; }
+.rm-reference .rmj-stage-name { color: var(--text-main); font-size: 14px; font-weight: 650; }
+.rm-reference .rmj-stage-copy small { margin-top: 3px; color: var(--text-muted); font-size: 12px; font-weight: 400; }
+.rm-reference .rmj-stage-lock { width: 18px; height: 20px; color: #74819a; }
+.rm-reference .rmj-stage-chevron { position: absolute; top: 50%; right: -8px; z-index: 2; width: 16px; color: #65718d; transform: translateY(-50%); }
+.rm-reference .rmj-stage-lock-hint { font-size: 12px; }
+
+.rm-reference .rmj-mountain-road path { vector-effect: none; }
+.rm-reference .rmj-mountain-road-shadow { stroke: #101b24; stroke-width: 22px; opacity: .18; filter: none; }
+.rm-reference .rmj-mountain-road-edge { stroke: #667984; stroke-width: 20px; opacity: .5; }
+.rm-reference .rmj-mountain-road-bed { stroke-width: 17px; filter: none; }
+.rm-reference .rmj-mountain-road-sheen { stroke: #c2c9cf; stroke-width: 14px; opacity: .04; }
+.rm-reference .rmj-mountain-road-lane { stroke: #bac6cb; stroke-width: 1.2px; stroke-dasharray: 7 11; opacity: .6; }
+.rm-reference .rmj-mountain-road-flow { stroke-width: 4px; filter: drop-shadow(0 0 4px #4bb4cf88); }
+.rm-reference .rmj-mountain-road-progress, .rm-reference .rmj-mountain-road-flow { vector-effect: none; }
+.rmj-summit-art { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.rmj-peak-halo { opacity: 0; transition: opacity .5s ease; }
+.rmj-peak-banner { filter: none; transition: filter .5s ease; }
+.rmj-peak-flag.is-complete .rmj-peak-halo { opacity: 1; }
+.rmj-peak-flag.is-complete .rmj-peak-banner { filter: drop-shadow(0 0 5px #94eeff) drop-shadow(0 0 12px #818cf8); }
+@media (prefers-reduced-motion: reduce) {
+  .rmj-peak-halo, .rmj-peak-banner, .rmj-level-card { transition: none; }
+}
+.rm-reference .rmj-level-node { width: 50px; height: 50px; border: 2px solid #64718a; background: radial-gradient(circle at 40% 30%,#2c3850,#141d30 75%); box-shadow: inset 0 0 0 3px #141d2c,0 4px 12px #070c1880; color: #a5b4cd; }
+.rm-reference .rmj-level-node svg { position: static; width: 21px; height: 21px; stroke-width: 2.3; }
+.rm-reference .rmj-level-stop.is-locked .rmj-level-node { border-color: #58657e; color: #98a8c3; }
+.rm-reference .rmj-level-label { min-width: 43px; padding: 2px 8px; border: 1px solid #53627d; border-radius: 15px; background: var(--bg-elevated); color: #b4c3dc; font-size: 11px; font-weight: 500; line-height: 16px; transform: translate(-50%,29px); }
+.rm-reference .rmj-level-stop.is-journey-level .rmj-level-node { width: 66px; height: 30px; border: 2px solid #b9e9ee; border-radius: 50%; background: #3095ac; box-shadow: 0 0 0 4px #21657a,0 5px 0 4px #164f64,0 0 22px #41b2c960; }
+.rm-reference .rmj-level-stop.is-journey-level .rmj-level-node::before { content: ''; width: 29px; height: 12px; border: 2px solid #cff4f5; border-radius: 50%; background: #8fd4de; }
+.rm-reference .rmj-level-stop.is-journey-level .rmj-level-node > svg,
+.rm-reference .rmj-level-stop.is-journey-level > .rmj-level-label { display: none; }
+.rm-reference .rmj-start-sign { position: absolute; top: -85px; left: var(--node-x); min-width: 101px; padding: 7px 13px; border: 1px solid #74c3d0; border-radius: 9px; background: #3d9db0; box-shadow: 0 0 15px #4cb3c52a; color: #071d2b; font-size: 13px; font-weight: 650; line-height: 19px; white-space: nowrap; pointer-events: auto; transform: translateX(-50%); }
+.rm-reference .rmj-start-sign::after { content: ''; position: absolute; top: 100%; left: calc(50% - 8px); border: 8px solid transparent; border-top: 9px solid #3d9db0; }
+
+/* Position is measured against every marker and its label, not tied to a fixed side. */
+.rm-reference .rmj-level-stop .rmj-level-card { left: var(--card-left) !important; right: auto !important; top: var(--card-top) !important; bottom: auto; display: grid; grid-template-columns: 32px minmax(0,1fr); grid-template-rows: auto auto auto; align-content: center; align-items: start; gap: 4px 12px; width: 260px; min-height: 115px; padding: 15px; border: 1px solid #4b6c85; border-radius: 13px; background: linear-gradient(125deg,#162736,var(--bg-card)); box-shadow: 0 8px 25px #03081280; text-align: left !important; transform: none !important; }
+.rm-reference .rmj-level-stop .rmj-level-card { visibility: hidden; opacity: 0; pointer-events: none; }
+.rm-reference .rmj-level-stop.is-card-open { z-index: 8; }
+.rm-reference .rmj-level-stop.is-card-open .rmj-level-card { visibility: visible; opacity: 1; pointer-events: auto; }
+.rm-reference .rmj-level-minimize { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 1px solid #53647b; border-radius: 6px; background: #192a3b; color: #b7cbdc; }
+.rm-reference .rmj-level-minimize:hover { background: #2b4356; color: #e2f7ff; }
+.rm-reference .rmj-level-card .rmj-level-overline { padding-right: 20px; }
+.rm-reference .rmj-level-stop.is-current .rmj-level-card { border-color: #5a9eaf; background: linear-gradient(125deg,#172f3d,var(--bg-card)); box-shadow: 0 8px 25px #03081280,0 0 16px #51a6b61a; }
+.rm-reference .rmj-level-card-icon { position: static; grid-column: 1; grid-row: 1 / 3; align-self: center; width: 32px; height: 32px; color: #7cc1d0; stroke-width: 1.5; }
+.rm-reference .rmj-level-overline { grid-column: 2; color: var(--text-main); font-size: 14px; font-weight: 650; letter-spacing: -.015em; line-height: 19px; text-transform: none; white-space: normal; }
+.rm-reference .rmj-level-stop.is-current .rmj-level-overline { color: var(--text-main); }
+.rm-reference .rmj-level-card > strong { grid-column: 2; color: #b5c4d8; font-size: 12px; font-weight: 400; line-height: 18px; overflow-wrap: anywhere; }
+.rm-reference .rmj-level-card-footer { grid-column: 2; display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 5px; padding: 0; border: 0; }
+.rm-reference .rmj-level-card-footer > span { display: flex; align-items: center; gap: 6px; color: #b4c6d8; font-size: 11px; font-weight: 400; }
+.rm-reference .rmj-level-card-footer > span svg { color: #7cc1d0; }
+.rm-reference .rmj-level-guidance { display: grid; place-items: center; flex: 0 0 33px; width: 33px; height: 33px; min-height: 0; margin: 0; padding: 0; border: 1px solid #6aaebd; border-radius: 50%; background: #3b91a6; box-shadow: none; color: #071d2b; }
+.rm-reference .rmj-level-card-footer .rmj-level-guidance { color: #071d2b; }
+.rm-reference .rmj-level-guidance:hover { background: #70c3d0; }
+.rm-reference .rmj-level-stop.is-locked .rmj-level-card { display: flex; flex-direction: column; gap: 6px; padding: 15px; background: var(--bg-card); border-color: #45556e; }
+.rm-reference .rmj-level-lock-reason { font-size: 12px; }
+.rm-reference .rmj-level-stop.is-locked .rmj-level-overline { color: #99aac3; font-size: 12px; }
+.rm-reference .rmj-viewport--missions { margin-top: 8px; }
+
+@media (max-width: 1200px) {
+  .rm-reference .rmj-stage-step { padding-inline: 16px; gap: 8px; }
+  .rm-reference .rmj-stage-name { font-size: 13px; }
+}
+@media (max-width: 760px) {
+  .rm-reference .rmj-header { padding: 7px 12px 9px; }
+  .rm-reference .rmj-breadcrumb { gap: 6px; margin-bottom: 6px; }
+  .rm-reference .rmj-breadcrumb-context { gap: 7px; font-size: 11px; }
+  .rm-reference .rmj-stage-track { height: 63px; margin-top: 10px; }
+  .rm-reference .rmj-stage-step { display: flex; flex-direction: column; justify-content: center; min-height: 61px; gap: 2px; padding: 4px 2px; }
+  .rm-reference .rmj-stage-icon,.rm-reference .rmj-stage-icon svg { width: 22px; height: 22px; }
+  .rm-reference .rmj-stage-name { font-size: 10px; }
+  .rm-reference .rmj-stage-copy { text-align: center; }
+  .rm-reference .rmj-stage-copy small { font-size: 9px; margin-top: 1px; }
+  .rm-reference .rmj-stage-lock { display: none; }
+  .rm-reference .rmj-stage-chevron { right: -6px; width: 11px; }
+  .rm-reference .rmj-level-node { width: 40px; height: 40px; }
+  .rm-reference .rmj-level-label { min-width: 34px; padding: 1px 6px; font-size: 10px; transform: translate(-50%,24px); }
+  .rm-reference .rmj-level-stop .rmj-level-card { width: min(260px,calc(100vw - 76px)); min-height: 110px; padding: 12px; gap: 3px 9px; }
+  .rm-reference .rmj-level-overline { font-size: 13px; }
+  .rm-reference .rmj-level-stop.is-journey-level .rmj-level-node { width: 52px; height: 26px; }
+  .rm-reference .rmj-start-sign { left: max(56px,var(--node-x)); top: -82px; min-width: 90px; font-size: 12px; }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  .app-shell .founder-world:has(.rm-page-journey) > .app-shell__page { overflow-y: auto; }
+  .rm-page.rm-reference.rm-page-journey { flex: 0 0 auto; height: auto; min-height: 590px; max-height: none; overflow: visible; }
+  .rm-reference .rmj-shell { height: auto; flex: 1; }
+  .rm-reference .rmj-mountain-viewport { min-height: 400px; }
+}
+
+.rm-reference .rmj-header { padding:12px; }
+.rm-reference .rmj-breadcrumb-project { margin:0;color:#dbe7f5;font-size:16px;font-weight:600; }
+.rm-reference .rmj-mission-page { padding:12px; }
+.rm-reference .rmj-level-card:has(.rmj-level-guidance) { cursor:pointer; }
+.rm-reference .rmj-mission-tile.is-completed .rmj-mission-state { color:#8ee0b3; }
+.rm-reference .rmj-mission-page-list .rmj-mission-tile:hover { transform:none;border-color:#6497ad; }
+.mr-status.is-assigned,.roadmap-review-status.is-assigned { color:#8bc4ff;background:#18355366;border-color:#438bc15c; }
+.mr-status.is-in_progress,.mr-status.is-revision_in_progress,.roadmap-review-status.is-in_progress { color:#ffc581;background:#442b1733;border-color:#b576344f; }
+.mr-status.is-completed,.roadmap-review-status.is-completed { color:#8ee0b3;background:#163e2c66;border-color:#48ad7c5c; }
+
+.rm-reference .rmj-stage-track { column-gap:22px;border:0;background:transparent; }
+.rm-reference .rmj-stage-step { padding-inline:12px;box-shadow:none; }
+.rm-reference .rmj-stage-step.is-selected:not(.is-locked) { box-shadow:inset 0 0 18px #6366f114; }
+.rm-reference .rmj-stage-chevron { right:-20px;width:16px;filter:none; }
+.rm-reference .rmj-mountain-road-progress { stroke-width:4px;filter:drop-shadow(0 0 3px #45d9f380); }
+.rm-reference .rmj-mountain-road-flow { stroke-width:2px;filter:none; }
+@media(max-width:760px) {
+  .rm-reference .rmj-stage-track { column-gap:12px; }
+  .rm-reference .rmj-stage-step { padding-inline:2px; }
+  .rm-reference .rmj-stage-chevron { right:-13px;width:11px; }
+}

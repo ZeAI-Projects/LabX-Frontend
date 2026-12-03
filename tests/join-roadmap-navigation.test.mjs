@@ -1,24 +1,36 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import test from 'node:test';
 import { closeJoinRoadmapSearch, joinRoadmapSearch, legacyJoinRoadmapUrl } from '../src/features/roadmap/services/join_roadmap_navigation.js';
 
-test('opening and closing Join Roadmap preserves the underlying roadmap view and filters', () => {
-  const search = '?view=joined&q=Research&page=2&stage=Validate';
-  const open = new URLSearchParams(joinRoadmapSearch(search, { view: 'founder', method: 'direct', projectId: 'project / one' }));
-  assert.equal(open.get('join'), '1');
-  assert.equal(open.get('joinView'), 'founder');
-  assert.equal(open.get('joinMethod'), 'direct');
-  assert.equal(open.get('joinProject'), 'project / one');
-  assert.deepEqual([...new URLSearchParams(closeJoinRoadmapSearch(open))], [...new URLSearchParams(search)]);
+test('Browse Opportunities selects Available Roadmaps without popup state or unrelated filters', () => {
+  const params = new URLSearchParams(joinRoadmapSearch('?view=joined&q=Research&page=2&stage=Validate&milestone=old&join=1'));
+  assert.deepEqual([...params], [['view', 'available']]);
 });
 
-test('legacy Join Roadmap bookmarks retain invitation context and notices in the popup', () => {
+test('legacy discovery links stay on the Roadmap screen', () => {
+  const url = new URL(legacyJoinRoadmapUrl('?view=browse'), 'https://labx.test');
+  assert.equal(url.pathname, '/roadmap');
+  assert.equal(url.searchParams.get('view'), 'available');
+  assert.equal(url.searchParams.has('join'), false);
+});
+
+test('legacy activity links select Invitations and retain notices', () => {
   const url = new URL(legacyJoinRoadmapUrl('?view=activity&method=direct&project=project%2F1&notice=accepted'), 'https://labx.test');
   assert.equal(url.pathname, '/roadmap');
-  assert.equal(url.searchParams.get('join'), '1');
-  assert.equal(url.searchParams.get('joinView'), 'activity');
-  assert.equal(url.searchParams.get('joinMethod'), 'direct');
-  assert.equal(url.searchParams.get('joinProject'), 'project/1');
+  assert.equal(url.searchParams.get('view'), 'available');
+  assert.equal(url.searchParams.get('section'), 'invitations');
   assert.equal(url.searchParams.get('notice'), 'accepted');
-  assert.equal(url.searchParams.has('view'), false);
+  assert.equal(url.searchParams.has('join'), false);
+  assert.equal(url.searchParams.has('joinMethod'), false);
+});
+
+test('legacy popup parameters can be removed without altering the selected tab', () => {
+  assert.equal(closeJoinRoadmapSearch('?view=available&join=1&joinView=browse'), 'view=available');
+});
+
+test('legacy sent requests open the dedicated collection screen', () => {
+  const url = new URL(legacyJoinRoadmapUrl('?view=activity&requests=sent&page=2'), 'https://labx.test');
+  assert.equal(url.searchParams.get('view'), 'sent');
+  assert.equal(url.searchParams.has('section'), false);
+  assert.equal(url.searchParams.has('page'), false);
 });

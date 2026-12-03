@@ -1,7 +1,8 @@
+import { getMissionRewardSnapshot } from './opportunity_rewards.js'
 // Browser-only collaboration workflow. Evidence is an immutable plain-data
 // snapshot; files are metadata only and no external AI service is contacted.
 export const MISSION_WORKFLOW_LABELS = {
-  assigned: 'Assigned', in_progress: 'In Progress', submitted: 'Submitted to Founder',
+  assigned: 'Assigned', in_progress: 'Inprogress', submitted: 'Submitted to Founder',
   under_review: 'Under Founder Review', changes_requested: 'Changes Requested',
   revision_in_progress: 'Revision In Progress', resubmitted: 'Resubmitted to Founder',
   founder_approved: 'Founder Approved', awaiting_upload: 'Awaiting AI Upload',
@@ -21,7 +22,7 @@ export function normalizeMissionWorkflows(source, missions, project) {
   const normalized = {}
   for (const mission of missions) {
     const work = source[mission.id]
-    if (!object(work) || work.missionId !== mission.id || mission.id === 'discover-l1-m1'
+    if (!object(work) || work.missionId !== mission.id || (mission.id === 'discover-l1-m1' && !text(work.role))
       || !text(work.memberId) || work.memberId === project.owner_id
       || !Object.hasOwn(MISSION_WORKFLOW_LABELS, work.status) || !Array.isArray(work.versions)
       || !Array.isArray(work.evaluationJobs)) continue
@@ -46,23 +47,59 @@ function assignedWork(assignment, granted) {
     missionId: assignment.missionId, assignmentId: assignment.id || `${assignment.missionId}:${assignment.memberId}`,
     memberId: assignment.memberId, memberName: assignment.memberName || granted.user?.full_name || assignment.memberId,
     instructions: assignment.instructions || '', status: 'assigned', latestVersion: 0,
+    role: assignment.role || '',
     draft: { notes: '', url: '', file: null }, versions: [], evaluationJobs: [], history: [], previousAssignments: [],
   }
 }
 
-export function visibleMissionWorkflows(saved, granted) {
-  const workflows = copy(saved || {})
+export function normalizeAssignmentWorkflows(source, missions, project) {
+  if (!object(source)) return {}
+  return Object.fromEntries(Object.entries(source).flatMap(([id, work]) => {
+    if (!object(work) || work.assignmentId !== id) return []
+    const normalized = normalizeMissionWorkflows({ [work.missionId]: work }, missions, project)[work.missionId]
+    return normalized ? [[id, normalized]] : []
+  }))
+}
+
+export function visibleAssignmentWorkflows(saved, granted, byAssignment = {}) {
+  const workflows = {}
+  // Older access adapters expose mission IDs without assignment records.
+  if (!Array.isArray(granted.missionAssignments)) {
+    for (const work of Object.values(saved || {})) {
+      if (granted.role === 'owner' || (work.memberId === granted.user.id && granted.assignedMissionIds?.includes(work.missionId))) {
+        workflows[work.assignmentId] = granted.role === 'owner' ? copy(work) : { ...copy(work), previousAssignments: [] }
+      }
+    }
+    return workflows
+  }
   for (const assignment of granted.missionAssignments || []) {
-    if (!workflows[assignment.missionId] || workflows[assignment.missionId].memberId !== assignment.memberId) {
-      const previous = workflows[assignment.missionId]
+    const id = assignment.id || `${assignment.missionId}:${assignment.memberId}`
+    const prior = byAssignment[id] || saved?.[assignment.missionId]
+    if (!prior || prior.memberId !== assignment.memberId || (prior.assignmentId !== id && text(assignment.role))) {
+      const previous = prior
       const next = assignedWork(assignment, granted)
       if (previous) {
         const { previousAssignments = [], ...archived } = previous
         next.previousAssignments = [...previousAssignments, archived]
       }
-      workflows[assignment.missionId] = next
+      workflows[id] = next
     } else {
-      workflows[assignment.missionId].instructions = assignment.instructions || ''
+      workflows[id] = { ...copy(prior), instructions: assignment.instructions || '', role: assignment.role || '' }
+    }
+  }
+  if (granted.role === 'owner') return workflows
+  return Object.fromEntries(Object.entries(workflows).filter(([, work]) => work.memberId === granted.user.id)
+    .map(([id, work]) => [id, { ...work, previousAssignments: [] }]))
+}
+
+export function visibleMissionWorkflows(saved, granted, byAssignment = {}) {
+  const workflows = copy(saved || {})
+  const assignments = visibleAssignmentWorkflows(saved, granted, byAssignment)
+  const projected = new Set()
+  for (const work of Object.values(assignments)) {
+    if (!projected.has(work.missionId) || work.assignmentId === granted.selectedAssignmentId) {
+      workflows[work.missionId] = work
+      projected.add(work.missionId)
     }
   }
   if (granted.role === 'owner') return workflows
@@ -75,7 +112,7 @@ export function createMissionReviewActions(deps) {
   const { local, auth, access, canSubmit, now, onApproved, announce, roadmapWorkflowKey,
     catalogFor, normalizeRecord, createRoadmapSnapshot, visibleSnapshot, boundedPayload, evaluate } = deps
   const timestamp = () => new Date(now()).toISOString()
-  function transact(projectId, ownerId, missionId, expectedUserId, role, mutate) {
+  function transact(projectId, ownerId, missionId, expectedUserId, role, mutate, selection = {}) {
     const granted = access(projectId, ownerId, expectedUserId)
     if (granted.role !== role) throw new Error(role === 'owner' ? 'Only the startup founder can review or upload member work.' : 'Only the assigned member can submit this work.')
     const key = roadmapWorkflowKey(ownerId, projectId)
@@ -84,23 +121,35 @@ export function createMissionReviewActions(deps) {
     const record = normalizeRecord(granted.project, before, catalog)
     const snapshot = createRoadmapSnapshot(granted.project, record)
     const mission = snapshot.stages.flatMap((stage) => stage.levels.flatMap((level) => level.milestones)).find((entry) => entry.id === missionId)
-    if (missionId === 'discover-l1-m1') throw new Error('Only the project owner can submit the initial mission.')
+    if (missionId === 'discover-l1-m1' && !granted.missionAssignments?.some((entry) => entry.missionId === missionId && entry.role)) throw new Error('Only the project owner can submit the initial mission.')
     if (!mission) throw new Error('This member mission is unavailable.')
     if (role === 'member') canSubmit(granted, snapshot, missionId)
     // Retain owner-only archived assignments while mutating the active member's
     // work. The return snapshot redacts these before anything reaches a member.
-    const visible = visibleMissionWorkflows(record.missionWorkflowsById, { ...granted, role: 'owner' })
+    const assignmentWork = visibleAssignmentWorkflows(record.missionWorkflowsById, { ...granted, role: 'owner' }, record.missionWorkflowsByAssignment)
+    const selectedWork = Object.values(assignmentWork).find((work) => work.missionId === missionId
+      && (role === 'owner' || work.memberId === expectedUserId)
+      && (selection.assignmentId ? work.assignmentId === selection.assignmentId
+        : selection.submissionId ? work.versions.some((version) => version.id === selection.submissionId)
+          : selection.jobId ? work.evaluationJobs.some((job) => job.id === selection.jobId) : true))
+    if ((selection.assignmentId || selection.submissionId || selection.jobId) && !selectedWork) {
+      if (!Object.values(assignmentWork).some((work) => work.missionId === missionId)) throw new Error('This mission assignment changed. Reopen the mission.')
+      throw new Error(selection.jobId ? 'This evaluation is unavailable.' : 'The reviewed submission changed. Reopen the exact latest submission before continuing.')
+    }
+    const selectedAssignmentId = selectedWork?.assignmentId
+    const visible = visibleMissionWorkflows(record.missionWorkflowsById, { ...granted, role: 'owner', selectedAssignmentId }, record.missionWorkflowsByAssignment)
     let work = visible[missionId]
     if (!work && role === 'member') work = assignedWork({ missionId, memberId: expectedUserId }, granted)
     if (!work) throw new Error('No member submission is available for this mission.')
-    const assigned = granted.missionAssignments?.find((entry) => entry.missionId === missionId)
+    const assigned = granted.missionAssignments?.find((entry) => entry.missionId === missionId && entry.memberId === work.memberId && (!selectedAssignmentId || entry.id === selectedAssignmentId))
     if (granted.missionAssignments && (!assigned || assigned.memberId !== work.memberId)) throw new Error('This mission assignment changed. Reopen the mission.')
     const outcome = mutate({ work, record, mission, catalog, granted })
     record.missionWorkflowsById[missionId] = work
+    record.missionWorkflowsByAssignment = { ...record.missionWorkflowsByAssignment, [work.assignmentId]: work }
     const latest = access(projectId, ownerId, expectedUserId)
     if (latest.role !== role) throw new Error('Your roadmap permissions changed. Reopen the mission.')
     if (role === 'member') canSubmit(latest, snapshot, missionId)
-    const latestAssignment = latest.missionAssignments?.find((entry) => entry.missionId === missionId)
+    const latestAssignment = latest.missionAssignments?.find((entry) => entry.missionId === missionId && entry.memberId === work.memberId && (!selectedAssignmentId || entry.id === selectedAssignmentId))
     if (latest.missionAssignments && (!latestAssignment || latestAssignment.memberId !== work.memberId)) throw new Error('This mission assignment changed. Reopen the mission.')
     if (JSON.stringify(before) !== JSON.stringify(local.readJSON(key))) throw new Error('Mission work changed. Reopen the latest version before trying again.')
     if (local.writeJSONStrict) local.writeJSONStrict(key, record)
@@ -110,7 +159,7 @@ export function createMissionReviewActions(deps) {
     if (outcome?.approved && typeof onApproved === 'function') {
       onApproved({ id: work.memberId, full_name: work.memberName, role: 'founder' }, finalAccess.project, createRoadmapSnapshot(finalAccess.project, record))
     }
-    return visibleSnapshot(finalAccess.project, record, finalAccess)
+    return visibleSnapshot(finalAccess.project, record, { ...finalAccess, selectedAssignmentId })
   }
   const addHistory = (work, status, extra = {}) => {
     work.status = status
@@ -137,22 +186,22 @@ export function createMissionReviewActions(deps) {
     if (!draftStates.includes(work.status)) throw new Error('This submitted version is frozen. Wait for founder review, or start a new revision after approval.')
   }
   return {
-    startMission(projectId, ownerId, missionId, expectedUserId = auth?.getUser?.()?.id) {
+    startMission(projectId, ownerId, missionId, expectedUserId = auth?.getUser?.()?.id, assignmentId) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'member', ({ work }) => {
         editable(work)
         if (work.status === 'assigned') addHistory(work, 'in_progress')
         else if (work.status === 'changes_requested') addHistory(work, 'revision_in_progress')
-      })
+      }, { assignmentId })
     },
-    saveMissionDraft(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id) {
+    saveMissionDraft(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id, assignmentId) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'member', ({ work }) => {
         editable(work)
         work.draft = boundedPayload(payload)
         if (work.status === 'assigned') addHistory(work, 'in_progress')
         if (work.status === 'changes_requested') addHistory(work, 'revision_in_progress')
-      })
+      }, { assignmentId })
     },
-    startRevision(projectId, ownerId, missionId, version, expectedUserId = auth?.getUser?.()?.id) {
+    startRevision(projectId, ownerId, missionId, version, expectedUserId = auth?.getUser?.()?.id, assignmentId) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'member', ({ work }) => {
         const latest = currentVersion(work, version)
         if (!['changes_requested', 'founder_approved', 'awaiting_upload', 'failed', 'completed'].includes(work.status)) throw new Error('Wait for the current review or evaluation before revising.')
@@ -160,9 +209,9 @@ export function createMissionReviewActions(deps) {
         work.draft = copy(latest.payload)
         work.evaluationJobs.filter((job) => job.version === version && job.status !== 'completed').forEach((job) => { job.status = 'superseded' })
         addHistory(work, 'revision_in_progress')
-      })
+      }, { assignmentId })
     },
-    submitToFounder(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id) {
+    submitToFounder(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id, assignmentId) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'member', ({ work, catalog }) => {
         editable(work)
         const saved = boundedPayload(payload)
@@ -182,17 +231,17 @@ export function createMissionReviewActions(deps) {
         work.latestVersion = version
         work.draft = null
         addHistory(work, version === 1 ? 'submitted' : 'resubmitted')
-      })
+      }, { assignmentId })
     },
-    beginReview(projectId, ownerId, missionId, { version, submissionId }, expectedUserId = auth?.getUser?.()?.id) {
+    beginReview(projectId, ownerId, missionId, { version, submissionId, assignmentId }, expectedUserId = auth?.getUser?.()?.id) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'owner', ({ work }) => {
         const latest = reviewedSnapshot(work, version, submissionId)
         if (!pendingReview.includes(work.status)) throw new Error('This version is no longer awaiting founder review.')
         latest.review.status = 'under_review'
         if (work.status !== 'under_review') addHistory(work, 'under_review')
-      })
+      }, { assignmentId, submissionId })
     },
-    reviewSubmission(projectId, ownerId, missionId, { version, submissionId, decision, feedback = '' }, expectedUserId = auth?.getUser?.()?.id) {
+    reviewSubmission(projectId, ownerId, missionId, { version, submissionId, decision, feedback = '', assignmentId }, expectedUserId = auth?.getUser?.()?.id) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'owner', ({ work }) => {
         const latest = reviewedSnapshot(work, version, submissionId)
         if (!pendingReview.includes(work.status) || !['pending', 'under_review'].includes(latest.review.status)) throw new Error('This version already has a founder decision.')
@@ -206,9 +255,9 @@ export function createMissionReviewActions(deps) {
         addHistory(work, decision === 'approved' ? 'founder_approved' : 'changes_requested')
         if (decision === 'approved') addHistory(work, 'awaiting_upload')
         else work.draft = copy(latest.payload)
-      })
+      }, { assignmentId, submissionId })
     },
-    beginApprovedUpload(projectId, ownerId, missionId, { version, submissionId }, expectedUserId = auth?.getUser?.()?.id) {
+    beginApprovedUpload(projectId, ownerId, missionId, { version, submissionId, assignmentId }, expectedUserId = auth?.getUser?.()?.id) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'owner', ({ work }) => {
         const latest = approvedVersion(work, version)
         reviewedSnapshot(work, version, submissionId)
@@ -219,9 +268,9 @@ export function createMissionReviewActions(deps) {
           snapshot: copy(latest.payload), attempts: 1, failurePhase: null, error: '', result: null, isSimulated: true,
         })
         addHistory(work, 'uploading')
-      })
+      }, { assignmentId, submissionId })
     },
-    retryEvaluation(projectId, ownerId, missionId, { jobId }, expectedUserId = auth?.getUser?.()?.id) {
+    retryEvaluation(projectId, ownerId, missionId, { jobId, assignmentId }, expectedUserId = auth?.getUser?.()?.id) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'owner', ({ work }) => {
         const job = work.evaluationJobs.find((item) => item.id === jobId)
         if (!job || job.status !== 'failed' || work.status !== 'failed') throw new Error('Only a failed upload or evaluation can be retried.')
@@ -232,9 +281,9 @@ export function createMissionReviewActions(deps) {
         job.updatedAt = timestamp()
         job.error = ''
         addHistory(work, job.status)
-      })
+      }, { assignmentId, jobId })
     },
-    advanceEvaluation(projectId, ownerId, missionId, { jobId, action }, expectedUserId = auth?.getUser?.()?.id) {
+    advanceEvaluation(projectId, ownerId, missionId, { jobId, action, assignmentId }, expectedUserId = auth?.getUser?.()?.id) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'owner', ({ work, record, catalog, mission }) => {
         const job = work.evaluationJobs.find((item) => item.id === jobId)
         if (!job) throw new Error('This evaluation is unavailable.')
@@ -262,18 +311,20 @@ export function createMissionReviewActions(deps) {
             evaluatedAt: timestamp(), version: job.version, isSimulated: true,
           }
           if (meets) {
-            if (mission.state !== 'active') throw new Error('Roadmap progress changed. This mission is no longer eligible for completion.')
-            record.submissionsByMilestone[missionId] = {
+            if (mission.state !== 'active' && mission.state !== 'completed') throw new Error('Roadmap progress changed. This mission is no longer eligible for completion.')
+            const rewardAllocation = record.submissionsByMilestone[missionId]?.rewardAllocation || getMissionRewardSnapshot(local, ownerId, projectId, missionId, mission.labxPoints)
+            if (mission.state === 'active') record.submissionsByMilestone[missionId] = {
+              rewardAllocation, labxPointsAwarded: rewardAllocation.contributorRewards[work.memberId] || 0,
               missionId, attempt: latest.version, status: 'approved', submittedAt: latest.submittedAt,
               approvedAt: job.result.evaluatedAt,
               submittedBy: work.memberId, payload: copy(job.snapshot), reviewVersion: latest.version, evaluationJobId: job.id,
             }
           }
           addHistory(work, 'completed', { outcome: job.result.outcome })
-          return { approved: meets }
+          return { approved: meets && mission.state === 'active' }
         }
         addHistory(work, job.status)
-      })
+      }, { assignmentId, jobId })
     },
   }
 }

@@ -1,0 +1,5 @@
+.mission-attachment-list { display:grid;gap:8px;margin:12px 0;padding:0;list-style:none;width:100%; }
+.mission-attachment-list > li { display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;border:1px solid #2e4058;border-radius:8px;background:#141f2e;min-width:0; }
+.mission-attachment-list > li > :is(a,span) { color:#dbe7f5;font-size:13px;line-height:1.5;overflow-wrap:anywhere;white-space:normal; }
+.mission-attachment-list svg { color:#8fc9d7; }
+.mission-attachment-list small { color:#93a9bf;font-size:11px;white-space:nowrap; }

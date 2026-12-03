@@ -1,68 +1,120 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Folder, FolderPlus, Pencil, Plus, Route, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { CollectionToolbar } from '../../roadmap/components/CollectionToolbar.jsx';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, ChevronRight, FolderPlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { useAuth } from '../../../hooks/use_auth.js';
 import { useProjects } from '../hooks/use_projects.js';
-import { ASSESSMENT_QUESTION_COUNT } from '../../assessment/services/mock_assessment.js';
-import { paginationItems, projectDetails, projectDomains, PROJECT_SORTS, PROJECT_STATUSES, selectProjects, UNSET_DOMAIN } from '../services/project_list.js';
-import { JoinedRoadmaps, RoadmapInvitations } from '../../roadmap/pages/JoinedRoadmaps.jsx';
-import { JoinRoadmapTrigger } from '../../roadmap/components/JoinRoadmapTrigger.jsx';
+import { formatRoadmapDate, projectDetails, projectDomains, PROJECT_SORTS, PROJECT_STATUSES, selectAllProjects, selectProjects, UNSET_DOMAIN, filterValues } from '../services/project_list.js';
+import { ROADMAP_VISUAL_JOINED_DATA, ROADMAP_VISUAL_MOCK_DATA, ROADMAP_VISUAL_MY_DATA } from '../services/roadmap_visual_mock_data.js';
+import { readMockAssessment } from '../services/mock_assessment_store.js';
+import { ProjectsPagination, SortHeading } from '../components/ProjectsCollectionControls.jsx';
+import { JoinedRoadmaps } from '../../roadmap/pages/JoinedRoadmaps.jsx';
+import { RoadmapInvitations } from '../../roadmap/pages/RoadmapInvitations.jsx';
+import { AvailableRoadmapsWorkspace } from '../../roadmap/pages/AvailableRoadmapsWorkspace.jsx';
 import '../components/Projects.css';
+import '../../roadmap/components/RoadmapCollections.css';
 
 
-const dateFormatter = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+function ProjectProgress({ project, details }) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [position, setPosition] = useState(null);
+  const triggerRef = useRef(null);
+  const tooltipId = useId();
+  const progress = details.progressPercent;
+  const snapshot = project.roadmap_snapshot;
+  const isRoadmap = project.visualDemo || project.assessment_completed;
+  const levelCount = snapshot
+    ? snapshot.stages.flatMap((stage) => stage.levels).filter((level) =>
+      level.milestones.every((mission) => ['completed', 'credited', 'skipped'].includes(mission.state))).length
+    : project.visualDemo
+      ? Math.max(0, ['Discover', 'Validate', 'Build', 'Launch', 'Grow'].indexOf(details.stage) * 5 + (details.level || 1) - 1)
+      : 0;
+  const missionCount = snapshot
+    ? (snapshot.completedCount || 0) + (snapshot.creditedCount || 0) + (snapshot.skippedCount || 0)
+    : project.visualDemo && progress !== null && progress !== undefined
+      ? Math.round(progress * 75 / 100)
+      : 0;
+  const focus = snapshot?.isComplete
+    ? 'Roadmap complete'
+    : isRoadmap && details.stage
+      ? `${details.stage} · Level ${details.level || 1}`
+      : 'Assessment';
 
-function formatDate(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Date unavailable' : dateFormatter.format(date);
+  useEffect(() => {
+    if (!hovered && !focused) return undefined;
+    const updatePosition = () => {
+      const bounds = triggerRef.current?.getBoundingClientRect();
+      if (!bounds) return;
+      const width = Math.min(300, window.innerWidth - 24);
+      const right = Math.min(Math.max(12, window.innerWidth - bounds.right), window.innerWidth - width - 12);
+      const below = bounds.bottom + 104 <= window.innerHeight;
+      setPosition({ top: below ? bounds.bottom + 8 : Math.max(12, bounds.top - 96), right, width });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [hovered, focused]);
+
+  return <div className="project-progress">
+    <button ref={triggerRef} type="button" className="project-progress__trigger"
+      aria-label={`${progress === null || progress === undefined ? 'Unknown' : `${progress}%`} progress details for ${project.name}`}
+      aria-describedby={(hovered || focused) && position ? tooltipId : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+      {progress === null || progress === undefined ? '—' : `${progress}%`}
+    </button>
+    {(hovered || focused) && position && createPortal(
+      <div id={tooltipId} className="project-progress__tooltip" role="tooltip" style={position}>
+        <span><strong>{focus}</strong><small>Current focus</small></span>
+        <span><strong>{isRoadmap ? `${levelCount}/25` : `${details.answeredCount}/8`}</strong><small>{isRoadmap ? 'Levels' : 'Answers'}</small></span>
+        <span><strong>{isRoadmap ? `${missionCount}/75` : 'Not started'}</strong><small>Missions</small></span>
+      </div>,
+      document.body,
+    )}
+  </div>;
 }
 
 function ProjectRow({ project, onEdit, onDelete }) {
-  const completed = project.assessment_completed;
-  const roadmap = project.roadmap_snapshot;
-  const { answeredCount, domain } = projectDetails(project);
-  const action = completed ? 'Open roadmap' : answeredCount > 0 ? 'Continue assessment' : 'Start assessment';
-
+  const navigate = useNavigate();
+  const route = project.visualDemo ? `/roadmap/demo/${encodeURIComponent(project.id)}${project.status === 'pending' && !project.assessment_completed ? '/assessment' : ''}` : `/roadmap/${project.id}${project.assessment_completed ? '' : '/assessment'}`;
+  const details = projectDetails(project);
+  const completed = details.status === 'completed';
+  const statusLabel = PROJECT_STATUSES.find(([value]) => value === details.status)?.[1] || 'Roadmap Ready';
   return (
-    <tr className={`project-row${completed ? ' project-row--ready' : ''}`} aria-labelledby={`project-title-${project.id}`}>
+    <tr className={`project-row project-row--navigable${completed ? ' project-row--ready' : ''}`} aria-labelledby={`project-title-${project.id}`} tabIndex={0} onClick={event => { if (!event.target.closest('a,.project-row__actions')) navigate(route); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); navigate(route); } }}>
       <th scope="row">
         <div className="project-row__identity">
-          <span className="project-row__icon" aria-hidden="true">{completed ? <Route size={18} /> : <Folder size={18} />}</span>
           <div>
-            <h2 id={`project-title-${project.id}`} title={project.name}>{project.name}</h2>
-            <p className="project-row__domain" title={domain || 'Your assessment will define your roadmap.'}>{domain || 'Domain not set yet'}</p>
+            <h2 id={`project-title-${project.id}`} title={project.name}>
+              {project.visualDemo
+                  ? <Link className="project-row__title-link" to={`/roadmap/demo/${encodeURIComponent(project.id)}${project.status === 'pending' && !project.assessment_completed ? '/assessment' : ''}`}>{project.name}</Link>
+                  : <Link className="project-row__title-link" to={`/roadmap/${project.id}${project.assessment_completed ? '' : '/assessment'}`}>{project.name}</Link>}
+            </h2>
           </div>
         </div>
       </th>
-      <td>
-        <span className={`project-status${completed ? ' project-status--ready' : ''}`}>
+      <td data-label="Domain">
+        <span className="project-row__domain" title={details.domain || 'Domain not set yet'}>{details.domain || 'Domain not set yet'}</span>
+      </td>
+      <td data-label="Progress">
+        <ProjectProgress project={project} details={details} />
+      </td>
+      <td data-label="Created at" className="project-row__date">{formatRoadmapDate(project.created_at)}</td>
+      <td data-label="Status">
+        <span className={`project-status project-status--${details.status}`}>
           {completed ? <CheckCircle2 size={13} aria-hidden="true" /> : <span className="project-status__dot" aria-hidden="true" />}
-          {completed ? roadmap?.isComplete ? 'Roadmap completed' : 'Roadmap ready' : answeredCount > 0 ? 'Assessment in progress' : 'Assessment pending'}
+          {statusLabel}
         </span>
       </td>
-      <td>
-        {completed ? (
-          <div className="project-row__placement">
-            <strong>{roadmap?.isComplete ? 'All stages covered' : `${roadmap?.stages[roadmap.currentStageIndex].name || 'Discover'} · Level ${roadmap?.currentLevel || 1}`}</strong>
-            <span>{roadmap?.completedCount || 0} / 75 completed{roadmap?.creditedCount ? ` · ${roadmap.creditedCount} credited` : ''}</span>
-          </div>
-        ) : (
-          <div className="project-draft">
-            <span><strong>{answeredCount}</strong> of {ASSESSMENT_QUESTION_COUNT} answered</span>
-            <div className="project-draft__track" role="progressbar" aria-label={`Questions answered for ${project.name}`} aria-valuemin={0} aria-valuemax={ASSESSMENT_QUESTION_COUNT} aria-valuenow={answeredCount}>
-              <span style={{ width: `${answeredCount / ASSESSMENT_QUESTION_COUNT * 100}%` }} />
-            </div>
-          </div>
-        )}
-      </td>
-      <td><span className="project-row__creator" title={project.created_by || 'You'}>{project.created_by || 'You'}</span></td>
-      <td className="project-row__date">{formatDate(project.created_at)}</td>
-      <td>
+      <td className="project-row__actions-cell" data-label="Actions">
         <div className="project-row__actions">
-          <Link className="projects-button project-row__open" to={`/roadmap/${project.id}${completed ? '' : '/assessment'}`} aria-label={`${action}: ${project.name}`}>
-            <span className="project-action-label">{answeredCount > 0 && !completed ? 'Continue' : action}</span><span className="project-action-short" aria-hidden="true">{completed ? 'Open' : answeredCount > 0 ? 'Continue' : 'Start'}</span><ArrowRight size={14} aria-hidden="true" />
-          </Link>
-          <button type="button" className="project-row__action" onClick={() => onEdit(project)} aria-label={`Edit ${project.name}`} title="Edit name"><Pencil size={15} aria-hidden="true" /></button>
-          <button type="button" className="project-row__action project-row__action--danger" onClick={() => onDelete(project)} aria-label={`Delete ${project.name}`} title="Delete project"><Trash2 size={15} aria-hidden="true" /></button>
+          <button type="button" className="project-row__action" aria-label={`Rename ${project.name}`} title="Edit roadmap" onClick={() => onEdit(project)}><Pencil size={16} aria-hidden="true" /></button>
+          <button type="button" className="project-row__action project-row__action--danger" aria-label={`Delete ${project.name}`} title="Delete roadmap" onClick={() => onDelete(project)}><Trash2 size={16} aria-hidden="true" /></button>
         </div>
       </td>
     </tr>
@@ -78,6 +130,10 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const isDelete = mode === 'delete';
+  const isDemo = project.visualDemo;
+  const details = projectDetails(project);
+  const progress = details.progressPercent ?? 0;
+  const placement = [details.stage, details.level ? `Level ${details.level}` : ''].filter(Boolean).join(' · ');
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -122,18 +178,25 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
   };
 
   return (
-    <dialog ref={dialogRef} className="projects-dialog" aria-labelledby="project-dialog-title" aria-describedby="project-dialog-description" onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
+    <dialog ref={dialogRef} className={`projects-dialog${isDelete ? ' roadmap-confirm-dialog' : ''}`} aria-labelledby="project-dialog-title" aria-describedby="project-dialog-description" onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
       <div className="projects-dialog__body">
-        <button type="button" className="projects-dialog__close ui-popup-back" title="Back from dialog" aria-label="Back from dialog" disabled={saving} onClick={dismiss}><ArrowLeft size={18} aria-hidden="true" /></button>
+        {!isDelete && <button type="button" className="projects-dialog__close" aria-label="Close dialog" disabled={saving} onClick={dismiss}><X size={20} /></button>}
         <span className={`projects-dialog__icon${isDelete ? ' projects-dialog__icon--danger' : ''}`} aria-hidden="true">{isDelete ? <Trash2 size={22} /> : <Pencil size={22} />}</span>
-        <h2 id="project-dialog-title">{isDelete ? 'Delete project?' : 'Edit project name'}</h2>
-        <p id="project-dialog-description">{isDelete ? <>This will permanently delete <strong>{project.name}</strong>, its assessment, and its roadmap. This cannot be undone.</> : 'Update the name shown on this project and its roadmap. Your assessment stays the same.'}</p>
+        <h2 id="project-dialog-title">{isDelete ? isDemo ? 'Remove demo roadmap?' : 'Delete roadmap?' : 'Rename roadmap'}</h2>
+        <p id="project-dialog-description">{isDelete
+          ? <>{isDemo ? <>This demo roadmap is <strong>{progress}% complete</strong>{placement && <> in {placement}</>}. Removing it only hides the sample for this browser session. Do you want to continue?</> : <>You have completed <strong>{progress}%</strong> of <strong>{project.name}</strong>{placement && <> at {placement}</>}. Deleting it permanently removes the project, assessment, and roadmap progress. This cannot be undone. Do you want to continue?</>}</>
+          : isDemo ? 'Update this prototype entry for the current browser session. Real roadmap data is not changed.' : 'Change the name shown on this project and roadmap. Your assessment and progress stay the same.'}</p>
+        {isDelete && <div className="projects-delete-progress">
+          <div><span>Roadmap progress</span><strong>{progress}%</strong></div>
+          <div className="projects-delete-progress__track" role="progressbar" aria-label={`Roadmap progress for ${project.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>
+          {placement && <small>{placement}</small>}
+        </div>}
         <form onSubmit={submit} noValidate aria-busy={saving}>
-          {!isDelete && <div className="projects-field"><label htmlFor="edit-project-name">Project name<span className="required-mark" aria-hidden="true" /></label><input ref={inputRef} id="edit-project-name" value={name} onChange={(event) => { setName(event.target.value); setError(''); }} maxLength={100} required disabled={saving} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'project-dialog-error' : undefined} /></div>}
+          {!isDelete && <div className="projects-field"><label htmlFor="edit-project-name">Roadmap name<span className="required-mark" aria-hidden="true" /></label><input ref={inputRef} id="edit-project-name" value={name} onChange={(event) => { setName(event.target.value); setError(''); }} maxLength={100} required disabled={saving} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'project-dialog-error' : undefined} /></div>}
           {error && <p id="project-dialog-error" className="projects-feedback projects-feedback--error" role="alert">{error}</p>}
           <div className="projects-dialog__actions">
             <button ref={cancelRef} type="button" className="projects-button" onClick={dismiss} disabled={saving}>Cancel</button>
-            <button type="submit" className={`projects-button ${isDelete ? 'projects-button--danger' : 'projects-button--primary'}`} disabled={saving}>{saving ? isDelete ? 'Deleting…' : 'Saving…' : isDelete ? 'Delete project' : 'Save name'}</button>
+            <button type="submit" className={`projects-button ${isDelete ? 'projects-button--danger' : 'projects-button--primary'}`} disabled={saving}>{saving ? isDelete ? 'Deleting…' : 'Saving…' : isDelete ? isDemo ? 'Remove demo roadmap' : 'Delete roadmap' : 'Rename roadmap'}</button>
           </div>
         </form>
       </div>
@@ -142,20 +205,36 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
 }
 
 export function ProjectsPage() {
+  const { user } = useAuth();
   const { projects, renameProject, deleteProject } = useProjects();
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = ['joined', 'invitations'].includes(searchParams.get('view')) ? searchParams.get('view') : 'my';
+  const view = searchParams.get('requests') === 'sent' ? 'sent' : searchParams.get('view') === 'invitations' ? 'available'
+    : ['joined', 'available', 'sent'].includes(searchParams.get('view')) ? searchParams.get('view') : 'my';
   const [dialog, setDialog] = useState(null);
+  const [demoProjects, setDemoProjects] = useState(() => import.meta.env.DEV ? ROADMAP_VISUAL_MY_DATA.map((project) => {
+    const assessment = readMockAssessment(project.id);
+    return {
+      ...project,
+      owner_id: user.id,
+      created_by: user.full_name,
+      assessment_completed: assessment.completed,
+      ...(assessment.completed ? { status: 'ready', assessment_result: assessment.result } : {}),
+    };
+  }) : []);
+  const [demoJoinedProjects] = useState(() => ROADMAP_VISUAL_JOINED_DATA.map((project) => ({ ...project })));
   const [notice, setNotice] = useState('');
-  const [filtersExpanded, setFiltersExpanded] = useState(false);
-  const headingRef = useRef(null);
+  const listingRef = useRef(null);
   const query = searchParams.get('q') || '';
-  const status = PROJECT_STATUSES.some(([value]) => value === searchParams.get('status')) ? searchParams.get('status') : '';
+  const status = filterValues(searchParams.get('status')).filter(value => PROJECT_STATUSES.some(([key]) => key === value)).join('|');
   const domain = searchParams.get('domain') || '';
   const sort = PROJECT_SORTS.some(([value]) => value === searchParams.get('sort')) ? searchParams.get('sort') : 'updated';
-  const domains = projectDomains(projects);
-  const results = selectProjects(projects, { query, status, domain, sort, page: searchParams.get('page') || 1 });
-  const hasFilters = Boolean(query || status || domain);
+  const roadmapProjects = useMemo(() => [...projects, ...demoProjects], [projects, demoProjects]);
+  const domains = useMemo(() => projectDomains([...roadmapProjects, ...ROADMAP_VISUAL_MOCK_DATA]), [roadmapProjects]);
+  const selection = useMemo(() => ({ query, status, domain, sort }), [query, status, domain, sort]);
+  const results = useMemo(() => selectAllProjects(roadmapProjects, selection), [roadmapProjects, selection]);
+  const requestedPage = searchParams.get('page') || '1';
+  const page = useMemo(() => selectProjects(roadmapProjects, { ...selection, page: requestedPage }), [roadmapProjects, selection, requestedPage]);
+  const visibleProjects = page.items;
   const updateControl = (key, value) => {
     setSearchParams(() => {
       // Browser history updates before a transition renders. Reading it here
@@ -173,30 +252,26 @@ export function ProjectsPage() {
       ['q', 'status', 'domain', 'page'].forEach((key) => next.delete(key));
       return next;
     }, { replace: true });
+
   };
-  const changePage = (page) => {
+  const sortBy = (value) => updateControl('sort', value);
+  const updatePage = (value) => {
     setSearchParams(() => {
       const next = new URLSearchParams(window.location.search);
-      if (page > 1) next.set('page', String(page));
-      else next.delete('page');
-      return next;
-    });
-    headingRef.current?.focus({ preventScroll: true });
-    headingRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  };
-  // A deletion can remove the last page; keep the displayed page and URL in sync.
-  useEffect(() => {
-    if (view !== 'my' || !searchParams.has('page') || searchParams.get('page') === String(results.page)) return;
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      if (results.page > 1) next.set('page', String(results.page));
+      if (value > 1) next.set('page', String(value));
       else next.delete('page');
       return next;
     }, { replace: true });
-  }, [view, searchParams, setSearchParams, results.page]);
+  };
   const openDialog = (project, mode) => { setNotice(''); setDialog({ project, mode }); };
   const saveChange = async (id, name) => {
-    if (dialog.mode === 'edit') {
+    if (dialog.project.visualDemo && dialog.mode === 'edit') {
+      setDemoProjects((items) => items.map((item) => item.id === id ? { ...item, name } : item));
+      setNotice('Demo project name updated for this browser session.');
+    } else if (dialog.project.visualDemo) {
+      setDemoProjects((items) => items.filter((item) => item.id !== id));
+      setNotice(`Demo project “${dialog.project.name}” was removed for this browser session.`);
+    } else if (dialog.mode === 'edit') {
       await renameProject(id, name);
       setNotice('Project name updated.');
     } else {
@@ -204,51 +279,39 @@ export function ProjectsPage() {
       setNotice(`“${dialog.project.name}” was deleted.`);
     }
   };
-
   return (
-    <div className="projects-page">
-      <header className="projects-header">
-        <div><span className="projects-eyebrow"><Route size={15} aria-hidden="true" />Build your next chapter</span><p>One idea, one journey. Create a roadmap, unlock missions, and build with your team.</p></div>
-        <div className="roadmap-collection-actions"><JoinRoadmapTrigger className="projects-button">Join roadmap<ArrowRight size={16} aria-hidden="true" /></JoinRoadmapTrigger><Link to="/roadmap/new" className="projects-button projects-button--primary"><Plus size={18} aria-hidden="true" />New project</Link></div>
-      </header>
-
-      <nav className="projects-view-tabs" aria-label="Roadmap collection">
-        {[['my', 'My roadmaps'], ['joined', 'Joined roadmaps'], ['invitations', 'Invitations']].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => { setSearchParams(value === 'my' ? {} : { view: value }); }}>{label}{value === 'my' && <span>{projects.length}</span>}</button>)}
-      </nav>
-      {view === 'joined' ? <JoinedRoadmaps /> : view === 'invitations' ? <RoadmapInvitations /> : <>
-      <div className="projects-section-heading"><h2 ref={headingRef} tabIndex={-1}>My projects <span>{projects.length}</span></h2><p>Your missions. Your momentum.</p></div>
+    <div className={`projects-page projects-page--${view}`}>
+      <div className="projects-collection-bar">
+        <nav className="projects-view-tabs" aria-label="Roadmap collection">
+          {[['my', 'My Roadmaps'], ['joined', 'Joined as Member'], ['available', 'Available Roadmaps'], ['sent', 'Sent Requests']].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => { setSearchParams(value === 'my' ? {} : { view: value }); }}>{label}</button>)}
+        </nav>
+        <div className="roadmap-collection-actions"><Link to="/roadmap/new" className="projects-button projects-button--primary"><Plus size={18} aria-hidden="true" />New project</Link></div>
+      </div>
+      <div key={view} className="projects-collection-content">
+      {view === 'sent' ? <RoadmapInvitations sent /> : view === 'available' ? <AvailableRoadmapsWorkspace /> : view === 'joined' ? <JoinedRoadmaps demoProjects={demoJoinedProjects} compact /> : <>
       {notice && <p className="projects-feedback" role="status">{notice}</p>}
-      {projects.length ? <>
-        <div className={`projects-controls${filtersExpanded ? ' is-expanded' : ''}`} role="search" aria-label="Search and filter projects">
-          <label className="projects-controls__search" htmlFor="project-search">Search projects
-            <span><Search size={18} aria-hidden="true" /><input id="project-search" type="search" placeholder="Search by name or domain" value={query} onChange={(event) => updateControl('q', event.target.value)} /></span>
-          </label>
-          <button type="button" className="projects-mobile-filters" aria-expanded={filtersExpanded} aria-controls="project-status project-domain project-sort" onClick={() => setFiltersExpanded(value => !value)}><SlidersHorizontal size={17} aria-hidden="true"/>Filters & sort{hasFilters && <span>Active</span>}</button>
-          <div className="projects-controls__field"><label htmlFor="project-status">Status</label><select id="project-status" value={status} onChange={(event) => updateControl('status', event.target.value)}><option value="">All statuses</option>{PROJECT_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-          <div className="projects-controls__field"><label htmlFor="project-domain">Domain</label><select id="project-domain" value={domain} onChange={(event) => updateControl('domain', event.target.value)}><option value="">All domains</option>{[...new Set([...domains, ...(domain ? [domain] : [])])].map((value) => <option key={value} value={value}>{value === UNSET_DOMAIN ? 'Domain not set yet' : value}</option>)}</select></div>
-          <div className="projects-controls__field"><label htmlFor="project-sort">Sort by</label><select id="project-sort" value={sort} onChange={(event) => updateControl('sort', event.target.value)}>{PROJECT_SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-        </div>
-        <div className="projects-results-summary"><p role="status" aria-live="polite">{hasFilters ? `${results.total} of ${projects.length} projects match` : `${results.total} ${results.total === 1 ? 'project' : 'projects'} in your collection`}</p>{hasFilters && <button type="button" onClick={clearFilters}><X size={14} aria-hidden="true" />Clear filters</button>}</div>
-        {results.total ? <>
-        <div className="projects-list" role="region" aria-label="Project list" tabIndex={0}>
-          <table className="projects-table">
-            <caption className="projects-sr-only">Your projects, assessment progress, and available actions</caption>
-            <colgroup><col /><col className="projects-table__status" /><col className="projects-table__progress" /><col className="projects-table__creator" /><col className="projects-table__date" /><col className="projects-table__actions" /></colgroup>
-            <thead><tr><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Created by</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
-            <tbody>{results.items.map((project) => <ProjectRow key={project.id} project={project} onEdit={(item) => openDialog(item, 'edit')} onDelete={(item) => openDialog(item, 'delete')} />)}</tbody>
+      {roadmapProjects.length ? <section ref={listingRef} className="projects-listing" aria-label="My roadmaps">
+        <CollectionToolbar description="Build and track your project roadmaps." label="projects" actionLabel="project" search={query} onSearch={value => updateControl('q', value)} values={{ status, domain }} fields={[
+          { key: 'status', label: 'Status', options: [['', 'All statuses'], ...PROJECT_STATUSES] },
+          { key: 'domain', label: 'Domain', options: [['', 'All domains'], ...[...new Set([...domains, ...filterValues(domain)])].map(value => [value, value === UNSET_DOMAIN ? 'Domain not set yet' : value])] },
+        ]} onApply={values => setSearchParams(current => { const next = new URLSearchParams(current); for (const [key, value] of Object.entries(values)) { if (value) next.set(key, value); else next.delete(key); } next.delete('page'); return next; }, { replace: true })} />
+        {results.total ? <div className="projects-list" role="region" aria-label="Project list" tabIndex={0}>
+          <table className="projects-table projects-table--owned">
+            <caption className="projects-sr-only">My roadmaps by project, domain, progress, creation date, and status</caption>
+            <colgroup><col className="projects-table__project" /><col className="projects-table__domain" /><col className="projects-table__progress" /><col className="projects-table__date" /><col className="projects-table__status" /><col className="projects-table__actions" /></colgroup>
+            <thead><tr>
+              <th scope="col" aria-sort={sort === 'name-asc' ? 'ascending' : sort === 'name-desc' ? 'descending' : 'none'}><SortHeading label="Projects" ascending="name-asc" descending="name-desc" sort={sort} onSort={sortBy} /></th>
+              <th scope="col" aria-sort={sort === 'domain-asc' ? 'ascending' : sort === 'domain-desc' ? 'descending' : 'none'}><SortHeading label="Domain" ascending="domain-asc" descending="domain-desc" sort={sort} onSort={sortBy} /></th>
+              <th scope="col" aria-sort={sort === 'progress-asc' ? 'ascending' : sort === 'progress-desc' ? 'descending' : 'none'}><SortHeading label="Progress" ascending="progress-asc" descending="progress-desc" sort={sort} onSort={sortBy} /></th>
+              <th scope="col" aria-sort={sort === 'oldest' ? 'ascending' : sort === 'newest' ? 'descending' : 'none'}><SortHeading label="Created at" ascending="oldest" descending="newest" sort={sort} onSort={sortBy} /></th>
+              <th scope="col" aria-sort={sort === 'status-asc' ? 'ascending' : sort === 'status-desc' ? 'descending' : 'none'}><SortHeading label="Status" ascending="status-asc" descending="status-desc" sort={sort} onSort={sortBy} /></th>
+              <th scope="col">Actions</th>
+            </tr></thead>
+            <tbody>{visibleProjects.map((project) =>             <ProjectRow key={project.id} project={project} onEdit={(item) => openDialog(item, 'edit')} onDelete={(item) => openDialog(item, 'delete')} />)}</tbody>
           </table>
-        </div>
-        <p className="projects-scroll-hint">Scroll across to see all project details and actions.</p>
-        <div className="projects-pagination">
-          <p>Showing <strong>{results.from}–{results.to}</strong> of <strong>{results.total}</strong> {results.total === 1 ? 'project' : 'projects'}</p>
-          <nav className="projects-page-numbers" aria-label="Projects pagination">
-            <button type="button" className="projects-button projects-pagination__arrow" disabled={results.page === 1} onClick={() => changePage(results.page - 1)} aria-label="Previous page"><ChevronLeft size={18} aria-hidden="true" /></button>
-            {paginationItems(results.page, results.pages).map((value) => typeof value === 'number' ? <button type="button" key={value} className="projects-button projects-pagination__number" aria-label={`Page ${value}`} aria-current={results.page === value ? 'page' : undefined} onClick={() => changePage(value)}>{value}</button> : <span key={value} className="projects-pagination__gap" aria-hidden="true">…</span>)}
-            <button type="button" className="projects-button projects-pagination__arrow" disabled={results.page === results.pages} onClick={() => changePage(results.page + 1)} aria-label="Next page"><ChevronRight size={18} aria-hidden="true" /></button>
-          </nav>
-        </div>
-        </> : <section className="projects-no-results" aria-labelledby="projects-no-results-title"><Search size={28} aria-hidden="true" /><h3 id="projects-no-results-title">No projects match your search</h3><p>Try another name, status, or domain.</p><button type="button" className="projects-button" onClick={clearFilters}>Clear search and filters</button></section>}
-      </> : <section className="projects-empty" aria-labelledby="projects-empty-title">
+        </div> : <section className="projects-no-results" aria-labelledby="projects-no-results-title"><Search size={28} aria-hidden="true" /><h3 id="projects-no-results-title">No projects match your search</h3><p>Try another name, status, or domain.</p><button type="button" className="projects-button" onClick={clearFilters}>Clear search and filters</button></section>}
+        {results.total > 0 && <ProjectsPagination total={page.total} from={page.from} to={page.to} page={page.page} pages={page.pages} onPageChange={updatePage} />}
+      </section> : <section className="projects-empty" aria-labelledby="projects-empty-title">
         <span className="projects-empty__icon" aria-hidden="true"><FolderPlus size={36} /></span>
         <span className="projects-eyebrow">Your first project starts here</span>
         <h2 id="projects-empty-title">An idea deserves a roadmap.</h2>
@@ -257,7 +320,8 @@ export function ProjectsPage() {
         <div className="projects-empty__steps" aria-hidden="true"><span>01 &nbsp; Name your project</span><ChevronRight size={13} /><span>02 &nbsp; Take the assessment</span><ChevronRight size={13} /><span>03 &nbsp; Explore your roadmap</span></div>
       </section>}
       </>}
-      {dialog && <ProjectDialog key={`${dialog.mode}-${dialog.project.id}`} project={dialog.project} mode={dialog.mode} onClose={() => setDialog(null)} onSave={saveChange} focusAfterClose={headingRef} />}
+      </div>
+      {dialog && <ProjectDialog key={`${dialog.mode}-${dialog.project.id}`} project={dialog.project} mode={dialog.mode} onClose={() => setDialog(null)} onSave={saveChange} focusAfterClose={listingRef} />}
     </div>
   );
 }

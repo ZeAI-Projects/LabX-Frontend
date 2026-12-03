@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { joinRoadmapSearch } from '../../features/roadmap/services/join_roadmap_navigation.js'
 import { useAuth } from '../../hooks/use_auth.js'
 import { Sidebar } from './Sidebar.jsx'
 import { Navbar } from './Navbar.jsx'
@@ -10,7 +11,6 @@ import { useProjects } from '../../features/projects/hooks/use_projects.js'
 import './FounderWorlds.css'
 import './labxshell.css'
 
-const JoinRoadmapPopup = lazy(() => import('../../features/roadmap/pages/JoinRoadmapPage.jsx').then(module => ({ default: module.JoinRoadmapPopup })))
 const NotificationsPopup = lazy(() => import('../../features/notifications/pages/NotificationsPage.jsx').then(module => ({ default: module.NotificationsPopup })))
 
 const pageTitles = {
@@ -50,7 +50,7 @@ export function AppShell({ children }) {
       <a className="labx-skip-link" href="#app-page-content">Skip to page content</a>
       <Sidebar user={user} onSignOut={signOut} />
       <MobileNavigation user={user} onSignOut={signOut} />
-      <main className={`main-content founder-world founder-world--${section}`}>
+      <main className={`main-content founder-world founder-world--${section}`} tabIndex={pathname === '/roadmap' ? 0 : undefined}>
         <div className="founder-world__backdrop" aria-hidden="true" />
         <Navbar
           user={user}
@@ -61,7 +61,7 @@ export function AppShell({ children }) {
         <Footer />
       </main>
       <ProgressCelebration key={user.id}/>
-      {user.role === 'founder' && section === 'roadmap' && new URLSearchParams(search).get('join') === '1' && <Suspense fallback={null}><JoinRoadmapPopup key={user.id} /></Suspense>}
+      {user.role === 'founder' && section === 'roadmap' && new URLSearchParams(search).get('join') === '1' && <Navigate to={`/roadmap?${joinRoadmapSearch(search, { view: new URLSearchParams(search).get('joinView') })}`} replace />}
       {new URLSearchParams(search).get('notifications') === '1' && <Suspense fallback={null}><NotificationsPopup key={user.id} /></Suspense>}
     </div>
   )

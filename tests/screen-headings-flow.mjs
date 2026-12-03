@@ -124,9 +124,11 @@ try {
         for (let index = 0; index < await controls.count(); index++) await controls.nth(index).click({ trial: true })
       }
       if (route.path === '/roadmap') {
-        await button('Join roadmap').click()
-        await page.getByRole('dialog', { name: 'Join Roadmap', exact: true }).waitFor()
-        await closeDialog()
+        await page.getByRole('navigation', { name: 'Roadmap collection' }).getByRole('button', { name: 'Available Roadmaps', exact: true }).click()
+        await page.getByRole('heading', { name: /^Browse Opportunities/ }).waitFor()
+        assert.equal(await page.getByRole('navigation', { name: 'Available Roadmaps views' }).getByRole('tab', { name: 'Browse Opportunities', exact: true }).count(), 1, `${label}: browsing is inside Available Roadmaps`)
+        assert.equal(await page.getByRole('navigation', { name: 'Available Roadmaps views' }).getByRole('tab', { name: 'Invitations', exact: true }).count(), 1, `${label}: invitations is inside Available Roadmaps`)
+        assert.equal(await page.getByRole('dialog').count(), 0, `${label}: Available Roadmaps stays in the existing screen`)
       } else if (route.path === projectPath) {
         await button('Manage team').click()
         await page.getByRole('dialog', { name: 'Roadmap team', exact: true }).waitFor()
