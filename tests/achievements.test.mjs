@@ -49,13 +49,20 @@ test('points balance includes approved ledger entries and excludes pending amoun
 test('earned dates reflect the qualifying approval and locked badges have no earned date', () => {
   const snapshot = getAchievementsSnapshot(demoUser)
   for (const badge of snapshot.badges) {
+    assert.ok(badge.progress >= 0 && badge.progress <= 100)
+    assert.ok(badge.current <= badge.target)
+    if (!['quests', 'milestones'].includes(badge.metric)) continue
     const qualifying = snapshot.transactions.filter((entry) => entry.status === 'Approved' && entry.metric === badge.metric).sort((a, b) => a.date.localeCompare(b.date))
     assert.equal(badge.isEarned, qualifying.length >= badge.target)
     assert.equal(badge.earnedAt, badge.isEarned ? qualifying[badge.target - 1].date : null)
-    assert.ok(badge.progress >= 0 && badge.progress <= 100)
-    assert.ok(badge.current <= badge.target)
   }
-  assert.equal(snapshot.earnedBadgeCount, 1)
+  assert.equal(snapshot.earnedBadgeCount, 7)
+  assert.deepEqual(snapshot.badges.filter((badge) => badge.isEarned).map((badge) => badge.id), [
+    'first-quest', 'event-first', 'event-explorer', 'event-participation', 'event-feedback', 'event-certificate', 'event-saved',
+  ])
+  for (const id of ['event-first', 'event-explorer', 'event-participation', 'event-feedback', 'event-certificate', 'event-saved']) {
+    assert.ok(snapshot.badges.find((badge) => badge.id === id).earnedAt, `${id} has a sample qualification date`)
+  }
   assert.equal(snapshot.completedQuests, 3)
   assert.equal(snapshot.completedMilestones, 1)
   assert.equal(snapshot.nextAchievement.id, 'level-climber')

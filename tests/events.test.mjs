@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EVENT_CITIES, EVENT_STORAGE_KEY, MAX_CERTIFICATE_BYTES, MOCK_EVENTS, REPORT_REASONS, createEventStore, eventPhase, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../src/features/events/services/mock_events.js'
+import { EVENT_CITIES, EVENT_STORAGE_KEY, MAX_CERTIFICATE_BYTES, MOCK_EVENTS, REPORT_REASONS, createEventStore, eventPhase, getEventCatalogForUser, getEventStoreForUser, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../src/features/events/services/mock_events.js'
 
 const OCTOBER_14 = Date.parse('2026-10-14T12:00:00+05:30')
 const founder = { id: 'founder-events-test', role: 'founder' }
@@ -10,6 +10,41 @@ function memoryStorage() {
   const values = new Map()
   return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) }
 }
+
+test('the demo founder receives labeled sample event activity that remains editable', () => {
+  const storage = memoryStorage()
+  storage.setItem(`${EVENT_STORAGE_KEY}:demo-founder`, JSON.stringify({
+    savedEvents: { 'venture-residency-briefing': { eventId: 'venture-residency-briefing', savedAt: '2026-10-01T00:00:00.000Z' } },
+  }))
+  const store = createEventStore({ storage })
+  const demo = { id: 'demo-founder', role: 'founder' }
+  const preview = store.read(demo)
+  assert.equal(preview.demoPreview, true)
+  assert.deepEqual(Object.keys(preview.registrations).sort(), ['customer-workshop', 'founder-demo-night', 'prototype-hackathon'])
+  assert.deepEqual(Object.keys(preview.outcomes).sort(), ['customer-workshop', 'prototype-hackathon'])
+  assert.deepEqual(Object.keys(preview.savedEvents).sort(), ['founder-research-briefing', 'impact-grant', 'venture-residency-briefing'])
+  assert.equal(preview.outcomes['prototype-hackathon'].certificate.name, 'sample-hackathon-certificate.pdf')
+  assert.ok(['founder-research-briefing', 'founder-demo-night', 'venture-residency-briefing'].every((id) =>
+    selectEvents(MOCK_EVENTS, { view: 'upcoming' }, {}, Date.parse('2026-11-17T12:00:00+05:30'), demo).some((event) => event.id === id)))
+
+  store.setSaved(demo, 'impact-grant', false)
+  assert.equal(store.read(demo).savedEvents['impact-grant'], undefined, 'Removing a sample bookmark persists')
+  assert.ok(store.read(demo).savedEvents['venture-residency-briefing'], 'Existing demo activity is preserved')
+  assert.equal(store.read(demo).demoPreview, true)
+  assert.equal(store.read({ id: 'new-founder', role: 'founder' }).demoPreview, undefined, 'Other accounts do not inherit demo activity')
+})
+
+test('only the demo founder gets enough upcoming sample events to exercise pagination', () => {
+  const demo = { id: 'demo-founder', role: 'founder' }
+  const demoEvents = getEventCatalogForUser(demo)
+  const now = Date.parse('2026-11-17T12:00:00+05:30')
+  const demoUpcoming = selectEvents(demoEvents, { view: 'upcoming' }, {}, now, demo)
+
+  assert.ok(demoUpcoming.length > 10, 'Demo account can navigate beyond the first page')
+  assert.equal(getEventCatalogForUser(founder), MOCK_EVENTS, 'Other accounts keep the original event catalog')
+  assert.equal(selectEvents(MOCK_EVENTS, { view: 'upcoming' }, {}, now, demo).length, 3, 'The original catalog remains unchanged')
+  assert.notEqual(getEventStoreForUser(demo), getEventStoreForUser(founder), 'Demo-only listings use an account-scoped store')
+})
 
 test('saved broadcasts persist per account independently of registration, reminders and participation', () => {
   const storage = memoryStorage()

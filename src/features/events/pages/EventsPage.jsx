@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, Award, Bell, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
-import { EVENT_CHANGE_EVENT, MAX_CERTIFICATE_BYTES, MOCK_EVENTS, REPORT_REASONS, eventPhase, eventStore, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../services/mock_events.js'
+import { EVENT_CHANGE_EVENT, MAX_CERTIFICATE_BYTES, REPORT_REASONS, eventPhase, getEventCatalogForUser, getEventStoreForUser, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../services/mock_events.js'
 import '../components/EventsPage.css'
 import { EventArtwork } from '../components/EventArtwork.jsx'
 import { EventList } from '../components/EventList.jsx'
@@ -107,7 +107,8 @@ function OutcomeSummary({ outcome, onEdit, onCopy, copying }) {
   </section>
 }
 
-function EventDetails({ event, user, registration, outcome, saved, now, dialogRef, onChanged, onSaved, onViewMyEvents, onBack, backLabel }) {
+function EventDetails({ event, user, registration, outcome, saved, now, dialogRef, onClose, onChanged, onSaved, onViewMyEvents, onBack, backLabel }) {
+  const accountEventStore = getEventStoreForUser(user)
   const detailsRef = useRef(null)
   const headingRef = useRef(null)
   const errorRef = useRef(null)
@@ -181,7 +182,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   function startRegistration() {
     if (!external) return showPanel('confirm')
     try {
-      eventStore.beginExternal(user, event.id)
+      accountEventStore.beginExternal(user, event.id)
       onChanged()
       showPanel('external')
     } catch (err) { fail(err) }
@@ -189,7 +190,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
 
   function toggleSaved() {
     try {
-      eventStore.setSaved(user, event.id, !saved)
+      accountEventStore.setSaved(user, event.id, !saved)
       onChanged()
       setError('')
       setNotice('')
@@ -200,7 +201,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   function register(e) {
     e.preventDefault()
     try {
-      eventStore.register(user, event.id)
+      accountEventStore.register(user, event.id)
       onChanged()
       setPanel('details')
       setError('')
@@ -212,7 +213,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   function confirmExternal(e) {
     e.preventDefault()
     try {
-      eventStore.confirmExternal(user, event.id, reference)
+      accountEventStore.confirmExternal(user, event.id, reference)
       onChanged()
       setPanel('details')
       setError('')
@@ -224,7 +225,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   function report(e) {
     e.preventDefault()
     try {
-      eventStore.report(user, event.id, reason, reportNotes)
+      accountEventStore.report(user, event.id, reason, reportNotes)
       onChanged()
       setPanel('details')
       setError('')
@@ -235,7 +236,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
 
   function toggleReminder(e) {
     try {
-      eventStore.setReminder(user, event.id, e.target.checked)
+      accountEventStore.setReminder(user, event.id, e.target.checked)
       onChanged()
       setNotice(e.target.checked ? 'Reminder preference saved on this browser. No email or notification will be sent.' : 'Reminder turned off.')
       setError('')
@@ -285,7 +286,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
     e.preventDefault()
     if (fileBusy) return
     try {
-      eventStore.saveOutcome(user, event.id, { participation, notes, award, feedback, rating: rating ? Number(rating) : null, certificate })
+      accountEventStore.saveOutcome(user, event.id, { participation, notes, award, feedback, rating: rating ? Number(rating) : null, certificate })
       onChanged()
       setPanel('details')
       setError('')
@@ -440,6 +441,8 @@ function EventCard({ event, registration, outcome, saved, user, now, onSelect, o
 }
 
 function EventsContent({ user }) {
+  const events = getEventCatalogForUser(user)
+  const accountEventStore = getEventStoreForUser(user)
   const [searchParams, setSearchParams] = useSearchParams()
   const resultsHeadingRef = useRef(null)
   const collectionHeadingRef = useRef(null)
@@ -448,7 +451,7 @@ function EventsContent({ user }) {
   const collectionScrollRef = useRef(0)
   const restoreCollectionRef = useRef(false)
   const focusResultsAfterDialog = useRef(false)
-  const [saved, setSaved] = useState(() => eventStore.read(user))
+  const [saved, setSaved] = useState(() => accountEventStore.read(user))
   const [saveFeedback, setSaveFeedback] = useState(null)
   const [saveToast, setSaveToast] = useState(null)
   const toastSequence = useRef(0)
@@ -467,23 +470,23 @@ function EventsContent({ user }) {
   const collectionFilters = { ...INITIAL_FILTERS, query: collectionQuery, view: collectionView, sort: collectionView === 'past' ? 'latest' : 'soonest' }
   const filterKey = JSON.stringify(filters)
   const collectionFilterKey = JSON.stringify(collectionFilters)
-  const selected = MOCK_EVENTS.find((event) => event.id === searchParams.get('event')) ?? null
+  const selected = events.find((event) => event.id === searchParams.get('event')) ?? null
   const outcomes = saved.outcomes ?? {}
   const savedEvents = saved.savedEvents ?? {}
   const savedCount = Object.keys(savedEvents).length
-  const filtered = selectEvents(MOCK_EVENTS, filters, saved.registrations, now, user, outcomes, savedEvents)
-  const collectionEvents = collectionView ? selectEvents(MOCK_EVENTS, collectionFilters, saved.registrations, now, user, outcomes, savedEvents) : []
+  const filtered = selectEvents(events, filters, saved.registrations, now, user, outcomes, savedEvents)
+  const collectionEvents = collectionView ? selectEvents(events, collectionFilters, saved.registrations, now, user, outcomes, savedEvents) : []
   const currentPage = Math.min(pagination.key === filterKey ? pagination.page : 1, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)))
   const visibleLimit = collectionLimit.key === collectionFilterKey ? collectionLimit.count : PAGE_SIZE
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const visibleCollection = collectionEvents.slice(0, visibleLimit)
-  const registrations = MOCK_EVENTS.filter((event) => saved.registrations[event.id])
+  const registrations = events.filter((event) => saved.registrations[event.id])
   const totalRegistrations = registrations.length
   const completedCount = registrations.filter((event) => outcomes[event.id]).length
-  const activeListings = MOCK_EVENTS.filter((event) => event.type !== 'announcement' && eventPhase(event, now) !== 'past').length
+  const activeListings = events.filter((event) => event.type !== 'announcement' && eventPhase(event, now) !== 'past').length
 
   function refresh() {
-    setSaved(eventStore.read(user))
+    setSaved(accountEventStore.read(user))
   }
 
   function notifySaved(nextSaved) {
@@ -508,7 +511,7 @@ function EventsContent({ user }) {
   function saveEvent(event, nextSaved) {
     const trigger = document.activeElement
     try {
-      eventStore.setSaved(user, event.id, nextSaved)
+      accountEventStore.setSaved(user, event.id, nextSaved)
       refresh()
       notifySaved(nextSaved)
       requestAnimationFrame(() => {
@@ -630,7 +633,7 @@ function EventsContent({ user }) {
   }, [selected, collectionView])
 
   useEffect(() => {
-    const update = () => { setSaved(eventStore.read(user)); setNow(Date.now()) }
+    const update = () => { setSaved(accountEventStore.read(user)); setNow(Date.now()) }
     const timer = setInterval(update, 60000)
     window.addEventListener('storage', update)
     window.addEventListener('focus', update)
@@ -641,7 +644,7 @@ function EventsContent({ user }) {
       window.removeEventListener('focus', update)
       window.removeEventListener(EVENT_CHANGE_EVENT, update)
     }
-  }, [user])
+  }, [accountEventStore, user])
 
   return (
     <div className="events-page">
@@ -667,13 +670,13 @@ function EventsContent({ user }) {
       </section>
       {filters.view === 'my' && <div className="events-my-period events-list-controls"><div><span className="events-eyebrow"><CalendarCheck2 size={16} aria-hidden="true" />Your registrations</span><p>Track upcoming plans, past events, and your participation records.</p></div><label className="events-field">Show registrations<select aria-label="My Events period" value={filters.myPeriod} onChange={(e) => setFilter('myPeriod', e.target.value)}><option value="all">All registrations</option><option value="upcoming">Upcoming events</option><option value="ongoing">Happening now</option><option value="past">Past events</option><option value="completed">Participation recorded</option></select></label></div>}
       <div className="events-results-heading"><h3 ref={resultsHeadingRef} tabIndex={-1}>{VIEW_NAMES[filters.view]}</h3><p className="events-count" role="status">{filtered.length} {filtered.length === 1 ? 'listing' : 'listings'}{filters.view === 'my' ? ' in My Events' : ''}</p></div>
-      {filtered.length === 0 ? <EventEmptyState view={view} savedCount={savedCount} /> : <div className="events-grid">{visible.map((event) => <EventCard key={event.id} event={event} registration={saved.registrations[event.id]} outcome={outcomes[event.id]} saved={Boolean(savedEvents[event.id])} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} />)}</div>}
-      <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} itemLabel="events" onPageChange={changePage} label="Event pages" className="events-pagination" />
-      <p className="events-page-footnote"><Radio size={13} aria-hidden="true" />Sample broadcast network · All times in IST · No real registrations, payments, or messages</p>
-      {(collectionView || selected) && <EventsPopup dialogRef={popupRef} titleId={selected ? 'event-dialog-title' : 'events-collection-title'} returnFocusRef={resultsHeadingRef} onClose={selected && collectionView ? backToCollection : closePopup} className={collectionView ? 'events-collection-dialog' : ''} notification={<EventSaveToast key={toastId} notification={saveToast} />}>
+      {filtered.length === 0 ? <EventEmptyState view={view} savedCount={savedCount} /> : <div key={currentPage} className="events-grid">{visible.map((event) => <EventCard key={event.id} event={event} registration={saved.registrations[event.id]} outcome={outcomes[event.id]} saved={Boolean(savedEvents[event.id])} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} />)}</div>}
+      <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} itemLabel="events" onPageChange={changePage} label="Event pages" className="events-pagination" showBoundaryControls={false} />
+      <p className="events-page-footnote"><Radio size={13} aria-hidden="true" />{saved.demoPreview ? 'Demo preview includes sample registrations and participation records · ' : 'Sample broadcast network · '}All times in IST · No real registrations, payments, or messages</p>
+      {(collectionView || selected) && <EventsPopup dialogRef={popupRef} titleId={selected ? 'event-dialog-title' : 'events-collection-title'} returnFocusRef={resultsHeadingRef} onClose={closePopup} className={collectionView ? 'events-collection-dialog' : ''} notification={<EventSaveToast key={toastId} notification={saveToast} />}>
         {collectionView && <div className="events-collection-content" hidden={Boolean(selected)}>
           <h2 id="events-collection-title" ref={collectionHeadingRef} tabIndex={-1}>{VIEW_NAMES[collectionView]}</h2>
-          <EventsSearchField label={`Search ${VIEW_NAMES[collectionView].toLowerCase()}`} value={collectionQuery} onChange={searchCollection} onSubmit={() => collectionHeadingRef.current?.focus({ preventScroll: true })} />
+          <EventsSearchField label={`Search ${VIEW_NAMES[collectionView].toLowerCase()}`} placeholder={`Search ${VIEW_NAMES[collectionView].toLowerCase()}...`} value={collectionQuery} onChange={searchCollection} onSubmit={() => collectionHeadingRef.current?.focus({ preventScroll: true })} />
           {saveFeedback && <p className="events-feedback events-feedback--error" role="alert">{saveFeedback.text}</p>}
           <p className="events-collection-count" role="status">{collectionEvents.length} {collectionEvents.length === 1 ? 'event' : 'events'}</p>
           {collectionEvents.length ? <EventList events={visibleCollection} registrations={saved.registrations} outcomes={outcomes} savedEvents={savedEvents} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} label={VIEW_NAMES[collectionView]} /> : <EventEmptyState view={collectionView} savedCount={savedCount} />}

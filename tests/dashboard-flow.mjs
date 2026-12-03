@@ -128,6 +128,7 @@ try {
   }
 
   const stat = (name) => page.locator(`[data-dashboard-stat="${name}"]`)
+  const readiness = () => content().locator('.db-roadmap-readiness')
   const mission = () => page.getByRole('region', { name: 'Current project', exact: true })
   const projectPicker = () => page.getByLabel('Select Roadmap', { exact: true })
   const chooseProject = (path) => projectPicker().selectOption(decodeURIComponent(path.split('/').at(-1)))
@@ -149,11 +150,16 @@ try {
     if (await content().locator('.db-statistics').count()) {
       assert.equal(await stat('LabX Points').count(), 1, 'The founder Dashboard shows the account LabX Points balance')
       assert.equal(await stat('LabX Coins').count(), 1, 'The founder Dashboard shows lifetime Daily Quest coins separately')
-      assert.equal(await stat('LabX Points').evaluate((element) => element.closest('a')?.getAttribute('href')), '/achievements', 'LabX Points opens Achievements')
-      assert.equal(await stat('Roadmaps ready').evaluate((element) => element.closest('a')?.getAttribute('href')), '/roadmap', 'Roadmaps Ready opens Roadmap')
+      assert.equal(await stat('LabX Points').evaluate((element) => element.closest('a')), null, 'LabX Points is a static statistic')
+      assert.equal(await readiness().count(), 1, 'Roadmap readiness appears in Roadmap Overview')
+      assert.match(await readiness().innerText(), /^Roadmaps ready/)
+      assert.equal(await stat('Roadmaps ready').evaluate((element) => element.closest('.db-stat')), null, 'Roadmaps Ready is no longer a KPI card')
+      assert.equal(await stat('Roadmaps ready').evaluate((element) => element.closest('a')), null, 'Roadmap readiness is not a separate navigation link')
+      assert.equal(await content().locator('.db-coin-stat').evaluate((element) => element.tagName), 'DIV', 'LabX Coins is a static information card')
+      assert.equal(await content().getByText('View coin rewards', { exact: true }).count(), 0, 'The coins card has no rewards action text')
       assert.equal(await content().locator('.db-ranks').getAttribute('href'), '/leaderboard', 'The full Rankings card opens Leaderboard')
       assert.equal(await content().getByRole('button', { name: 'Open daily quests', exact: true }).count(), 1, 'Dashboard has one Daily Quests entry point')
-      assert.equal(await content().getByRole('button', { name: 'View LabX Coins in Daily Quests', exact: true }).count(), 1, 'The coins card opens its Daily Quests destination')
+      assert.equal(await content().getByRole('button', { name: 'View LabX Coins in Daily Quests', exact: true }).count(), 0, 'LabX Coins does not open its Daily Quests destination')
       assert.equal(await content().locator('.db-statistics > :first-child').getAttribute('aria-label'), 'Open daily quests', 'Daily Quests occupies the first statistics card')
       assert.equal(await content().locator('.db-statistics').getByRole('button', { name: 'Open daily quests', exact: true }).count(), 1)
       assert.equal(await content().locator('.db-dashboard-columns .sq-card').count(), 0, 'The lower Daily Quests duplicate is removed')

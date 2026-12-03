@@ -21,6 +21,8 @@ const fixtureUser = {
 const workshopTitle = 'Customer Discovery Masterclass'
 const hackathonTitle = 'Build for Impact Hackathon'
 const pastTitle = 'Pitch Practice: October Edition'
+const previewNow = Date.parse('2026-10-14T04:30:00Z')
+const upcomingCount = MOCK_EVENTS.filter((event) => Date.parse(event.endsAt) > previewNow).length
 await mkdir(output, { recursive: true })
 let browser
 let page
@@ -28,6 +30,7 @@ let page
 try {
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) })
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', timezoneId: 'Asia/Kolkata' })
+  await context.addInitScript(() => localStorage.setItem('labx.demo.events.v1:demo-founder', JSON.stringify({ demoPreview: false })))
   const errors = []
   const assetErrors = []
   const externalRequests = []
@@ -49,7 +52,7 @@ try {
   page.setDefaultTimeout(10000)
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('response', (response) => { if (response.status() >= 400) assetErrors.push(`${response.status()} ${response.url()}`) })
-  await page.clock.setFixedTime(new Date('2026-10-14T04:30:00Z'))
+  await page.clock.setFixedTime(new Date(previewNow))
   const button = (name) => page.getByRole('button', { name: name === 'Filters' ? /^Filters/ : name, exact: true }).last()
   const heading = (name) => page.getByRole('heading', { name, exact: true })
   const details = (title) => button(`View details: ${title}`)
@@ -88,12 +91,23 @@ try {
           const content = toolbar.closest('.events-page').getBoundingClientRect()
           const searchBox = toolbar.querySelector('.events-search-field').getBoundingClientRect()
           const filterBox = toolbar.querySelector('.events-filter-toggle').getBoundingClientRect()
-          return { width: box.width, contentWidth: content.width, rightGap: content.right - box.right, rowGap: Math.abs(searchBox.top - filterBox.top), horizontalGap: filterBox.left - searchBox.right }
+          return {
+            width: box.width,
+            contentWidth: content.width,
+            rightGap: content.right - box.right,
+            rowGap: Math.abs(searchBox.top - filterBox.top),
+            heightGap: Math.abs(searchBox.height - filterBox.height),
+            searchWidth: searchBox.width,
+            horizontalGap: filterBox.left - searchBox.right,
+          }
         })
         assert.ok(controls.width <= 421 && controls.width <= controls.contentWidth + 1, 'Search and filters remain compact and fit the viewport')
         assert.ok(Math.abs(controls.rightGap) <= 1, 'Search and filters align to the right edge')
-        assert.ok(controls.rowGap <= 1 && controls.horizontalGap >= 0, 'The filter button sits beside the search bar')
-        if (width === 1440) assert.ok(controls.width < controls.contentWidth / 2, 'Desktop search occupies less than half the content width')
+        assert.ok(controls.rowGap <= 1 && controls.heightGap <= 1 && controls.horizontalGap >= 0, 'Search and filter controls align and share a height')
+        if (width === 1440) {
+          assert.ok(controls.searchWidth >= 285 && controls.searchWidth <= 300, 'Desktop search matches the reference width')
+          assert.ok(controls.width < controls.contentWidth / 2, 'Desktop search occupies less than half the content width')
+        }
         for (const tab of await page.locator('.events-secondary-views button').all()) assert.ok(await tab.locator('svg').isVisible(), `Collection icons remain visible at ${width}px`)
       }
       await page.screenshot({ path: `${output}${name}-${width}.png`, fullPage: true, animations: 'disabled' })
@@ -110,6 +124,8 @@ try {
 
   await page.goto(`${origin}/events`)
   await heading('Events & Opportunities').waitFor()
+  assert.equal(await search.getAttribute('placeholder'), 'Search events...')
+  assert.equal(await page.locator('.events-search-field button').count(), 0, 'Search fields have no extra submit control')
   assert.equal(await page.locator('.events-hero').count(), 0)
   assert.equal(await page.locator('.events-metrics > div').count(), 4, 'Event KPIs remain')
   const primaryTabs = page.getByRole('navigation', { name: 'Event views', exact: true }).getByRole('button')
@@ -129,16 +145,50 @@ try {
   assert.equal(new Set(positions).size, 2, 'Desktop shows exactly two rows')
   assert.equal(positions.filter((top) => top === positions[0]).length, 5, 'Desktop shows five cards per row')
   const firstPage = await cards.locator('h3').allTextContents()
-  assert.ok(await pagerButton('First page').isDisabled())
+  assert.equal(await pagerButton('First page').count(), 0, 'Events pagination displays only previous and next arrows')
+  assert.equal(await pagerButton('Last page').count(), 0, 'Events pagination has no extra boundary arrows')
   assert.ok(await pagerButton('Previous page').isDisabled())
-  await pagerButton('Last page').click()
-  assert.equal(await cards.count(), 8, 'The last page has the remaining eight events')
-  assert.ok(await pagerButton('Last page').isDisabled())
+  assert.equal(await pager.getByRole('status').innerText(), `Showing 1–10 of ${upcomingCount} events`, 'The summary matches the first page')
+  assert.equal(await pagerButton('Page 1').getAttribute('aria-current'), 'page')
+  const pagerLayout = await pager.evaluate((nav) => {
+    const active = nav.querySelector('button[aria-current="page"]')
+    const inactive = nav.querySelector('button[aria-label="Page 2"]')
+    const controls = nav.querySelector('.collection-pagination__controls')
+    return {
+      controlsRightGap: Math.abs(nav.getBoundingClientRect().right - controls.getBoundingClientRect().right),
+      summaryFontSize: Number.parseFloat(getComputedStyle(nav.querySelector('.collection-pagination__summary')).fontSize),
+      activeBackground: getComputedStyle(active).backgroundImage,
+      activeColor: getComputedStyle(active).color,
+      inactiveBorder: getComputedStyle(inactive).borderWidth,
+      inactiveBackground: getComputedStyle(inactive).backgroundColor,
+    }
+  })
+  assert.ok(pagerLayout.controlsRightGap <= 1, 'Pagination controls align to the right edge')
+  assert.ok(pagerLayout.summaryFontSize >= 12, 'The result summary is readable at desktop size')
+  assert.notEqual(pagerLayout.activeBackground, 'none', 'The current page has a colored highlight')
+  assert.equal(pagerLayout.activeColor, 'rgb(255, 255, 255)', 'The current page uses white text')
+  assert.equal(pagerLayout.inactiveBorder, '0px', 'Inactive page numbers have no boxes')
+  assert.equal(pagerLayout.inactiveBackground, 'rgba(0, 0, 0, 0)', 'Inactive page numbers have no backgrounds')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await pagerButton('Page 2').click()
+  assert.equal(await cards.count(), 10, 'The middle page retains the full page size')
+  assert.equal(await page.locator('.events-grid').evaluate((grid) => getComputedStyle(grid).animationName), 'events-page-enter', 'Page changes animate the event results')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await pager.getByRole('status').innerText(), `Showing 11–20 of ${upcomingCount} events`, 'The summary matches the selected page')
+  assert.equal(await pagerButton('Page 2').getAttribute('aria-current'), 'page', 'The selected page is highlighted')
+  const middlePage = await cards.locator('h3').allTextContents()
+  await pagerButton('Previous page').click()
+  assert.equal(await pagerButton('Page 1').getAttribute('aria-current'), 'page', 'Previous returns to page one')
+  await pagerButton('Next page').click()
+  assert.equal(await pagerButton('Page 2').getAttribute('aria-current'), 'page', 'Next returns to page two')
+  await pagerButton('Next page').click()
+  assert.equal(await cards.count(), upcomingCount - 20, 'The last page contains the remaining events')
+  assert.equal(await pager.getByRole('status').innerText(), `Showing 21–${upcomingCount} of ${upcomingCount} events`, 'The summary matches the last page')
   assert.ok(await pagerButton('Next page').isDisabled())
+  assert.equal(await pagerButton(`Page ${Math.ceil(upcomingCount / 10)}`).getAttribute('aria-current'), 'page', 'The last page is highlighted')
   const lastPage = await cards.locator('h3').allTextContents()
-  assert.equal(new Set([...firstPage, ...lastPage]).size, 18, 'Pagination never repeats or drops events')
+  assert.equal(new Set([...firstPage, ...middlePage, ...lastPage]).size, upcomingCount, 'Pagination never repeats or drops events')
   await search.fill('Customer Discovery')
-  await button('Submit event search').click()
   await search.press('Enter')
   assert.equal(await cards.count(), 1)
   assert.equal(await pagerButton('Page 1').getAttribute('aria-current'), 'page', 'Search resets pagination')
@@ -182,6 +232,15 @@ try {
   await savedTrigger.click()
   await assertRows('Saved Events', 2)
   const savedPopup = await dialog('Saved Events').elementHandle()
+  const popupSearch = page.getByLabel('Search saved events', { exact: true })
+  assert.equal(await popupSearch.getAttribute('placeholder'), 'Search saved events...')
+  const popupSearchRightGap = await popupSearch.evaluate((input) => {
+    const searchBox = input.closest('.events-search-field').getBoundingClientRect()
+    const content = input.closest('.events-collection-content').getBoundingClientRect()
+    return { gap: Math.abs(content.right - searchBox.right), width: searchBox.width, height: searchBox.height }
+  })
+  assert.ok(popupSearchRightGap.gap <= 1, 'Popup search aligns with the right edge of the collection')
+  assert.ok(popupSearchRightGap.width <= 300 && popupSearchRightGap.height === 36, 'Popup search matches the compact Chats field size')
   assert.equal(await dialog('Saved Events').getByRole('button', { name: /^Filters/ }).count(), 0)
   assert.equal(await dialog('Saved Events').getByLabel('Saved Events period', { exact: true }).count(), 0)
   assert.equal(await dialog('Saved Events').getByRole('navigation').count(), 0, 'Collections do not contain numbered pagination')
@@ -283,7 +342,11 @@ try {
   await assertRows('Past-event history', 10)
   const historyPopup = await dialog('Past-event history').elementHandle()
   assert.equal(await dialog('Past-event history').getByRole('navigation').count(), 0)
-  await dialog('Past-event history').getByRole('button', { name: /^Show more/ }).click()
+  while (await dialog('Past-event history').getByRole('button', { name: /^Show more/ }).count()) {
+    const currentCount = await collectionRows('Past-event history').count()
+    await dialog('Past-event history').getByRole('button', { name: /^Show more/ }).click()
+    await assertRows('Past-event history', Math.min(currentCount + 10, MOCK_EVENTS.length))
+  }
   await assertRows('Past-event history', MOCK_EVENTS.length)
   assert.equal(await dialog('Past-event history').getByRole('button', { name: /^Show more/ }).count(), 0)
   const historyRows = collectionRows('Past-event history')

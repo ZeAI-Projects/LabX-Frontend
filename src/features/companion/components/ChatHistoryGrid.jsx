@@ -120,7 +120,7 @@ export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRe
     <div className="ui-mobile-sort"><label>Sort chats<select aria-label="Sort chats" value={sort} onChange={event => changeSort(event.target.value)}><option value="title">Chat name</option><option value="description">Description</option><option value="createdAt">Created at</option></select></label><button type="button" className="ui-button" onClick={() => { setDirection(current => current === 'asc' ? 'desc' : 'asc'); setPage(1) }}>{direction === 'asc' ? 'Ascending' : 'Descending'}</button></div>
     {filteredSessions.length
       ? <>
-        <div className="chats-table-scroll" role="region" aria-label="All chats table" tabIndex={0}>
+        <div className={`chats-table-scroll${visibleSessions.length >= 3 ? ' is-scrollable' : ''}`} role="region" aria-label="All chats table" tabIndex={0}>
           <table className="chats-table">
             <caption className="chats-sr-only">Saved chats, descriptions, creation dates, and actions</caption>
             <colgroup><col className="chats-table__name-column"/><col className="chats-table__description-column"/><col className="chats-table__date-column"/><col className="chats-table__actions-column"/></colgroup>

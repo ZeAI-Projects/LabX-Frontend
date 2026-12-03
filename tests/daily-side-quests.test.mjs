@@ -41,13 +41,47 @@ test('completing a sample side quest saves its work and coins together, once', (
   assert.equal(first.completedCount, 1)
   assert.equal(first.availableCoins, 15)
   assert.equal(first.quests[0].work, work)
+  const history = store.readHistory(alice)
+  assert.deepEqual(history.filter((entry) => !entry.isSample), [{
+    completionDate: '2026-10-23',
+    questId: 'learning-note',
+    questName: DAILY_SIDE_QUESTS[0].title,
+    completedAt: '2026-10-23T06:30:00.000Z',
+    coinsEarned: 5,
+  }])
+  assert.equal(history.filter((entry) => entry.isSample).length, 7, 'Sample previews fill dates without real completions')
+  const savedEntry = JSON.parse([...backing.values()][0]).ledger[0]
+  assert.equal(savedEntry.questId, 'learning-note')
+  assert.equal(savedEntry.questName, DAILY_SIDE_QUESTS[0].title)
+  assert.equal(savedEntry.day, '2026-10-23')
+  assert.equal(savedEntry.completedAt, '2026-10-23T06:30:00.000Z')
+  assert.equal(savedEntry.coinsEarned, 5)
   const duplicate = store.complete(alice, 'learning-note', 'Different response', day)
   assert.equal(duplicate.claimed, false)
   assert.equal(duplicate.earnedCoins, 5)
   assert.equal(duplicate.quests[0].work, work, 'A duplicate claim does not rewrite submitted work')
+  assert.equal(store.readHistory(alice).filter((entry) => !entry.isSample).length, 1, 'A duplicate claim does not create another saved history entry')
   assert.deepEqual(events, [alice.id])
   assert.equal(backing.size, 1)
   assert.ok([...backing.keys()][0].startsWith('labx.side-quests.'), 'Only the dedicated side quest ledger is modified')
+})
+
+test('empty quest history shows read-only sample entries for signed-in accounts until real completions exist', () => {
+  const { store, backing } = fixture()
+  const history = store.readHistory(alice)
+  assert.deepEqual(history.map((entry) => entry.questId), ['learning-note', 'customer-question', 'learning-note', 'customer-question', 'small-next-step', 'small-next-step', 'learning-note', 'small-next-step', 'customer-question'])
+  assert.deepEqual(history.map((entry) => entry.completionDate), ['2026-10-23', '2026-10-23', '2026-10-22', '2026-10-21', '2026-10-21', '2026-10-20', '2026-10-19', '2026-10-19', '2026-10-18'])
+  assert.deepEqual(history.map((entry) => entry.coinsEarned), [5, 5, 5, 5, 10, 10, 5, 10, 5])
+  assert.ok(history.every((entry) => entry.isSample), 'Mock entries are identifiable as sample history')
+  assert.equal(store.read(alice).earnedCoins, 0, 'Mock history never adds coins')
+  assert.equal(backing.size, 0, 'Mock history is not written into the completion ledger')
+  assert.deepEqual(store.readHistory(null), [], 'Signed-out users do not receive sample history')
+
+  store.complete(alice, 'customer-question', work, store.read(alice).day)
+  const actualHistory = store.readHistory(alice)
+  assert.deepEqual(actualHistory.filter((entry) => !entry.isSample).map((entry) => entry.questId), ['customer-question'])
+  assert.equal(actualHistory.filter((entry) => entry.isSample).length, 7, 'Sample previews remain for other dates')
+  assert.equal(store.read(alice).earnedCoins, 5)
 })
 
 test('daily quest completion and rewards are isolated per account and survive another store instance', () => {
@@ -79,6 +113,30 @@ test('midnight IST resets missions while retaining earned coins and historical w
   const saved = JSON.parse([...backing.values()][0])
   assert.equal(saved.ledger.length, 4)
   assert.equal(saved.ledger[0].work, work)
+})
+
+test('quest history is newest first, survives IST midnight, and reads older ledger records', () => {
+  const { store, setTime, backing, storage } = fixture()
+  const day = store.read(alice).day
+  store.complete(alice, 'learning-note', work, day)
+  setTime('2026-10-23T07:15:00Z')
+  store.complete(alice, 'customer-question', work, day)
+  const history = store.readHistory(alice)
+  const actualHistory = history.filter((entry) => !entry.isSample)
+  assert.deepEqual(actualHistory.map((entry) => entry.questId), ['customer-question', 'learning-note'])
+  assert.deepEqual(actualHistory.map((entry) => entry.coinsEarned), [5, 5])
+  const secondTab = createDailySideQuestStore({ storage, now: () => Date.parse('2026-10-23T18:30:00Z'), emit: () => {} })
+  assert.deepEqual(secondTab.readHistory(alice).filter((entry) => !entry.isSample), actualHistory, 'Saved history remains available after the daily reset and in another store instance')
+  assert.equal(secondTab.read(alice).completedCount, 0)
+  assert.ok(store.readHistory(bob).every((entry) => entry.isSample), 'Accounts without completions show sample history')
+
+  const oldLedger = JSON.parse([...backing.values()][0])
+  oldLedger.ledger[0] = { day: oldLedger.ledger[0].day, questId: oldLedger.ledger[0].questId, work, completedAt: oldLedger.ledger[0].completedAt }
+  backing.set(`labx.side-quests.v1.${encodeURIComponent(alice.id)}`, JSON.stringify(oldLedger))
+  const migrated = store.readHistory(alice)
+  const migratedActualHistory = migrated.filter((entry) => !entry.isSample)
+  assert.equal(migratedActualHistory[1].questName, DAILY_SIDE_QUESTS[0].title)
+  assert.equal(migratedActualHistory[1].coinsEarned, DAILY_SIDE_QUESTS[0].reward)
 })
 
 test('a failed write neither grants coins nor completes a quest and a retry can claim once', () => {

@@ -102,6 +102,7 @@ export function AchievementsPage() {
         <div><Trophy size={20} /><span>Total earned badges</span><strong>{earnedBadgeCount}</strong></div>
         <div><Lock size={20} /><span>Unearned badges</span><strong>{badges.length - earnedBadgeCount}</strong></div>
       </section>
+      {snapshot.isDemo && <p className="achievements-demo-note" role="note">Demo preview: sample activity is included to show earned and unearned achievements.</p>}
 
       <div className="achievements-section-heading achievements-collection-heading" ref={collectionToolbar} tabIndex={-1} role="group" aria-label="Achievement controls">
         <div className="achievements-filters" aria-label="Filter achievements">
@@ -132,7 +133,7 @@ export function AchievementsPage() {
             {visible.map((badge) => (
               <article key={badge.id} className={`achievement-card ${badge.isEarned ? 'is-earned' : 'is-locked'}`} aria-labelledby={`badge-name-${badge.id}`}>
                 <div className="achievement-card__top"><span className="achievement-card__state">{badge.isEarned ? <CheckCircle2 size={12} /> : <Lock size={11} />}{badge.isEarned ? 'Earned' : 'Unearned'}</span></div>
-                <div className="achievement-card__medal" aria-hidden="true"><Medal icon={badgeIcons[badge.icon] || Trophy} earned={badge.isEarned} tone={badge.tone || (badge.metric === 'milestones' ? 'gold' : 'violet')} size={70} /></div>
+                <div className="achievement-card__medal" data-tone={badge.tone || (badge.metric === 'milestones' ? 'gold' : 'violet')} aria-hidden="true"><Medal icon={badgeIcons[badge.icon] || Trophy} earned={badge.isEarned} tone={badge.tone || (badge.metric === 'milestones' ? 'gold' : 'violet')} size={70} /></div>
                 <h3 id={`badge-name-${badge.id}`}>{badge.name}</h3><p className="achievement-card__description">{badge.description}</p>
                 <div className="achievement-card__criteria"><span>{badge.isEarned ? 'Achievement completed' : 'How to earn'}</span><p>{badge.criteria}</p></div>
                 <div className="achievements-progress__track" role="progressbar" aria-label={`${badge.name} progress`} aria-valuenow={badge.current} aria-valuemin={0} aria-valuemax={badge.target}><span style={{ width: `${badge.progress}%` }} /></div>

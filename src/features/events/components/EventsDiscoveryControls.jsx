@@ -1,14 +1,11 @@
-import { useState } from 'react'
-import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
-import { Search } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Filter, Search } from 'lucide-react'
 import { EVENT_CATEGORIES, EVENT_CITIES } from '../services/mock_events.js'
 import './EventsDiscoveryControls.css'
 
-const FILTER_DEFAULTS = { category: 'all', format: 'all', eligibility: 'all', fee: 'all', prizes: 'all', sponsored: 'all', dateFrom: '', dateTo: '', location: '', sort: 'soonest' }
-
-export function EventsSearchField({ value, onChange, onSubmit, label = 'Search events', placeholder = 'Search events…' }) {
+export function EventsSearchField({ value, onChange, onSubmit, label = 'Search events', placeholder = 'Search events...' }) {
   return <form className="events-search-field" role="search" aria-label={`${label} form`} onSubmit={(event) => { event.preventDefault(); onSubmit?.() }}>
-    <Search size={19} aria-hidden="true" />
+    <Search size={17} aria-hidden="true" />
     <input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} />
   </form>
 }

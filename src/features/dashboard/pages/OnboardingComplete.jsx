@@ -37,10 +37,6 @@ function Stat({ icon: Icon, label, value, note, tone = 'cyan' }) {
   </div>
 }
 
-function StatLink({ to, ...props }) {
-  return <Link className="db-stat-link" to={to}><Stat {...props} /></Link>
-}
-
 function FounderProgress({ project, firstName }) {
   const roadmap = project?.roadmap
   const completed = roadmap?.completedCount || 0
@@ -72,13 +68,19 @@ function ProjectSelector({ project, projects, onProjectChange }) {
   </div>
 }
 
-function ProjectJourney({ project }) {
+function ProjectJourney({ project, readyCount, projectCount, draftCount }) {
   const roadmap = project?.roadmap
   const levelsCovered = roadmap?.stages.flatMap((stage) => stage.levels).filter((level) => level.milestones.every(isCovered)).length || 0
   const stagesCovered = roadmap?.stages.filter((stage) => stage.levels.every((level) => level.milestones.every(isCovered))).length || 0
   return <section className="db-panel db-journey" aria-label="Project journey">
     <div className="db-section-title db-journey-title">
-      <h2><Route size={17} aria-hidden="true" />Roadmap overview</h2>
+      <div className="db-journey-heading">
+        <h2><Route size={17} aria-hidden="true" />Roadmap overview</h2>
+        <div className="db-roadmap-readiness">
+          <span><strong>Roadmaps ready</strong> <span data-dashboard-stat="Roadmaps ready">{readyCount}/{projectCount}</span></span>
+          <small>{draftCount} assessments in progress</small>
+        </div>
+      </div>
       <div className="db-roadmap-controls">
         <span className="db-roadmap-status" aria-live="polite">{project?.roadmap ? 'Roadmap ready' : project?.assessmentCompleted ? 'Placement unavailable' : project ? 'Assessment pending' : 'No projects'}</span>
         <TextLink to={project?.href || '/roadmap'}>{project ? project.action : 'Open Roadmap'}</TextLink>
@@ -213,19 +215,18 @@ export function OnboardingComplete() {
     {isFounder ? <>
       <section className="db-stats db-statistics" aria-label="Founder overview">
         <DailySideQuestCard user={user} variant="stat" />
-        <StatLink to="/achievements" icon={Coins} label="LabX Points" value={number(model.achievements.pointsBalance)} note="Approved account points" tone="purple" />
+        <Stat icon={Coins} label="LabX Points" value={number(model.achievements.pointsBalance)} note="Approved account points" tone="purple" />
         <DailySideQuestCard user={user} variant="coin-stat" />
         <Link className="db-ranks" to="/leaderboard" aria-label="View leaderboards: global and domain rankings">
           <Stat icon={Trophy} label="Global Rank" value={standing ? '#' + standing.global_rank : 'Unranked'} note="Across all founders" />
           <Stat icon={Compass} label="Domain Rank" value={standing?.domain_rank ? '#' + standing.domain_rank : 'Unranked'} note={standing?.primary_domain?.name || 'Choose a domain in your assessment'} tone="purple" />
           <span className="db-text-link db-ranks-link">View leaderboards<ArrowUpRight size={14} aria-hidden="true" /></span>
         </Link>
-        <StatLink to="/roadmap" icon={Route} label="Roadmaps ready" value={model.readyCount + ' / ' + model.projects.length} note={model.draftCount + ' assessments in progress'} tone="mint" />
       </section>
       <ProjectSelector project={project} projects={model.projects} onProjectChange={setSelectedId} />
       <div className="db-dashboard-grid">
         <FounderProgress project={project} firstName={firstName} />
-        <ProjectJourney project={project} />
+        <ProjectJourney project={project} readyCount={model.readyCount} projectCount={model.projects.length} draftCount={model.draftCount} />
         <AchievementPanel achievements={model.achievements} />
         <EventsPanel upcoming={model.upcomingEvents} registered={model.registeredEvents} />
       </div>

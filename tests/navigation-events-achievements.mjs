@@ -18,6 +18,7 @@ let page
 try {
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) })
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', timezoneId: 'Asia/Kolkata' })
+  await context.addInitScript(() => localStorage.setItem('labx.demo.events.v1:demo-founder', JSON.stringify({ demoPreview: false })))
   const errors = []
   const network = []
   const assetErrors = []

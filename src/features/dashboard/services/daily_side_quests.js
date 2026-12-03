@@ -11,6 +11,14 @@ const formatDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', y
 const clean = (value) => typeof value === 'string' ? value.trim() : ''
 const accountId = (user) => clean(user?.id)
 const storageKey = (id) => `labx.side-quests.v1.${encodeURIComponent(id)}`
+const MOCK_HISTORY = Object.freeze([
+  Object.freeze({ daysAgo: 0, questIds: Object.freeze(['learning-note', 'customer-question']) }),
+  Object.freeze({ daysAgo: 1, questIds: Object.freeze(['learning-note']) }),
+  Object.freeze({ daysAgo: 2, questIds: Object.freeze(['customer-question', 'small-next-step']) }),
+  Object.freeze({ daysAgo: 3, questIds: Object.freeze(['small-next-step']) }),
+  Object.freeze({ daysAgo: 4, questIds: Object.freeze(['learning-note', 'small-next-step']) }),
+  Object.freeze({ daysAgo: 5, questIds: Object.freeze(['customer-question']) }),
+])
 const broadcast = (userId) => {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SIDE_QUEST_CHANGE_EVENT, { detail: { userId } }))
 }
@@ -18,20 +26,49 @@ const broadcast = (userId) => {
 // Side quests have their own sample coin ledger. They never write roadmap,
 // achievement, leaderboard, or LabX Points records.
 export function createDailySideQuestStore({ storage = localStore, now = () => Date.now(), emit = broadcast } = {}) {
+  function mockHistory() {
+    const [year, month, day] = formatDay.format(now()).split('-').map(Number)
+    const istDayStart = Date.UTC(year, month - 1, day) - 330 * 60_000
+    return MOCK_HISTORY.flatMap(({ daysAgo, questIds }) => questIds.map((questId) => {
+      const quest = DAILY_SIDE_QUESTS.find((item) => item.id === questId)
+      const scheduledTime = istDayStart - daysAgo * 86_400_000 + 9 * 60 * 60_000
+      const completedAt = new Date(Math.min(scheduledTime, now())).toISOString()
+      return {
+        completionDate: formatDay.format(Date.parse(completedAt)),
+        questId,
+        questName: quest.title,
+        completedAt,
+        coinsEarned: quest.reward,
+        isSample: true,
+      }
+    }))
+  }
+
   function ledgerFor(user) {
     const id = accountId(user)
     if (!id) return []
     const saved = storage.readJSON(storageKey(id), null)
     if (saved?.userId !== id || !Array.isArray(saved.ledger)) return []
     const seen = new Set()
-    return saved.ledger.filter((entry) => {
+    const ledger = []
+    for (const entry of saved.ledger) {
+      const quest = DAILY_SIDE_QUESTS.find((item) => item.id === entry?.questId)
       const key = `${entry?.day}:${entry?.questId}`
       const valid = /^\d{4}-\d{2}-\d{2}$/.test(entry?.day || '')
-        && DAILY_SIDE_QUESTS.some((quest) => quest.id === entry.questId)
+        && Boolean(quest)
         && clean(entry.work) && Number.isFinite(Date.parse(entry.completedAt)) && !seen.has(key)
-      if (valid) seen.add(key)
-      return valid
-    }).map((entry) => ({ day: entry.day, questId: entry.questId, work: entry.work, completedAt: entry.completedAt }))
+      if (!valid) continue
+      seen.add(key)
+      ledger.push({
+        day: entry.day,
+        questId: entry.questId,
+        questName: clean(entry.questName) || quest.title,
+        work: clean(entry.work),
+        completedAt: entry.completedAt,
+        coinsEarned: entry.coinsEarned === quest.reward ? entry.coinsEarned : quest.reward,
+      })
+    }
+    return ledger
   }
 
   function snapshot(user, ledger = ledgerFor(user)) {
@@ -55,6 +92,14 @@ export function createDailySideQuestStore({ storage = localStore, now = () => Da
 
   return {
     read: (user) => snapshot(user),
+    readHistory(user) {
+      if (!accountId(user)) return []
+      const history = ledgerFor(user)
+        .map(({ day, questId, questName, completedAt, coinsEarned }) => ({ completionDate: day, questId, questName, completedAt, coinsEarned }))
+      const completedDays = new Set(history.map((entry) => entry.completionDate))
+      const sampleHistory = mockHistory().filter((entry) => !completedDays.has(entry.completionDate))
+      return [...history, ...sampleHistory].sort((left, right) => Date.parse(right.completedAt) - Date.parse(left.completedAt))
+    },
     complete(user, questId, work, expectedDay) {
       const id = accountId(user)
       if (!id) throw new Error('Sign in to complete a daily quest.')
@@ -72,7 +117,7 @@ export function createDailySideQuestStore({ storage = localStore, now = () => Da
         error.field = 'work'
         throw error
       }
-      const next = [...ledger, { day, questId: quest.id, work: clean(work), completedAt }]
+      const next = [...ledger, { day, questId: quest.id, questName: quest.title, work: clean(work), completedAt, coinsEarned: quest.reward }]
       // A reward is only shown after the entire completion and coin ledger are
       // saved together. Failed storage writes preserve the previous balance.
       storage.writeJSONStrict(storageKey(id), { version: 1, userId: id, ledger: next })

@@ -161,8 +161,7 @@ try {
   assert.equal(await badgeTrigger.evaluate((element) => element === document.activeElement), true, 'Escape restores focus to the badge trigger')
   assert.equal(new URL(page.url()).searchParams.has('badge'), false, 'Closing removes the badge URL parameter')
 
-  // The seeded demo has one existing unlock: filtering happens before
-  // pagination, so its remaining collection occupies 10 + 10 + 9 slots.
+  // The demo preview has sample event activity as well as locked achievements.
   await page.evaluate((keys) => {
     sessionStorage.setItem(keys.session, JSON.stringify({
       version: 1, userId: 'demo-founder', authVersion: 0, expiresAt: null,
@@ -170,7 +169,7 @@ try {
   }, AUTH_STORAGE_KEYS)
   await page.reload()
   await page.getByRole('heading', { name: 'Achievements', exact: true, level: 1 }).waitFor()
-  assert.match(await pending.innerText(), /29/)
+  assert.match(await pending.innerText(), /23/)
   const totalStats = await content.locator('.achievements-summary').innerText()
   await search.fill('mission')
   assert.match(await unlocked.innerText(), /1$/, 'Search counts the matching earned badge')
@@ -191,10 +190,10 @@ try {
   await search.fill('')
   await assertPage(1, 10)
   await pageButton(3).click()
-  await assertPage(3, 9)
+  await assertPage(3, 3)
   await unlocked.click()
-  assert.equal(await cards.count(), 1, 'The seeded account shows its one unlocked badge')
-  assert.equal(await page.locator('.achievement-card.is-earned').count(), 1)
+  assert.equal(await cards.count(), 7, 'The demo account shows earned sample badges')
+  assert.equal(await page.locator('.achievement-card.is-earned').count(), 7)
   if (await pagination.count()) {
     assert.equal(await pageButton(1).getAttribute('aria-current'), 'page')
     assert.equal(await previous.isDisabled(), true)

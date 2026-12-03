@@ -74,10 +74,117 @@ export const MOCK_EVENTS = [
     schedule: '15:00: pitch structure. 15:30: practice rounds. 16:30: feedback.',
     startsAt: '2026-10-07T15:00:00+05:30', endsAt: '2026-10-07T17:00:00+05:30', deadline: '2026-10-06T18:00:00+05:30',
   },
+  {
+    id: 'founder-research-briefing', category: 'Internship', title: 'Founder Research Fellowship Briefing',
+    description: 'Preview a sample research fellowship and explore how customer interviews can shape an early venture.',
+    schedule: '15:00: fellowship overview. 15:30: sample research exercise. 16:00: questions.',
+    startsAt: '2026-11-27T15:00:00+05:30', endsAt: '2026-11-27T16:30:00+05:30', deadline: '2026-11-26T18:00:00+05:30',
+  },
+  {
+    id: 'founder-demo-night', category: 'Pitch event', title: 'Founder Demo Night',
+    description: 'A sample showcase where founders can practice a short product demo and receive peer feedback.',
+    schedule: '17:00: introductions. 17:20: product demos. 18:30: peer feedback.',
+    startsAt: '2026-12-04T17:00:00+05:30', endsAt: '2026-12-04T19:00:00+05:30', deadline: '2026-12-03T18:00:00+05:30',
+  },
+  {
+    id: 'venture-residency-briefing', category: 'Residency', title: 'Venture Residency Preview',
+    description: 'Explore a sample founder residency, its working sessions, and the kinds of support an early team may need.',
+    schedule: '11:00: program overview. 11:30: founder roundtable. 12:00: next steps.',
+    startsAt: '2026-12-12T11:00:00+05:30', endsAt: '2026-12-12T12:30:00+05:30', deadline: '2026-12-11T18:00:00+05:30',
+  },
   ...OPPORTUNITY_PREVIEWS,
 ].map((event) => Object.freeze({ ...defaults, ...event }))
 
+const DEMO_PAGINATION_EVENTS = [
+  {
+    id: 'demo-interview-lab', category: 'Workshop', title: 'Demo Founders Lab: Customer Interviews',
+    description: 'A sample hands-on session for practicing concise customer interviews and organizing useful founder notes.',
+    schedule: '10:00: interview prompts. 10:45: paired practice. 11:30: reflection.',
+    startsAt: '2026-11-18T10:00:00+05:30', endsAt: '2026-11-18T12:00:00+05:30', deadline: '2026-11-17T18:00:00+05:30',
+  },
+  {
+    id: 'demo-prototype-qa', category: 'Webinar', title: 'Prototype Validation Q&A',
+    description: 'A demo webinar covering lightweight ways to gather feedback on an early product prototype.',
+    schedule: '14:00: validation basics. 14:30: sample feedback review. 15:00: questions.',
+    startsAt: '2026-11-20T14:00:00+05:30', endsAt: '2026-11-20T15:00:00+05:30', deadline: '2026-11-19T18:00:00+05:30',
+  },
+  {
+    id: 'demo-founder-story', category: 'Training', title: 'Founder Storytelling Practice',
+    description: 'Practice explaining a customer problem, your approach, and the next step in a clear short story.',
+    schedule: '11:00: story structure. 11:45: short practice rounds. 12:30: peer feedback.',
+    startsAt: '2026-11-22T11:00:00+05:30', endsAt: '2026-11-22T13:00:00+05:30', deadline: '2026-11-21T18:00:00+05:30',
+  },
+  {
+    id: 'demo-demo-day-prep', category: 'Pitch event', title: 'Demo Day Preparation Circle',
+    description: 'A sample founder meetup to rehearse product demos and exchange practical presentation feedback.',
+    schedule: '16:00: demo setup. 16:30: practice presentations. 17:30: group feedback.',
+    startsAt: '2026-11-24T16:00:00+05:30', endsAt: '2026-11-24T18:00:00+05:30', deadline: '2026-11-23T18:00:00+05:30',
+  },
+  {
+    id: 'demo-mentor-office-hours', category: 'Mentoring', title: 'Mentor Office Hours: Go-to-Market',
+    description: 'A demo mentoring session for discussing early customer segments and go-to-market experiments.',
+    schedule: '12:00: introductions. 12:15: small-group discussions. 13:15: next steps.',
+    startsAt: '2026-11-26T12:00:00+05:30', endsAt: '2026-11-26T13:30:00+05:30', deadline: '2026-11-25T18:00:00+05:30',
+  },
+  {
+    id: 'demo-incubator-walkthrough', category: 'Incubator', title: 'Impact Incubator Walkthrough',
+    description: 'Explore a sample incubator journey and the milestones an early impact venture may consider.',
+    schedule: '17:00: program overview. 17:30: founder questions. 18:00: closing notes.',
+    startsAt: '2026-11-29T17:00:00+05:30', endsAt: '2026-11-29T18:30:00+05:30', deadline: '2026-11-28T18:00:00+05:30',
+  },
+  {
+    id: 'demo-product-meetup', category: 'Community event', title: 'Product Builders Meetup',
+    description: 'A demo community meetup for sharing product questions and learning from other early-stage teams.',
+    schedule: '10:00: introductions. 10:30: peer problem-solving. 11:45: closing round.',
+    startsAt: '2026-12-02T10:00:00+05:30', endsAt: '2026-12-02T12:00:00+05:30', deadline: '2026-12-01T18:00:00+05:30',
+  },
+  {
+    id: 'demo-funding-readiness', category: 'Funding opportunity', title: 'Startup Funding Readiness Session',
+    description: 'A sample information session about organizing a clear funding-readiness story; no funding is offered.',
+    schedule: '15:00: readiness overview. 15:45: sample materials. 16:15: questions.',
+    startsAt: '2026-12-06T15:00:00+05:30', endsAt: '2026-12-06T16:30:00+05:30', deadline: '2026-12-05T18:00:00+05:30',
+  },
+  {
+    id: 'demo-accelerator-clinic', category: 'Accelerator', title: 'Prototype to Pilot Clinic',
+    description: 'A demo clinic to map a small prototype into a focused pilot plan and measurable learning goals.',
+    schedule: '14:00: pilot planning. 14:45: group review. 15:30: next steps.',
+    startsAt: '2026-12-10T14:00:00+05:30', endsAt: '2026-12-10T16:00:00+05:30', deadline: '2026-12-09T18:00:00+05:30',
+  },
+  {
+    id: 'demo-year-end-showcase', category: 'Pitch event', title: 'Year-End Founder Showcase',
+    description: 'A demo showcase for founders to share a recent lesson, a small product milestone, and what comes next.',
+    schedule: '11:00: founder demos. 12:00: community discussion. 12:45: closing.',
+    startsAt: '2026-12-15T11:00:00+05:30', endsAt: '2026-12-15T13:00:00+05:30', deadline: '2026-12-14T18:00:00+05:30',
+  },
+].map((event) => Object.freeze({ ...defaults, roles: ['founder'], eligibility: 'Demo founder accounts', ...event }))
+export const DEMO_FOUNDER_EVENTS = Object.freeze([...MOCK_EVENTS, ...DEMO_PAGINATION_EVENTS])
+
 export const EVENT_CITIES = Object.freeze([...new Set(MOCK_EVENTS.map((event) => event.city).filter(Boolean))].sort((a, b) => a.localeCompare(b)))
+
+const DEMO_EVENT_ACTIVITY = Object.freeze({
+  registrations: {
+    'customer-workshop': { eventId: 'customer-workshop', status: 'registered', registeredAt: '2026-10-17T10:00:00+05:30', reminder: false, method: 'internal' },
+    'prototype-hackathon': { eventId: 'prototype-hackathon', status: 'registered', registeredAt: '2026-10-19T10:00:00+05:30', reminder: false, method: 'internal' },
+    'founder-demo-night': { eventId: 'founder-demo-night', status: 'registered', registeredAt: '2026-10-23T10:00:00+05:30', reminder: true, method: 'internal' },
+  },
+  outcomes: {
+    'customer-workshop': {
+      status: 'completed', participation: 'attended', notes: 'Practiced customer interview questions with other founders.',
+      award: '', feedback: 'The interview exercise gave me a clear next step.', rating: 5, certificate: null,
+      updatedAt: '2026-10-18T07:00:00.000Z',
+    },
+    'prototype-hackathon': {
+      status: 'completed', participation: 'completed', notes: 'Built and shared a sample prototype with the community.',
+      award: 'Sample showcase mention', feedback: 'Mentor feedback helped us simplify the prototype.',
+      rating: 5, certificate: { name: 'sample-hackathon-certificate.pdf', size: 14, type: 'application/pdf', dataUrl: 'data:application/pdf;base64,JVBERi0xLjQKJSVFT0Y=' },
+      updatedAt: '2026-10-21T12:45:00.000Z',
+    },
+  },
+  savedEvents: {
+    'impact-grant': { eventId: 'impact-grant', savedAt: '2026-10-12T10:00:00+05:30' },
+    'founder-research-briefing': { eventId: 'founder-research-briefing', savedAt: '2026-10-25T10:00:00+05:30' },
+  },
+})
 
 export function eventPhase(event, now = Date.now()) {
   if (Date.parse(event.endsAt) <= now) return 'past'
@@ -148,6 +255,7 @@ export function selectEvents(events, {
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const entries = (value) => isRecord(value) ? Object.entries(value) : []
+const isDemoFounder = (user) => user?.id === 'demo-founder' && user?.role === 'founder'
 const isIsoDate = (value) => typeof value === 'string'
   && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
   && Number.isFinite(Date.parse(value))
@@ -197,7 +305,18 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
     return `${EVENT_STORAGE_KEY}:${encodeURIComponent(user.id)}`
   }
   function read(user) {
-    const data = store.readJSON(keyFor(user), {})
+    const stored = store.readJSON(keyFor(user), null)
+    const demoPreview = isDemoFounder(user) && stored?.demoPreview !== false
+    const data = demoPreview
+      ? stored?.demoPreview === true ? stored : {
+        ...DEMO_EVENT_ACTIVITY,
+        ...(isRecord(stored) ? stored : {}),
+        registrations: { ...DEMO_EVENT_ACTIVITY.registrations, ...Object.fromEntries(entries(stored?.registrations)) },
+        outcomes: { ...DEMO_EVENT_ACTIVITY.outcomes, ...Object.fromEntries(entries(stored?.outcomes)) },
+        savedEvents: { ...DEMO_EVENT_ACTIVITY.savedEvents, ...Object.fromEntries(entries(stored?.savedEvents)) },
+        demoPreview: true,
+      }
+      : stored ?? {}
     // Read only valid records from this account's known listings. A corrupt date
     // must not reach the details formatter, and unknown IDs must not inflate counts.
     const registrations = Object.fromEntries(entries(data?.registrations).flatMap(([id, record]) => {
@@ -242,6 +361,7 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
       }])),
       outcomes,
       savedEvents,
+      ...(demoPreview ? { demoPreview: true } : {}),
     }
   }
   function findEvent(id) {
@@ -340,3 +460,12 @@ export function createEventStore({ storage = localStore, now = Date.now, events 
 }
 
 export const eventStore = createEventStore()
+const demoFounderEventStore = createEventStore({ events: DEMO_FOUNDER_EVENTS })
+
+export function getEventCatalogForUser(user) {
+  return isDemoFounder(user) ? DEMO_FOUNDER_EVENTS : MOCK_EVENTS
+}
+
+export function getEventStoreForUser(user) {
+  return isDemoFounder(user) ? demoFounderEventStore : eventStore
+}
