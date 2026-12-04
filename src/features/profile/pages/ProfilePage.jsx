@@ -1,6 +1,7 @@
+import { GridText } from '../../../components/common/GridText.jsx'
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Award, BadgeCheck, Briefcase, CheckCircle2, Coins, Compass, FileText, Flag, Folder, Globe, GraduationCap, LockKeyhole, MapPin, Mountain, Pencil, Plus, Route, Shield, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { getRoleLabel } from '../../../utils/roles.js'
@@ -88,12 +89,12 @@ function ProfileIdentity({ profile, completion, application }) {
     <div className="pf-identity-copy">
       <div className="pf-name-row">
         <span className="pf-name-with-verification">
-          <h2>{profile.full_name}</h2>
+          <h2><GridText>{profile.full_name}</GridText></h2>
           {profile.role === 'founder' && application?.status === 'approved' && <span className="pf-verified-badge" title="Verified Founder" aria-label="Verified Founder" role="img"><BadgeCheck size={17} aria-hidden="true" /></span>}
         </span>
         <span className="pf-role-chip"><Sparkles size={12} aria-hidden="true" />{getRoleLabel(profile.role)}</span>
       </div>
-      <p className="pf-handle">@{profile.username}</p>
+      <p className="pf-handle"><GridText>@{profile.username}</GridText></p>
       <div className="pf-identity-meta">
         {location && <span><MapPin size={13} aria-hidden="true" />{location}</span>}
         {profile.availability && profile.availability !== 'unspecified' && <span><span className={`pf-availability-dot${profile.availability === 'unavailable' ? ' pf-availability-dot--off' : ''}`} />{availabilityLabels[profile.availability]}</span>}
@@ -107,11 +108,11 @@ function ProfileDetailsSection({ profile, publicView = false }) {
   return <section className="pf-panel pf-overview-tile--details" aria-label="Profile details">
       <PanelHeading icon={Compass} title="The person behind the work" />
       <div className={`pf-panel-content${!hasDetails ? ' pf-panel-content--empty-details' : ''}`} aria-label="Profile details content" tabIndex={0}>
-        {profile.skills?.length > 0 && <div className="pf-detail-group"><h4>Skills & expertise</h4><div className="pf-tags">{profile.skills.map((skill) => <span key={skill}>{skill}</span>)}</div></div>}
-        {profile.interests?.length > 0 && <div className="pf-detail-group"><h4>Interests</h4><div className="pf-tags pf-tags--muted">{profile.interests.map((interest) => <span key={interest}>{interest}</span>)}</div></div>}
-        {profile.goals && <div className="pf-detail-group"><h4><Target size={14} aria-hidden="true" />Goals & collaboration</h4><p>{profile.goals}</p></div>}
-        {profile.professional_background && <div className="pf-detail-group"><h4><Briefcase size={14} aria-hidden="true" />Professional background</h4><p>{profile.professional_background}</p></div>}
-        {profile.education && <div className="pf-detail-group"><h4><GraduationCap size={14} aria-hidden="true" />Education</h4><p>{profile.education}</p></div>}
+        {profile.skills?.length > 0 && <div className="pf-detail-group"><h4>Skills & expertise</h4><div className="pf-tags">{profile.skills.map((skill) => <span key={skill}><GridText>{skill}</GridText></span>)}</div></div>}
+        {profile.interests?.length > 0 && <div className="pf-detail-group"><h4>Interests</h4><div className="pf-tags pf-tags--muted">{profile.interests.map((interest) => <span key={interest}><GridText>{interest}</GridText></span>)}</div></div>}
+        {profile.goals && <div className="pf-detail-group"><h4><Target size={14} aria-hidden="true" />Goals & collaboration</h4><p><GridText>{profile.goals}</GridText></p></div>}
+        {profile.professional_background && <div className="pf-detail-group"><h4><Briefcase size={14} aria-hidden="true" />Professional background</h4><p><GridText>{profile.professional_background}</GridText></p></div>}
+        {profile.education && <div className="pf-detail-group"><h4><GraduationCap size={14} aria-hidden="true" />Education</h4><p><GridText>{profile.education}</GridText></p></div>}
         {!hasDetails && <div className="pf-empty"><Compass size={27} aria-hidden="true" /><h4>{publicView ? 'No public details shared' : 'Tell your story'}</h4>{!publicView && <p>Add your expertise, interests, and goals to give your profile more context.</p>}</div>}
       </div>
     </section>
@@ -131,7 +132,7 @@ function ProjectSection({ projects, publicView = false }) {
   return <section className="pf-panel pf-overview-tile--progression" aria-label="Project progression"><PanelHeading icon={Folder} title="Project progression">{!publicView && <Link className="pf-text-link" to="/roadmap">View all roadmaps<ArrowUpRight size={14} aria-hidden="true" /></Link>}</PanelHeading>{recentProjects.length ? <div className="pf-project-list" aria-label="Three most recently created roadmaps" tabIndex={0}>{recentProjects.map((project) => {
     const progress = projectProgressPercent(project)
     const completed = project.roadmap?.completedCount ?? 0
-    return <article key={project.id} className="pf-project" data-created-at={project.createdAt ?? ''}><div className="pf-project-title"><span className="pf-project-icon"><Folder size={19} aria-hidden="true" /></span><div><h4>{project.name}</h4><p>{project.domain || 'Domain not set'}{project.stage && ` · ${project.stage} · Level ${project.level}`}</p></div><Link className="pf-icon-button" to={project.href} aria-label={`Open project: ${project.name}`}><ArrowUpRight size={17} aria-hidden="true" /></Link></div><div className="pf-project-progress-label"><span>{project.roadmap ? `${completed} approved missions` : `${project.answeredCount} of ${project.totalQuestions} assessment answers`}</span><strong>{Math.round(progress)}% complete</strong></div><div className="pf-progress" role="progressbar" aria-label={`${project.name} progression`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>{project.roadmap?.creditedCount > 0 && <p className="pf-note">Coverage includes {project.roadmap.creditedCount} placement credits; credits are not completed missions.</p>}</article>
+    return <article key={project.id} className="pf-project" data-created-at={project.createdAt ?? ''}><div className="pf-project-title"><span className="pf-project-icon"><Folder size={19} aria-hidden="true" /></span><div><h4><GridText>{project.name}</GridText></h4><p>{project.domain || 'Domain not set'}{project.stage && ` · ${project.stage} · Level ${project.level}`}</p></div>{!publicView && <Link className="pf-icon-button" to={project.href} aria-label={`Open project: ${project.name}`}><ArrowUpRight size={17} aria-hidden="true" /></Link>}</div><div className="pf-project-progress-label"><span>{project.roadmap ? `${completed} approved missions` : `${project.answeredCount} of ${project.totalQuestions} assessment answers`}</span><strong>{Math.round(progress)}% complete</strong></div><div className="pf-progress" role="progressbar" aria-label={`${project.name} progression`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>{project.roadmap?.creditedCount > 0 && <p className="pf-note">Coverage includes {project.roadmap.creditedCount} placement credits; credits are not completed missions.</p>}</article>
   })}</div> : <div className="pf-panel-content" aria-label="Project progression content" tabIndex={0}><div className="pf-empty"><Folder size={28} aria-hidden="true" /><h4>{publicView ? 'No public projects shared' : 'No projects to display'}</h4>{!publicView && <><p>Your saved projects and their actual roadmap progress will appear here.</p><Link className="pf-button" to="/roadmap/new"><Plus size={15} aria-hidden="true" />Create a project</Link></>}</div></div>}</section>
 }
 
@@ -140,27 +141,29 @@ function BadgeSection({ achievements, publicView = false }) {
   const badges = mostRecent(achievements.badges.filter((badge) => badge.isEarned), 'earnedAt')
   return <section className="pf-panel pf-overview-tile--achievements" aria-label="Earned achievements"><PanelHeading icon={Award} title="Earned achievements">{!publicView && <Link className="pf-text-link" to="/achievements">View all achievements<ArrowUpRight size={14} aria-hidden="true" /></Link>}</PanelHeading><div className="pf-panel-content" aria-label="Earned achievements content" tabIndex={0}>{badges.length ? <div className="pf-badge-grid">{badges.map((badge) => {
     const Icon = badgeIcons[badge.icon] || Award
-    const content = <><span className="pf-medallion"><Medal icon={Icon} size={50} tone={badge.metric === 'milestones' ? 'gold' : 'violet'}/></span><strong>{badge.name}</strong><small>{badge.earnedAt ? date(badge.earnedAt) : 'Earned'}</small></>
+    const content = <><span className="pf-medallion"><Medal icon={Icon} size={50} tone={badge.metric === 'milestones' ? 'gold' : 'violet'}/></span><strong><GridText>{badge.name}</GridText></strong><small>{badge.earnedAt ? date(badge.earnedAt) : 'Earned'}</small></>
+    if (publicView) return <div className="pf-badge" key={badge.id}>{content}</div>
     return <Link className="pf-badge" key={badge.id} to={`/achievements?badge=${badge.id}`} aria-label={`View ${badge.name} badge`} data-earned-at={badge.earnedAt ?? ''}>{content}</Link>
   })}</div> : <div className="pf-empty"><Award size={28} aria-hidden="true" /><h4>{publicView ? 'No public achievements available' : 'Your collection starts with action'}</h4>{!publicView && <p>Earned recognition from approved roadmap work will appear here.</p>}</div>}</div></section>
 }
 
-function PublicProfileContent({ userId }) {
-  const profile = readMockPublicProfile(userId)
-  if (!profile) return <div className="pf-page"><BackControl label="Back to profile" to="/profile" /><section className="pf-panel pf-profile-unavailable" role="status"><h2>Profile unavailable</h2><p>This public demo profile could not be found.</p></section></div>
+export function PublicProfileContent({ userId, person, embedded = false }) {
+  const location = useLocation()
+  const profile = readMockPublicProfile(userId, person || location.state?.person)
+  const returnTo = location.state?.returnTo || '/leaderboard'
+  if (!profile) return <div className="pf-page"><BackControl label="Back" to={returnTo} /><section className="pf-panel pf-profile-unavailable" role="status"><h2>Profile unavailable</h2><p>This profile could not be found.</p></section></div>
 
   return <div className="pf-page pf-public-profile">
-    <BackControl label="Back to profile" to="/profile" />
+    {!embedded && <BackControl label="Back" to={returnTo} />}
     <section className="pf-dossier" aria-label={`${profile.full_name}'s public profile`}>
       <div className="pf-dossier-banner"><span className="pf-banner-grid" /><span className="pf-banner-orbit" /><span className="pf-banner-mark" aria-hidden="true">X</span><span className="pf-eyebrow"><Shield size={13} aria-hidden="true" />Public founder profile</span><span className="pf-dossier-label">FOUNDER PROFILE</span></div>
       <div className="pf-dossier-body"><ProfileIdentity profile={profile} completion={null} application={null} /></div>
-      <p className="pf-public-profile__notice" role="note">Demo profile. Only public directory information is available.</p>
     </section>
     <div className="pf-overview-grid pf-overview-grid--founder">
       <ProfileDetailsSection profile={profile} publicView />
       <ProfileLinksSection profile={profile} publicView />
-      <ProjectSection projects={[]} publicView />
-      <BadgeSection achievements={{ badges: [] }} publicView />
+      <ProjectSection projects={profile.publicProjects} publicView />
+      <BadgeSection achievements={profile.publicAchievements} publicView />
     </div>
   </div>
 }

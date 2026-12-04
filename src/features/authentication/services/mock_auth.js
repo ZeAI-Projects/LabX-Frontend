@@ -22,6 +22,7 @@ export const AUTH_STORAGE_KEYS = Object.freeze({
 export const REMEMBER_ME_DURATION_MS = 10 * 24 * 60 * 60 * 1000;
 export const RESET_CODE_DURATION_MS = 10 * 60 * 1000;
 export const RESET_CODE_MAX_ATTEMPTS = 5;
+export const DEMO_RESET_CODE = '123456';
 export const REGISTRATION_CODE_DURATION_MS = 10 * 60 * 1000;
 export const REGISTRATION_CODE_MAX_ATTEMPTS = 5;
 const DUPLICATE_EMAIL_MESSAGE = 'An account with this email address already exists. Please sign in.';
@@ -255,6 +256,25 @@ export function createMockAuthStore({
       demoCode = randomVerificationCode();
     } while (previous?.verifier && await passwordVerifier(demoCode, previous.id) === previous.verifier);
     return { demoCode, verifier: await passwordVerifier(demoCode, id) };
+  }
+
+  async function verifyResetCode(emailInput, code, expectedId) {
+    const email = normalizeEmail(emailInput);
+    const account = readAccounts().get(email);
+    if (!isEmail(email) || !account) throw new Error(INVALID_EMAIL_MESSAGE);
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new Error('Enter the 6-digit verification code.');
+    const challenge = verificationChallenge(account.reset_challenge, expectedId);
+    const codeVerifier = await passwordVerifier(code, challenge.id);
+    const accounts = readAccounts();
+    const latest = accounts.get(email);
+    const latestChallenge = verificationChallenge(latest?.reset_challenge, challenge.id);
+    if (codeVerifier !== latestChallenge.verifier) {
+      const attempts = latestChallenge.attempts + 1;
+      accounts.set(email, { ...latest, reset_challenge: { ...latestChallenge, attempts } });
+      writeAccounts(accounts);
+      throw new Error(attempts >= RESET_CODE_MAX_ATTEMPTS ? RESET_ATTEMPTS_MESSAGE : INVALID_RESET_MESSAGE);
+    }
+    return { email, account: latest, challenge: latestChallenge };
   }
 
   function pendingRegistration(email, expectedId) {
@@ -563,7 +583,6 @@ export function createMockAuthStore({
       const accounts = readAccounts();
       const account = accounts.get(email);
       if (!account) throw new Error(INVALID_EMAIL_MESSAGE);
-      const previous = account.reset_challenge;
       const id = randomId();
       const expiresAt = now() + RESET_CODE_DURATION_MS;
       const pending = { ...account, reset_challenge: { id, verifier: null, expires_at: expiresAt, attempts: 0 } };
@@ -572,34 +591,30 @@ export function createMockAuthStore({
       // invalidates the previous code, including requests still being prepared.
       accounts.set(email, pending);
       writeAccounts(accounts);
-      const { demoCode, verifier } = await createVerificationCode(id, previous);
+      // Password recovery uses a fixed code in this browser-local demo only.
+      const demoCode = DEMO_RESET_CODE;
+      const verifier = await passwordVerifier(demoCode, id);
       const latestAccounts = readAccounts();
       const latest = latestAccounts.get(email);
       if (!latest || latest.reset_challenge?.id !== id) throw new Error('A newer verification code was requested. Use the latest code.');
       latestAccounts.set(email, { ...latest, reset_challenge: { id, verifier, expires_at: expiresAt, attempts: 0 } });
       writeAccounts(latestAccounts);
-      // This browser-local demo displays the code; no email is sent.
-      return { email, demoCode, expiresAt };
+      // No email is sent by this mock. The challenge ID distinguishes resends.
+      return { email, demoCode, expiresAt, challengeId: id };
     },
 
-    async resetPassword(emailInput, code, password) {
+    async verifyPasswordResetCode(emailInput, code, challengeId) {
+      const { email, challenge } = await verifyResetCode(emailInput, code, challengeId);
+      return { email, challengeId: challenge.id, expiresAt: challenge.expires_at };
+    },
+
+    async resetPassword(emailInput, code, password, challengeId) {
       const email = normalizeEmail(emailInput);
       const account = readAccounts().get(email);
       if (!isEmail(email) || !account) throw new Error(INVALID_EMAIL_MESSAGE);
-      if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new Error('Enter the six-digit verification code.');
-      const challenge = verificationChallenge(account.reset_challenge);
       const passwordError = validatePassword(password);
-      if (passwordError) throw new Error(passwordError);
-      const codeVerifier = await passwordVerifier(code, challenge.id);
-      const checkedAccounts = readAccounts();
-      const checkedAccount = checkedAccounts.get(email);
-      const checkedChallenge = verificationChallenge(checkedAccount?.reset_challenge, challenge.id);
-      if (codeVerifier !== checkedChallenge.verifier) {
-        const attempts = checkedChallenge.attempts + 1;
-        checkedAccounts.set(email, { ...checkedAccount, reset_challenge: { ...checkedChallenge, attempts } });
-        writeAccounts(checkedAccounts);
-        throw new Error(attempts >= RESET_CODE_MAX_ATTEMPTS ? RESET_ATTEMPTS_MESSAGE : INVALID_RESET_MESSAGE);
-      }
+      if (passwordError) throw Object.assign(new Error(passwordError), { field: 'password' });
+      const { challenge } = await verifyResetCode(email, code, challengeId);
       const salt = randomId();
       const verifier = await passwordVerifier(password, salt);
       const accounts = readAccounts();
@@ -607,7 +622,7 @@ export function createMockAuthStore({
       // Resends, expiry, attempt exhaustion, or a concurrent successful reset
       // must not be undone by this password hash completing later.
       const latestChallenge = verificationChallenge(latest?.reset_challenge, challenge.id);
-      if (latestChallenge.verifier !== codeVerifier) throw new Error(INVALID_RESET_MESSAGE);
+      if (latestChallenge.verifier !== challenge.verifier) throw new Error(INVALID_RESET_MESSAGE);
       const updated = {
         ...latest,
         password_salt: salt,

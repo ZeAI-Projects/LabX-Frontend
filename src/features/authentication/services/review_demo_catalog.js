@@ -61,7 +61,7 @@ export const REVIEW_DEMO_EVENT_DETAILS = Object.freeze(REVIEW_DEMO_PROJECTS.map(
     schedule: '10:00: case study. 10:30: practical exercise. 11:15: peer feedback and next steps.',
     startsAt: new Date(start).toISOString(), endsAt: new Date(start + 2 * 3600000).toISOString(),
     deadline: new Date(start - 86400000).toISOString(),
-    roles: ['founder'], eligibility: 'Demo founder accounts',
+    roles: ['founder'], eligibility: 'Founder accounts',
     format: index % 3 === 0 ? 'Hybrid' : 'Online',
     location: index % 3 === 0 ? 'Demo Learning Studio, Bengaluru / online' : 'Online demo workshop room',
     city: index % 3 === 0 ? 'Bengaluru' : null,

@@ -1,3 +1,4 @@
+import { GridText } from '../../../components/common/GridText.jsx'
 import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx';
 import { CollectionToolbar } from '../../roadmap/components/CollectionToolbar.jsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -93,21 +94,21 @@ function ProjectRow({ project, onEdit, onDelete }) {
           <div>
             <h2 id={`project-title-${project.id}`} title={project.name}>
               {project.visualDemo
-                  ? <Link className="project-row__title-link" to={`/roadmap/demo/${encodeURIComponent(project.id)}${project.status === 'pending' && !project.assessment_completed ? '/assessment' : ''}`}>{project.name}</Link>
-                  : <Link className="project-row__title-link" to={`/roadmap/${project.id}${project.assessment_completed ? '' : '/assessment'}`}>{project.name}</Link>}
+                  ? <Link className="project-row__title-link" to={`/roadmap/demo/${encodeURIComponent(project.id)}${project.status === 'pending' && !project.assessment_completed ? '/assessment' : ''}`}><GridText>{project.name}</GridText></Link>
+                  : <Link className="project-row__title-link" to={`/roadmap/${project.id}${project.assessment_completed ? '' : '/assessment'}`}><GridText>{project.name}</GridText></Link>}
             </h2>
           </div>
         </div>
       </th>
       <td data-label="Domain">
-        <span className="project-row__domain" title={details.domain || 'Domain not set yet'}>{details.domain || 'Domain not set yet'}</span>
+        <span className="project-row__domain"><GridText>{details.domain || 'Domain not set yet'}</GridText></span>
       </td>
       <td data-label="Progress">
         <ProjectProgress project={project} details={details} />
       </td>
-      <td data-label="Created at" className="project-row__date">{formatRoadmapDate(project.created_at)}</td>
+      <td data-label="Created at" className="project-row__date" title={formatRoadmapDate(project.created_at)}>{formatRoadmapDate(project.created_at)}</td>
       <td data-label="Status">
-        <span className={`project-status project-status--${details.status}`}>
+        <span className={`project-status project-status--${details.status}`} title={statusLabel}>
           {completed ? <CheckCircle2 size={13} aria-hidden="true" /> : <span className="project-status__dot" aria-hidden="true" />}
           {statusLabel}
         </span>
@@ -183,10 +184,10 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
       <PopupCloseButton label="Close dialog" disabled={saving} onClick={dismiss} />
       <div className="projects-dialog__body">
         <span className={`projects-dialog__icon${isDelete ? ' projects-dialog__icon--danger' : ''}`} aria-hidden="true">{isDelete ? <Trash2 size={22} /> : <Pencil size={22} />}</span>
-        <h2 id="project-dialog-title">{isDelete ? isDemo ? 'Remove demo roadmap?' : 'Delete roadmap?' : 'Rename roadmap'}</h2>
+        <h2 id="project-dialog-title">{isDelete ? isDemo ? 'Remove roadmap?' : 'Delete roadmap?' : 'Rename roadmap'}</h2>
         <p id="project-dialog-description">{isDelete
-          ? <>{isDemo ? <>This demo roadmap is <strong>{progress}% complete</strong>{placement && <> in {placement}</>}. Removing it only hides the sample for this browser session. Do you want to continue?</> : <>You have completed <strong>{progress}%</strong> of <strong>{project.name}</strong>{placement && <> at {placement}</>}. Deleting it permanently removes the project, assessment, and roadmap progress. This cannot be undone. Do you want to continue?</>}</>
-          : isDemo ? 'Update this prototype entry for the current browser session. Real roadmap data is not changed.' : 'Change the name shown on this project and roadmap. Your assessment and progress stay the same.'}</p>
+          ? <>{isDemo ? <>This roadmap is <strong>{progress}% complete</strong>{placement && <> in {placement}</>}. Removing it hides this roadmap for this browser session. Do you want to continue?</> : <>You have completed <strong>{progress}%</strong> of <strong>{project.name}</strong>{placement && <> at {placement}</>}. Deleting it permanently removes the project, assessment, and roadmap progress. This cannot be undone. Do you want to continue?</>}</>
+          : isDemo ? 'Update this roadmap for the current browser session.' : 'Change the name shown on this project and roadmap. Your assessment and progress stay the same.'}</p>
         {isDelete && <div className="projects-delete-progress">
           <div><span>Roadmap progress</span><strong>{progress}%</strong></div>
           <div className="projects-delete-progress__track" role="progressbar" aria-label={`Roadmap progress for ${project.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>
@@ -197,7 +198,7 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
           {error && <p id="project-dialog-error" className="projects-feedback projects-feedback--error" role="alert">{error}</p>}
           <div className="projects-dialog__actions">
             <button ref={cancelRef} type="button" className="projects-button" onClick={dismiss} disabled={saving}>Cancel</button>
-            <button type="submit" className={`projects-button ${isDelete ? 'projects-button--danger' : 'projects-button--primary'}`} disabled={saving}>{saving ? isDelete ? 'Deleting…' : 'Saving…' : isDelete ? isDemo ? 'Remove demo roadmap' : 'Delete roadmap' : 'Rename roadmap'}</button>
+            <button type="submit" className={`projects-button ${isDelete ? 'projects-button--danger' : 'projects-button--primary'}`} disabled={saving}>{saving ? isDelete ? 'Deleting…' : 'Saving…' : isDelete ? isDemo ? 'Remove roadmap' : 'Delete roadmap' : 'Rename roadmap'}</button>
           </div>
         </form>
       </div>
@@ -228,10 +229,12 @@ export function ProjectsPage() {
   const query = searchParams.get('q') || '';
   const status = filterValues(searchParams.get('status')).filter(value => PROJECT_STATUSES.some(([key]) => key === value)).join('|');
   const domain = searchParams.get('domain') || '';
+  const startDate = searchParams.get('startDate') || '';
+  const endDate = searchParams.get('endDate') || '';
   const sort = PROJECT_SORTS.some(([value]) => value === searchParams.get('sort')) ? searchParams.get('sort') : 'updated';
   const roadmapProjects = useMemo(() => [...projects, ...demoProjects], [projects, demoProjects]);
   const domains = useMemo(() => projectDomains([...roadmapProjects, ...ROADMAP_VISUAL_MOCK_DATA]), [roadmapProjects]);
-  const selection = useMemo(() => ({ query, status, domain, sort }), [query, status, domain, sort]);
+  const selection = useMemo(() => ({ query, status, domain, sort, startDate, endDate }), [query, status, domain, sort, startDate, endDate]);
   const results = useMemo(() => selectAllProjects(roadmapProjects, selection), [roadmapProjects, selection]);
   const requestedPage = searchParams.get('page') || '1';
   const page = useMemo(() => selectProjects(roadmapProjects, { ...selection, page: requestedPage }), [roadmapProjects, selection, requestedPage]);
@@ -250,7 +253,7 @@ export function ProjectsPage() {
   const clearFilters = () => {
     setSearchParams(() => {
       const next = new URLSearchParams(window.location.search);
-      ['q', 'status', 'domain', 'page'].forEach((key) => next.delete(key));
+      ['q', 'status', 'domain', 'startDate', 'endDate', 'page'].forEach((key) => next.delete(key));
       return next;
     }, { replace: true });
 
@@ -268,10 +271,10 @@ export function ProjectsPage() {
   const saveChange = async (id, name) => {
     if (dialog.project.visualDemo && dialog.mode === 'edit') {
       setDemoProjects((items) => items.map((item) => item.id === id ? { ...item, name } : item));
-      setNotice('Demo project name updated for this browser session.');
+      setNotice('Project name updated for this browser session.');
     } else if (dialog.project.visualDemo) {
       setDemoProjects((items) => items.filter((item) => item.id !== id));
-      setNotice(`Demo project “${dialog.project.name}” was removed for this browser session.`);
+      setNotice(`Project “${dialog.project.name}” was removed for this browser session.`);
     } else if (dialog.mode === 'edit') {
       await renameProject(id, name);
       setNotice('Project name updated.');
@@ -292,7 +295,9 @@ export function ProjectsPage() {
       {view === 'sent' ? <RoadmapInvitations sent /> : view === 'available' ? <AvailableRoadmapsWorkspace /> : view === 'joined' ? <JoinedRoadmaps demoProjects={demoJoinedProjects} compact /> : <>
       {notice && <p className="projects-feedback" role="status">{notice}</p>}
       {roadmapProjects.length ? <section ref={listingRef} className="projects-listing" aria-label="My roadmaps">
-        <CollectionToolbar description="Build and track your project roadmaps." label="projects" actionLabel="project" search={query} onSearch={value => updateControl('q', value)} values={{ status, domain }} fields={[
+        <CollectionToolbar description="Build and track your project roadmaps." label="projects" actionLabel="project" search={query} onSearch={value => updateControl('q', value)} values={{ status, domain, startDate, endDate }} fields={[
+          { key: 'startDate', label: 'Start date', type: 'date' },
+          { key: 'endDate', label: 'End date', type: 'date' },
           { key: 'status', label: 'Status', options: [['', 'All statuses'], ...PROJECT_STATUSES] },
           { key: 'domain', label: 'Domain', options: [['', 'All domains'], ...[...new Set([...domains, ...filterValues(domain)])].map(value => [value, value === UNSET_DOMAIN ? 'Domain not set yet' : value])] },
         ]} onApply={values => setSearchParams(current => { const next = new URLSearchParams(current); for (const [key, value] of Object.entries(values)) { if (value) next.set(key, value); else next.delete(key); } next.delete('page'); return next; }, { replace: true })} />

@@ -1,5 +1,5 @@
 import { UserPlus, UserRoundCheck } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { PersonLink } from '../../../components/common/PersonLink.jsx'
 import { ProfileAvatar, ProfileDialog } from './ProfileDialog.jsx'
 
 function ConnectionList({ users, followingIds, onToggleFollowing, title }) {
@@ -8,14 +8,13 @@ function ConnectionList({ users, followingIds, onToggleFollowing, title }) {
   return <ul className="pf-connection-list">
     {users.map((person) => {
       const isFollowing = followingIds.has(person.id)
-      const profileHref = `/profile/${encodeURIComponent(person.id)}`
       return <li className="pf-connection-row" key={person.id}>
-        <Link className="pf-connection-avatar-link" to={profileHref} aria-label={`View ${person.full_name}'s profile`}>
+        <PersonLink className="pf-connection-avatar-link" userId={person.id} name={person.full_name} aria-label={`View ${person.full_name}'s profile`}>
           <ProfileAvatar profile={person} small />
-        </Link>
+        </PersonLink>
         <div className="pf-connection-person">
-          <Link className="pf-connection-profile-link" to={profileHref}>{person.full_name}</Link>
-          <Link className="pf-connection-username-link" to={profileHref}>@{person.username}</Link>
+          <PersonLink className="pf-connection-profile-link" userId={person.id} name={person.full_name}>{person.full_name}</PersonLink>
+          <PersonLink className="pf-connection-username-link" userId={person.id} name={person.full_name}>@{person.username}</PersonLink>
         </div>
         <button
           className={`pf-connection-action${isFollowing ? ' is-following' : ''}`}

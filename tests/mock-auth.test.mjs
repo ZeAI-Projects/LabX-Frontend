@@ -376,7 +376,7 @@ test('a mock reset code is one-use, persists through refresh, and replaces crede
   app.store.completeAssessment({ score: 42 }, { q1: 1 });
   const { demoCode, email, expiresAt } = await app.store.requestPasswordReset(' FOUNDER@example.com ');
   assert.equal(email, user.email);
-  assert.match(demoCode, /^\d{6}$/);
+  assert.equal(demoCode, '123456');
   assert.ok(expiresAt > Date.now());
   const challenge = JSON.parse(app.localStorage.getItem(AUTH_STORAGE_KEYS.profiles)).find((account) => account.user.id === user.id).reset_challenge;
   assert.match(challenge.verifier, /^[a-f0-9]{64}$/);
@@ -392,13 +392,16 @@ test('a mock reset code is one-use, persists through refresh, and replaces crede
   assert.equal(app.localStorage.getItem(AUTH_STORAGE_KEYS.profiles).includes('UpdatedPassword1!'), false);
 });
 
-test('requesting another reset code invalidates the prior code', async () => {
+test('resending keeps the fixed demo code but invalidates the prior recovery challenge', async () => {
   const { store } = fixture();
   const first = await store.requestPasswordReset(DEMO_CREDENTIALS.email);
   const second = await store.requestPasswordReset(DEMO_CREDENTIALS.email);
-  assert.notEqual(first.demoCode, second.demoCode);
-  await assert.rejects(store.resetPassword(first.email, first.demoCode, 'UpdatedPassword1!'), /invalid or has already been used/);
-  await store.resetPassword(second.email, second.demoCode, 'UpdatedPassword1!');
+  assert.equal(first.demoCode, '123456');
+  assert.equal(second.demoCode, '123456');
+  assert.notEqual(first.challengeId, second.challengeId);
+  await assert.rejects(store.verifyPasswordResetCode(first.email, first.demoCode, first.challengeId), /invalid or has already been used/);
+  await assert.rejects(store.resetPassword(first.email, first.demoCode, 'UpdatedPassword1!', first.challengeId), /invalid or has already been used/);
+  await store.resetPassword(second.email, second.demoCode, 'UpdatedPassword1!', second.challengeId);
   assert.equal((await store.login(DEMO_CREDENTIALS.email, 'UpdatedPassword1!')).user.id, 'demo-founder');
 });
 
@@ -412,16 +415,16 @@ test('malformed and unregistered recovery emails return the same requested valid
   assert.equal(app.store.getUser(), null);
 });
 
-test('six-digit verification codes preserve leading zeros', async () => {
+test('signup verification codes preserve leading zeros', async () => {
   const crypto = {
     subtle: webcrypto.subtle,
     getRandomValues: (values) => values instanceof Uint32Array ? values.fill(42) : webcrypto.getRandomValues(values),
   };
   const { store } = fixture({ crypto });
-  const result = await store.requestPasswordReset(DEMO_CREDENTIALS.email);
+  const result = await store.requestRegistration('leading@example.com', 'UpdatedPassword1!', 'Leading Zero', { role: 'founder' });
   assert.equal(result.demoCode, '000042');
-  await store.resetPassword(result.email, result.demoCode, 'UpdatedPassword1!');
-  assert.equal((await store.login(result.email, 'UpdatedPassword1!')).user.id, 'demo-founder');
+  await store.verifyRegistration(result.email, result.demoCode);
+  assert.equal((await store.login(result.email, 'UpdatedPassword1!')).user.email, result.email);
 });
 
 test('wrong or malformed codes do not change credentials or consume a valid code', async () => {
@@ -430,7 +433,7 @@ test('wrong or malformed codes do not change credentials or consume a valid code
   const result = await store.requestPasswordReset(DEMO_CREDENTIALS.email);
   const wrongCode = result.demoCode === '000000' ? '000001' : '000000';
   for (const code of ['', '12345', '1234567', 'abcdef', 123456]) {
-    await assert.rejects(store.resetPassword(result.email, code, 'UpdatedPassword1!'), /six-digit verification code/);
+    await assert.rejects(store.resetPassword(result.email, code, 'UpdatedPassword1!'), /6-digit verification code/);
   }
   await assert.rejects(store.resetPassword(result.email, wrongCode, 'UpdatedPassword1!'), /invalid or has already been used/);
   assert.equal(store.getUser().id, 'demo-founder');
@@ -449,6 +452,50 @@ test('verification codes expire exactly ten minutes after issue', async () => {
   const valid = await store.requestPasswordReset(DEMO_CREDENTIALS.email);
   timestamp = valid.expiresAt - 1;
   await store.resetPassword(valid.email, valid.demoCode, 'UpdatedPassword1!');
+});
+
+test('checking a recovery code verifies without consuming it or changing the password', async () => {
+  const app = fixture();
+  const recovery = await app.store.requestPasswordReset(DEMO_CREDENTIALS.email);
+  const { email, demoCode, challengeId, expiresAt } = recovery;
+  await assert.rejects(app.store.verifyPasswordResetCode(email, '000000', challengeId), /invalid/);
+  for (const code of ['', '12345', '1234567', 'abcdef']) {
+    await assert.rejects(app.store.verifyPasswordResetCode(email, code, challengeId), /6-digit verification code/);
+  }
+  assert.deepEqual(await app.refresh().verifyPasswordResetCode(email, demoCode, challengeId), { email, challengeId, expiresAt });
+  await app.store.login(email, DEMO_CREDENTIALS.password);
+  await app.store.resetPassword(email, demoCode, 'UpdatedPassword1!', challengeId);
+  await assert.rejects(app.store.verifyPasswordResetCode(email, demoCode, challengeId), /invalid/);
+});
+
+test('live recovery verification honors expiry and attempt limits and recovers after a resend', async () => {
+  let timestamp = Date.UTC(2026, 9, 20);
+  const { store } = fixture({ now: () => timestamp });
+  let recovery = await store.requestPasswordReset(DEMO_CREDENTIALS.email);
+  timestamp = recovery.expiresAt;
+  await assert.rejects(store.verifyPasswordResetCode(recovery.email, '123456', recovery.challengeId), /has expired/);
+  recovery = await store.requestPasswordReset(recovery.email);
+  for (let attempt = 1; attempt <= RESET_CODE_MAX_ATTEMPTS; attempt++) {
+    await assert.rejects(store.verifyPasswordResetCode(recovery.email, '000000', recovery.challengeId),
+      attempt === RESET_CODE_MAX_ATTEMPTS ? /Too many incorrect attempts/ : /invalid/);
+  }
+  await assert.rejects(store.verifyPasswordResetCode(recovery.email, '123456', recovery.challengeId), /Too many incorrect attempts/);
+  recovery = await store.requestPasswordReset(recovery.email);
+  await store.verifyPasswordResetCode(recovery.email, '123456', recovery.challengeId);
+});
+
+test('a resend during live verification cannot verify the previous challenge', async () => {
+  const pause = pauseDigestOnce(text => text.endsWith(':123456'));
+  const app = fixture();
+  const first = await app.store.requestPasswordReset(DEMO_CREDENTIALS.email);
+  const verifier = createMockAuthStore({ ...app, crypto: pause.crypto });
+  const pending = verifier.verifyPasswordResetCode(first.email, '123456', first.challengeId);
+  await pause.started;
+  const next = await app.store.requestPasswordReset(first.email);
+  const rejected = assert.rejects(pending, /invalid/);
+  pause.resume();
+  await rejected;
+  await app.store.verifyPasswordResetCode(next.email, '123456', next.challengeId);
 });
 
 test('five incorrect attempts lock the code and a resend restores recovery', async () => {

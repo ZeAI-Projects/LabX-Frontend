@@ -183,7 +183,7 @@ try {
   assert.deepEqual(global.podium.map((founder) => founder.rank), [1, 2, 3], 'The highest three founders fill the podium')
   const tiedFounders = global.allRankings.filter(founder => founder.total_points === 450)
   assert.equal(tiedFounders.length, 2)
-  assert.equal(tiedFounders[0].rank, tiedFounders[1].rank, 'Equal points share competition ranks')
+  assert.equal(tiedFounders[0].rank + 1, tiedFounders[1].rank, 'Equal points receive unique consecutive ranks')
   assert.equal(global.totalFounders, 25, 'Global board includes 24 sample founders and the current founder once')
   assert.equal(global.userStanding.total_points, 450)
   await assertMetrics(global)
@@ -315,7 +315,7 @@ try {
   assert.deepEqual(httpErrors, [], 'All local assets are available')
   assert.deepEqual(externalRequests, [], 'No remote requests')
   assert.deepEqual(backendRequests, [], 'No backend requests')
-  console.log('PASS: global and all supported domain rankings, shared ties, scoped search, empty/reset states, founder details and focus, continuous rankings/find rank, zero-point founder, role guards, responsive tables, reduced motion and local-only assets.')
+  console.log('PASS: global and all supported domain rankings, unique ranks, scoped search, empty/reset states, founder details and focus, continuous rankings/find rank, zero-point founder, role guards, responsive tables, reduced motion and local-only assets.')
 } catch (error) {
   await page?.screenshot({ path: `${output}failure.png`, fullPage: true, animations: 'disabled' }).catch(() => {})
   throw error

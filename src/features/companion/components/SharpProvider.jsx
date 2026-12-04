@@ -100,7 +100,7 @@ export function SharpProvider({ children }) {
   function send(prompt) {
     const input = prompt.trim().slice(0, 2000)
     if (!input || pending.current || !routeReady) return
-    if (usage >= PREVIEW_LIMIT) { setNotice('You have used today\'s 20 sample replies. You can still review your chats and roadmap.'); return }
+    if (usage >= PREVIEW_LIMIT) { setNotice('You have used today\'s 20 replies. You can still review your chats and roadmap.'); return }
     const projectId = inChats ? session.projectId || '' : project?.id || ''
     const projectOwnerId = inChats ? session.projectOwnerId || '' : contextOwnerId
     const base = session.projectId === projectId && (session.projectOwnerId || '') === projectOwnerId ? state : createDraftState(state, projectId, projectOwnerId)

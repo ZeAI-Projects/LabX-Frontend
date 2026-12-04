@@ -235,28 +235,19 @@ try {
   await page.getByText('Preparing a sample reply', { exact: true }).waitFor({ state: 'hidden' })
   assert.match(await page.locator('.sharp-message--assistant').last().innerText(), /Problem statement/)
 
-  // Chats fits mobile, tablet and desktop. Mobile history is a keyboard-accessible drawer.
+  // Chats fits mobile, tablet and desktop, with direct navigation to the saved grid.
   {
     await go('/chats'); await chats()
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await assertFits(`Chats at ${width}px`)
+      assert.equal(await button('Open chat history').count(), 0)
       if (width <= 768) {
-        await button('Open chat history').click()
-        const drawer = page.getByRole('dialog', { name: 'Chat history', exact: true })
-        await drawer.waitFor()
-        assert.equal(await drawer.evaluate(el => el.matches(':modal') && el.contains(document.activeElement)), true)
-        const rect = await drawer.boundingBox()
-        assert.ok(rect.x >= -1 && rect.x + rect.width <= width + 1, `History drawer fits ${width}px`)
-        assert.ok(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `History drawer content fits ${width}px`)
-        await drawer.getByLabel('Search chats', { exact: true }).fill('school pilot')
-        await drawer.getByLabel('Search chats', { exact: true }).press('Enter')
-        await drawer.getByRole('button', { name: 'Open chat: Brainstorm a school pilot', exact: true }).waitFor()
-        await drawer.getByLabel('Search chats', { exact: true }).fill('')
-        await drawer.getByLabel('Search chats', { exact: true }).press('Enter')
-        await page.keyboard.press('Escape')
-        await drawer.waitFor({ state: 'hidden' })
-        assert.equal(await button('Open chat history').evaluate(el => el === document.activeElement), true, 'Closing history restores keyboard focus')
+        await button('All chats').click()
+        await page.locator('.chats-all').waitFor()
+        assert.equal(await page.getByRole('dialog', { name: 'Chat history', exact: true }).count(), 0)
+        await assertFits('All chats at ' + width + 'px')
+        await button('Back to chat').click()
       }
     }
   }
@@ -269,9 +260,9 @@ try {
   const narrowNav = await page.locator('.mobile-navigation').boundingBox()
   assert.ok(narrowComposer.y >= 0 && narrowComposer.y + narrowComposer.height < narrowNav.y, 'Mobile composer can be reached above fixed navigation')
   await page.screenshot({ path: output + 'chats-mobile.png', fullPage: true, animations: 'disabled' })
-  await button('Open chat history').click()
-  await page.screenshot({ path: output + 'chats-history-mobile.png', animations: 'disabled' })
-  await page.keyboard.press('Escape')
+  await button('All chats').click()
+  await page.screenshot({ path: output + 'chats-grid-mobile.png', animations: 'disabled' })
+  await button('Back to chat').click()
   await button('More navigation').click()
   await page.getByRole('dialog', { name: 'Your workspace', exact: true }).getByRole('link', { name: 'Chats', exact: true }).click()
   await chats()

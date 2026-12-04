@@ -68,6 +68,8 @@
 .events-my-period > label { min-width: 210px; }
 .events-my-period > div > p { margin: 5px 0 0; color: #a5b4cd; font-size:14px; line-height: 1.6; }
 .events-results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 25px 0 17px; }
+.events-results { margin-top: 20px; }
+.events-results:focus { outline: none; }
 .events-results-heading h3 { margin: 0; font-size:14px; font-weight: 750; }
 .events-count { color: #96a9c4; margin: 0; font-size:14px; }
 .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); align-items: stretch; gap: 20px; }
@@ -462,43 +464,6 @@
   .app-shell .events-page .events-primary-views button { flex: 1 1 auto; padding: 8px 5px; }
 }
 
-.events-page .events-pagination { border-top: 0; }
-.events-page .events-pagination .collection-pagination__summary { color: #b7c3d5; font-size: 12px; }
-.events-page .events-pagination .collection-pagination__summary strong { color: #f0f5ff; font-weight: 750; }
-.events-page .events-pagination .collection-pagination__controls { gap: 6px; }
-.events-page .events-pagination .collection-pagination__controls button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  color: #d3d9e5;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 750;
-  line-height: 1;
-  cursor: pointer;
-}
-.events-page .events-pagination .collection-pagination__controls button[aria-current='page'] {
-  color: #fff;
-  background: linear-gradient(135deg, #0b9fbe, #087fa7);
-  box-shadow: 0 5px 16px #0598b83d;
-}
-.events-page .events-pagination .collection-pagination__controls button:hover:not(:disabled):not([aria-current='page']) { color: #8ce7f5; background: transparent; }
-.events-page .events-pagination .collection-pagination__controls button:disabled { color: #718198; background: transparent; cursor: default; }
-.events-page .events-pagination .collection-pagination__controls button svg { width: 14px; height: 14px; }
-.events-page .events-pagination .collection-pagination__controls button:focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; }
-.events-page .events-pagination .collection-pagination__ellipsis { color: #91a1b7; }
-@media (max-width: 600px) {
-  .events-page .events-pagination { align-items: flex-start; gap: 8px; }
-  .events-page .events-pagination .collection-pagination__summary { font-size: 12px; }
-  .events-page .events-pagination .collection-pagination__controls { flex-wrap: nowrap; gap: 2px; margin-left: auto; }
-  .events-page .events-pagination .collection-pagination__controls button { width: 28px; height: 28px; font-size: 12px; }
-  .events-page .events-pagination .collection-pagination__controls button svg { width: 14px; height: 14px; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .events-page .events-grid { animation: events-page-enter .24s ease-out both; }
 }
@@ -506,3 +471,25 @@
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+html body .app-shell .events-page .events-card { height: auto; min-height: 0; display: flex; flex-direction: column; }
+html body .app-shell .events-page .events-grid { grid-auto-rows: 1fr; }
+html body .app-shell .events-page .events-card__visual { height: 164px; min-height: 164px; flex: 0 0 164px; padding: 12px; }
+html body .app-shell .events-page .events-card__story { margin-top: 16px; width: 100%; }
+html body .app-shell .events-page .events-card__story h3 { height: auto; margin-bottom: 4px; overflow: visible; }
+html body .app-shell .events-page .events-card__description { display: block; height: auto; max-height: none; overflow: visible; -webkit-line-clamp: unset; }
+html body .app-shell .events-page .events-card__body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px; gap: 8px; }
+html body .app-shell .events-page .events-card__organizer { height: auto; flex: none; margin: 0; font-size: 12px; line-height: 18px; }
+html body .app-shell .events-page .events-card-facts { height: auto; flex: none; margin: 0; gap: 5px; }
+html body .app-shell .events-page .events-card-facts dd { min-width: 0; flex: 1; }
+html body .app-shell .events-page .events-card__benefits { min-height: 0; max-height: none; margin: 0; padding: 7px 8px; gap: 4px; }
+html body .app-shell .events-page .events-card__benefits > span { min-width: 0; }
+html body .app-shell .events-page .events-card__footer { margin-top: auto; padding-top: 8px; gap: 6px; }
+html body .app-shell .events-page .events-card__footer .events-status { min-width: 0; max-width: 100%; }
+html body .app-shell .events-page .events-card__footer .events-status > svg { flex-shrink: 0; }
+html body .app-shell .events-page .events-card__actions .events-button { min-height: 32px; padding: 6px 9px; font-size: 12px; }
+.events-collection-close { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.events-collection-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.events-collection-toolbar h2 { font-size: 20px; margin: 0; min-width: 0; }
+.events-collection-toolbar .events-search-field { flex: 0 1 300px; min-width: 0; }
+@media (max-width: 600px) { .events-collection-toolbar { gap: 10px; } .events-collection-toolbar h2 { font-size: 16px; flex: 1; } .events-collection-toolbar .events-search-field { flex-basis: 48%; } }

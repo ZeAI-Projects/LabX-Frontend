@@ -82,12 +82,13 @@ export function projectDomains(projects) {
     .sort((a, b) => a === UNSET_DOMAIN ? 1 : b === UNSET_DOMAIN ? -1 : collator.compare(a, b));
 }
 
-export function selectAllProjects(projects, { query = '', status = '', domain = '', sort = 'updated' } = {}) {
+export function selectAllProjects(projects, { query = '', status = '', domain = '', startDate = '', endDate = '', sort = 'updated' } = {}) {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const filtered = projects.map((project) => ({ project, details: projectDetails(project) })).filter(({ project, details }) => {
     const text = `${project.name} ${project.description || ''} ${details.domain} ${project.created_by || ''}`.toLocaleLowerCase();
     return matchesFilter(status, details.status)
       && matchesFilter(domain, details.domain || UNSET_DOMAIN)
+      && matchesDateRange(project.created_at, startDate, endDate)
       && words.every((word) => text.includes(word));
   });
   const timestamp = (value) => Date.parse(value) || 0;
@@ -126,4 +127,14 @@ export function paginationItems(page, pages) {
   if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1);
   const values = [...new Set([1, pages, ...Array.from({ length: 5 }, (_, index) => Math.min(pages - 2, Math.max(3, page)) - 2 + index)])].sort((a, b) => a - b);
   return values.flatMap((value, index) => index && value - values[index - 1] > 1 ? ['gap-' + value, value] : [value]);
+}
+
+// Inclusive calendar dates, interpreted in the same local timezone as displayed dates.
+export function matchesDateRange(value, startDate = '', endDate = '') {
+  if (!startDate && !endDate) return true;
+  const date = new Date(value);
+  if (!value || !Number.isFinite(date.getTime())) return false;
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  return (!startDate || day >= new Date(startDate + 'T00:00:00').getTime())
+    && (!endDate || day <= new Date(endDate + 'T00:00:00').getTime());
 }

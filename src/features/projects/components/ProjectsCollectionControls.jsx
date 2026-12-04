@@ -22,7 +22,7 @@ export function SortHeading({ label, ascending, descending, sort, onSort }) {
   const direction = sort === ascending ? 'ascending' : sort === descending ? 'descending' : 'none';
   const Icon = direction === 'ascending' ? ArrowUp : direction === 'descending' ? ArrowDown : ArrowDownUp;
   return <button type="button" className="projects-table__sort" aria-label={`Sort by ${label}`} onClick={() => onSort(direction === 'ascending' ? descending : ascending)}>
-    {label}<Icon size={13} aria-hidden="true" />
+    <span className="grid-sort-label" title={label}>{label}</span><Icon size={13} aria-hidden="true" />
   </button>;
 }
 

@@ -220,7 +220,7 @@ try {
   assert.equal(new URL(page.url()).search, '', 'My Posts opens the Social route without a separate view or filter')
   assert.equal(await page.getByRole('heading', { name: 'Social', exact: true }).count(), 1, 'My Posts opens the existing Social preview')
   assert.equal(await page.getByText('Coming soon', { exact: true }).count(), 1, 'The Social Coming Soon card is retained')
-  assert.equal(await page.getByText('Share what you are building and learn from other members.', { exact: true }).count(), 1, 'The Social preview description is retained')
+  assert.equal(await page.getByText('Under development', { exact: true }).count(), 1, 'Social is marked under development')
   assert.equal(await page.getByRole('link', { name: 'Back to Dashboard', exact: true }).count(), 1, 'The existing dashboard navigation remains available')
   await go('/profile')
   await button('Edit profile').waitFor()

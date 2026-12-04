@@ -56,7 +56,7 @@ const ChatMessage = memo(function ChatMessage({ message, sessionId, projectId })
   return <article className={`sharp-message sharp-message--${message.role}`}>
     {message.role === 'assistant' && <span className="sharp-message__avatar"><SharpRobot/></span>}
     <div className="sharp-message__body">
-      <span className="sharp-message__name">{sender}{message.role === 'assistant' && <small>Sample response</small>}{message.time && <time className="sharp-message__time" dateTime={message.time}>{new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>}</span>
+      <span className="sharp-message__name">{sender}{message.time && <time className="sharp-message__time" dateTime={message.time}>{new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>}</span>
       <div className="sharp-message__bubble">
         <p>{message.content}</p>
         {showAction && <Link className="sharp-message__action" to={actionUrl(message.action.href)}>{message.action.label}<ArrowUp size={14}/></Link>}
@@ -69,7 +69,7 @@ function ChatMessageList({ messages, busy, context, session, compact, workspace,
   return <div className={`sharp-messages${messages.length ? '' : ' sharp-messages--welcome'}`} ref={messageContainer} role="log" aria-label="Conversation messages" aria-live="polite" aria-relevant="additions text">
     {!messages.length && <WelcomePanel context={context} busy={busy} compact={compact} workspace={workspace} usage={usage} send={send}/>}
     {messages.map(message => <ChatMessage key={message.id} message={message} sessionId={session.id} projectId={context.project?.id}/>)}
-    {busy && <div className="sharp-thinking" role="status"><span/><span/><span/> Preparing a sample reply</div>}
+    {busy && <div className="sharp-thinking" role="status"><span/><span/><span/> Preparing a reply</div>}
   </div>
 }
 
@@ -108,7 +108,6 @@ function ChatComposer({ compact, workspace, founderWorkspace, busy, usage, notic
       </div>
       <button className="sharp-send" type="submit" disabled={!draft.trim() || busy || usage >= PREVIEW_LIMIT} aria-label="Send message"><ArrowUp size={19}/></button>
     </form>
-    {!workspace && <p className="sharp-preview-label">Frontend preview · Sample replies{!compact && ` · ${usage}/${PREVIEW_LIMIT} today`}</p>}
   </div>
 }
 

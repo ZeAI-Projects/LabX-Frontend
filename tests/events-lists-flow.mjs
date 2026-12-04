@@ -145,8 +145,8 @@ try {
   assert.equal(new Set(positions).size, 2, 'Desktop shows exactly two rows')
   assert.equal(positions.filter((top) => top === positions[0]).length, 5, 'Desktop shows five cards per row')
   const firstPage = await cards.locator('h3').allTextContents()
-  assert.equal(await pagerButton('First page').count(), 0, 'Events pagination displays only previous and next arrows')
-  assert.equal(await pagerButton('Last page').count(), 0, 'Events pagination has no extra boundary arrows')
+  assert.equal(await pagerButton('First page').count(), 1, 'Events uses the shared first-page control')
+  assert.equal(await pagerButton('Last page').count(), 1, 'Events uses the shared last-page control')
   assert.ok(await pagerButton('Previous page').isDisabled())
   assert.equal(await pager.getByRole('status').innerText(), `Showing 1–10 of ${upcomingCount} events`, 'The summary matches the first page')
   assert.equal(await pagerButton('Page 1').getAttribute('aria-current'), 'page')
@@ -157,7 +157,7 @@ try {
     return {
       controlsRightGap: Math.abs(nav.getBoundingClientRect().right - controls.getBoundingClientRect().right),
       summaryFontSize: Number.parseFloat(getComputedStyle(nav.querySelector('.collection-pagination__summary')).fontSize),
-      activeBackground: getComputedStyle(active).backgroundImage,
+      activeBackground: getComputedStyle(active).backgroundColor,
       activeColor: getComputedStyle(active).color,
       inactiveBorder: getComputedStyle(inactive).borderWidth,
       inactiveBackground: getComputedStyle(inactive).backgroundColor,
@@ -165,10 +165,10 @@ try {
   })
   assert.ok(pagerLayout.controlsRightGap <= 1, 'Pagination controls align to the right edge')
   assert.ok(pagerLayout.summaryFontSize >= 12, 'The result summary is readable at desktop size')
-  assert.notEqual(pagerLayout.activeBackground, 'none', 'The current page has a colored highlight')
-  assert.equal(pagerLayout.activeColor, 'rgb(255, 255, 255)', 'The current page uses white text')
-  assert.equal(pagerLayout.inactiveBorder, '0px', 'Inactive page numbers have no boxes')
-  assert.equal(pagerLayout.inactiveBackground, 'rgba(0, 0, 0, 0)', 'Inactive page numbers have no backgrounds')
+  assert.notEqual(pagerLayout.activeBackground, pagerLayout.inactiveBackground, 'The current page has a distinct highlight')
+  assert.equal(pagerLayout.activeColor, 'rgb(199, 246, 255)', 'The current page uses the shared text color')
+  assert.equal(pagerLayout.inactiveBorder, '1px', 'Page numbers use the shared bordered boxes')
+  assert.notEqual(pagerLayout.inactiveBackground, 'rgba(0, 0, 0, 0)', 'Page numbers use the shared background')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await pagerButton('Page 2').click()
   assert.equal(await cards.count(), 10, 'The middle page retains the full page size')

@@ -1,13 +1,14 @@
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Shield } from 'lucide-react';
+import { ArrowRight, Shield } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { sessionStore } from '../../../services/storage/local_storage.js';
 import { HologramX } from '../components/gamified/HologramX';
 import { ParticleNetwork } from '../components/gamified/ParticleNetwork';
 import { useAuthEffects } from '../components/gamified/useAuthEffects';
 import '../components/Register.css';
+import '../components/AuthShell.css';
 import '../components/Recovery.css';
 
 export function PasswordRecoveryShell({ title, subtitle, step = 1, children }) {
@@ -15,9 +16,6 @@ export function PasswordRecoveryShell({ title, subtitle, step = 1, children }) {
   return (
     <div className={`gamified-auth-container compact-auth-page password-recovery-container${step === 2 ? " is-reset" : ""}`}>
       <ParticleNetwork />
-      <div className="auth-top-hud">
-        <BackControl label="Back to sign up" to="/register" />
-      </div>
       <div className="gamified-card-shell">
         <div className="card-laser-scanner" />
         <div className="showcase-panel">
@@ -99,7 +97,6 @@ export function ForgotPassword() {
 
   return (
     <PasswordRecoveryShell title="Forgot Password" subtitle="Enter the email address registered with your LabX account.">
-      {error && <div id="recovery-email-error" className="auth-error-banner" role="alert"><AlertCircle size={17} /><span>{error}</span></div>}
       <form onSubmit={handleSubmit} aria-busy={loading} noValidate>
         <div className="gamified-field-group">
           <label className="gamified-field-label" htmlFor="recovery-email">Email Address<span className="required-mark" aria-hidden="true" /></label>
@@ -121,12 +118,13 @@ export function ForgotPassword() {
               setEmail(event.target.value);
               setError('');
             }}
-            placeholder="you@example.com"
+            placeholder="Enter you email address"
           />
-          <p className="auth-field-hint" id="recovery-email-instruction">Enter your registered email address to receive a six-digit verification code.</p>
+          {error && <p id="recovery-email-error" className="auth-field-error" role="alert">{error}</p>}
+          <p className="auth-field-hint" id="recovery-email-instruction">A 6-digit verification code will be sent to this registered email address.</p>
         </div>
         <button type="submit" className="btn-warp-create" disabled={loading}>
-          <span>{loading ? 'Sending code…' : 'Send six-digit code'}</span><ArrowRight size={18} aria-hidden="true" />
+          <span>{loading ? 'Sending code…' : 'Send 6-digit verification code'}</span><ArrowRight size={18} aria-hidden="true" />
         </button>
       </form>
     </PasswordRecoveryShell>

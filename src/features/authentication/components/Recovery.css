@@ -85,17 +85,8 @@
 }
 
 .recovery-account .login-link {
-  margin-left: auto;
-}
-
-.recovery-demo-code {
-  display: inline-block;
-  color: #e2e8f0;
-  font-family: ui-monospace, monospace;
-  font-size: 0.87rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  margin-left: 3px;
+  margin-left: 4px;
+  white-space: nowrap;
 }
 
 .recovery-code-input {
@@ -113,8 +104,67 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  column-gap: 12px;
+  gap: 4px 18px;
+}
+
+.password-recovery-container .recovery-code-help .auth-field-hint {
+  margin: 0;
+}
+
+.password-recovery-container .verification-digit::selection {
+  background: transparent;
+  color: inherit;
+}
+
+.recovery-password-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.password-recovery-container .recovery-password-fields:disabled .gamified-field-label,
+.password-recovery-container .recovery-password-fields:disabled .auth-field-hint {
+  opacity: .5;
+}
+
+.password-recovery-container .recovery-password-fields:disabled .gamified-input {
+  background: #0b1220;
+  border-color: #263044;
+  color: #71819a;
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.password-recovery-container .recovery-password-fields:disabled .input-action-icon {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.recovery-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.recovery-code-row .verification-digits {
+  flex: 1;
+  min-width: 0;
+  margin: 3px 0;
+}
+
+.recovery-code-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  color: #4ade80;
+}
+
+.password-recovery-container .recovery-password-hint {
+  white-space: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .recovery-resend {
@@ -182,21 +232,18 @@
   }
 }
 
-.password-recovery-container .auth-top-hud { justify-content:space-between; }
-.password-recovery-container .recovery-steps { min-height:36px; margin:0 0 20px; align-items:center; }
-.password-recovery-container .form-header { margin-bottom:20px; }
-.password-recovery-container .gamified-field-group { margin-bottom:18px; gap:7px; }
-.password-recovery-container .auth-demo-notice { margin:0 0 18px; padding:10px 12px; font-size:.74rem; line-height:1.6; }
+.password-recovery-container .form-panel > .ui-back-control { margin-bottom:12px; }
+.password-recovery-container .recovery-steps { min-height:28px; margin:0 0 28px; align-items:center; }
+.password-recovery-container .form-header { margin-bottom:28px; }
+.password-recovery-container .gamified-field-group { margin-bottom:22px; gap:9px; }
 .password-recovery-container .auth-field-hint { font-size:.72rem; line-height:1.6; margin-top:3px; }
-.password-recovery-container .btn-warp-create { width:100%; margin-top:8px; }
+.password-recovery-container .btn-warp-create { width:100%; margin-top:4px; }
 .password-recovery-container .form-footer-login { margin-top:20px; padding-top:16px; }
-.password-recovery-container .recovery-account { margin:0 0 16px; }
+.password-recovery-container .recovery-account { margin:0 0 24px; }
 
 @media(min-width:801px) {
- .password-recovery-container.is-reset form { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px; }
- .password-recovery-container.is-reset form > .gamified-field-group:first-child,.password-recovery-container.is-reset form > button { grid-column:1/-1; }
- .password-recovery-container.is-reset .recovery-steps { margin-bottom:14px;min-height:28px; }
- .password-recovery-container.is-reset .form-header { margin-bottom:14px; }
- .password-recovery-container.is-reset .gamified-field-group { margin-bottom:12px; }
+ .password-recovery-container.is-reset .recovery-steps { margin-bottom:20px; }
+ .password-recovery-container.is-reset .form-header { margin-bottom:20px; }
+ .password-recovery-container.is-reset .gamified-field-group { margin-bottom:20px; }
  .password-recovery-container.is-reset .form-footer-login { margin-top:14px;padding-top:10px; }
 }

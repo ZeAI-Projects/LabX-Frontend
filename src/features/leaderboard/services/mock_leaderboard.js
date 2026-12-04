@@ -213,10 +213,8 @@ function rankFounders(founders) {
     right.total_points - left.total_points
     || compareText(normalizeText(left.full_name), normalizeText(right.full_name))
     || compareText(left.id, right.id))
-  let rank = 0
   return sorted.map((founder, index) => {
-    if (index === 0 || founder.total_points !== sorted[index - 1].total_points) rank = index + 1
-    return { ...founder, domains: founder.domains.map((domain) => ({ ...domain })), rank }
+    return { ...founder, domains: founder.domains.map((domain) => ({ ...domain })), rank: index + 1 }
   })
 }
 
@@ -235,10 +233,8 @@ function rankPulseFounders(founders) {
     .sort((left, right) => right.score - left.score
       || compareText(normalizeText(left.founder.full_name), normalizeText(right.founder.full_name))
       || compareText(left.founder.id, right.founder.id))
-  let rank = 0
   return sorted.map((founder, index) => {
-    if (index === 0 || Math.abs(founder.score - sorted[index - 1].score) > 1e-12) rank = index + 1
-    return { ...founder.founder, rank }
+    return { ...founder.founder, rank: index + 1 }
   })
 }
 
@@ -285,27 +281,24 @@ export function getLeaderboardSnapshot({
     }
   })
   const scopedRankings = requiresDomain ? [] : selectedScope === 'domain'
-    ? selectedDomainIds.flatMap((domainId) => {
-      const domainRankings = domainBoards.get(domainId) ?? []
-      const rankedDomain = mode === 'momentum' ? rankPulseFounders(domainRankings) : domainRankings
-      return rankedDomain.map((founder) => {
-        const globalFounder = globalRankings.find((entry) => entry.id === founder.id)
-        const membership = founder.domains.find((entry) => entry.id === domainId)
-        const progress = founder.domain_progress?.find((entry) => entry.id === domainId)
+    ? globalRankings.filter(founder => founder.domains.some(membership => selectedDomainIds.includes(membership.id)))
+      .map((founder) => {
+        const memberships = founder.domains.filter(entry => selectedDomainIds.includes(entry.id))
+        const membership = memberships.find(entry => entry.name === founder.domain) ?? memberships[0]
+        const progress = founder.domain_progress?.find(entry => entry.id === membership.id)
         return {
-          ...globalFounder,
+          ...founder,
           ...(progress ? { stage: progress.stage, level: progress.level } : {}),
           domain: membership.name,
-          rank: founder.rank,
-          domain_rank: founder.rank,
-          ranking_domain_id: domainId,
+          ranking_domains: memberships,
+          ranking_domain_id: selectedDomainIds.length === 1 ? membership.id : null,
         }
       })
-    })
     : globalRankings
-  const allRankings = selectedScope === 'global' && mode === 'momentum'
-    ? rankPulseFounders(scopedRankings)
-    : scopedRankings
+  const rankedScope = mode === 'momentum' ? rankPulseFounders(scopedRankings) : rankFounders(scopedRankings)
+  const allRankings = selectedScope === 'domain'
+    ? rankedScope.map(founder => ({ ...founder, domain_rank: founder.rank }))
+    : rankedScope
   const query = normalizeText(search)
   const requestedFilterDomainIds = Array.isArray(filterDomainIds) && filterDomainIds.length
     ? filterDomainIds
@@ -327,7 +320,7 @@ export function getLeaderboardSnapshot({
   const standingDomain = selectedDomains.find((entry) => globalUserStanding?.domains.some((membership) => membership.id === entry.id))
     ?? domain
     ?? globalUserStanding?.primary_domain
-  const domainUserStanding = globalUserStanding && standingDomain
+  const domainUserStanding = selectedScope === 'domain' ? userStanding : globalUserStanding && standingDomain
     ? domainBoards.get(standingDomain.id)?.find((founder) => founder.is_current_user) ?? null
     : null
   const nextPoints = userStanding

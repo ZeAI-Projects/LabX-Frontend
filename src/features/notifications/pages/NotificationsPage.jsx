@@ -103,7 +103,7 @@ function NotificationCard({ item, onOpen, onReadChange, now }) {
     <button type="button" className="notification-preview-trigger" aria-label={`Open notification: ${item.title}`} aria-haspopup="dialog" onClick={activate}>
       <span className="notification-category-icon" aria-hidden="true"><Icon size={20} /></span>
       <span className="notification-content">
-        <span className="notification-meta"><span className="notification-category">{label}</span>{item.isSample && <span className="notification-sample">Sample</span>}{item.priority === 'high' && <span className="notification-priority"><CircleAlert size={11} aria-hidden="true" />Action needed</span>}<time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString('en-IN')}>{relativeDate(item.createdAt, now)}</time></span>
+        <span className="notification-meta"><span className="notification-category">{label}</span>{item.priority === 'high' && <span className="notification-priority"><CircleAlert size={11} aria-hidden="true" />Action needed</span>}<time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString('en-IN')}>{relativeDate(item.createdAt, now)}</time></span>
         <span className="notification-title">{item.title}{!item.read && <span className="notification-unread-dot" aria-hidden="true" />}</span>
         <span className="notification-description">{item.description}</span>
         {item.read && item.expiresAt && <span className="notification-expiry" title={`Expires ${new Date(item.expiresAt).toLocaleString('en-IN')}`}><Clock3 size={11} aria-hidden="true" />{expiryLabel(item, now)}</span>}
@@ -139,7 +139,7 @@ function NotificationDetail({ item, onClose, onReadChange, now, fallbackRef }) {
     </header>
     <div className="notification-detail__body">
       {item && <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</time>}
-      {item?.isSample && <span className="notification-sample">Sample notification</span>}
+
       <h2 ref={headingRef} tabIndex={-1}>{item?.title || 'This notification is no longer available'}</h2>
       {item?.priority === 'high' && <span className="notification-priority"><CircleAlert size={12} aria-hidden="true" />Action needed</span>}
       <p>{item?.description || 'It may have expired or its activity may have changed. Your other updates are still in your inbox.'}</p>

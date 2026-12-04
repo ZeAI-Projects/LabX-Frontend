@@ -44,10 +44,10 @@ test('global and domain ranks stay consistent across scopes, ties, multiple proj
   const projects = [project(demoUser, 9), project(demoUser, 11)]
   const global = getLeaderboardSnapshot({ user: demoUser, projects })
   assert.equal(global.userStanding.global_rank, global.userStanding.rank)
-  assert.equal(global.userStanding.domain_rank, 2, '450 points ties Anika in Smart Cities')
-  assert.deepEqual(global.userStanding.domain_ranks.map(({ id, rank }) => [id, rank]), [['10', 2], ['12', 1]])
+  assert.equal(global.userStanding.domain_rank, 3, 'Equal points are ordered by name after Anika in Smart Cities')
+  assert.deepEqual(global.userStanding.domain_ranks.map(({ id, rank }) => [id, rank]), [['10', 3], ['12', 1]])
   assert.equal(global.userStanding.primary_domain.id, '10')
-  assert.equal(global.domainUserStanding.rank, 2)
+  assert.equal(global.domainUserStanding.rank, 3)
   for (const domainId of ['10', '12']) {
     const scoped = getLeaderboardSnapshot({ user: demoUser, projects, scope: 'domain', domainId, search: demoUser.full_name })
     const expected = global.userStanding.domain_ranks.find(entry => entry.id === domainId).rank
@@ -174,32 +174,31 @@ test('each explicitly selected domain has its own leader and reranks members wit
   assert.equal(getLeaderboardSnapshot({ scope: 'domain', domainId: '8' }).leader.full_name, 'Sofia Chen')
 })
 
-test('multiple selected domains retain one ranking entry per founder and domain', () => {
+test('multiple selected domains consolidate founders, scores, and ranks in both modes', () => {
   const projects = [project(demoUser, 0), project(demoUser, 1)]
   const selectedIds = ['1', '2']
-  const snapshot = getLeaderboardSnapshot({ user: demoUser, projects, scope: 'domain', domainIds: selectedIds })
-
-  assert.deepEqual(snapshot.selectedDomains.map(domain => domain.id), selectedIds)
-  assert.equal(snapshot.totalFounders, 6)
-  assert.equal(snapshot.allRankings.filter(founder => founder.id === demoUser.id).length, 2)
-  assert.equal(new Set(snapshot.allRankings.map(founder => `${founder.id}:${founder.ranking_domain_id}`)).size, snapshot.totalFounders)
-  assert.ok(snapshot.allRankings.every(founder => selectedIds.includes(founder.ranking_domain_id)
-    && founder.domains.some(domain => domain.id === founder.ranking_domain_id)))
-  for (const domainId of selectedIds) {
-    const domainSnapshot = getLeaderboardSnapshot({ user: demoUser, projects, scope: 'domain', domainId })
-    assert.deepEqual(snapshot.allRankings.filter(founder => founder.ranking_domain_id === domainId)
-      .map(({ id, rank, domain_rank }) => [id, rank, domain_rank]),
-    domainSnapshot.allRankings.map(({ id, rank, domain_rank }) => [id, rank, domain_rank]))
+  for (const mode of ['labx', 'momentum']) {
+    const snapshot = getLeaderboardSnapshot({ user: demoUser, projects, scope: 'domain', domainIds: selectedIds, mode })
+    const global = getLeaderboardSnapshot({ user: demoUser, projects, mode })
+    const expected = global.allRankings.filter(founder => founder.domains.some(domain => selectedIds.includes(domain.id)))
+    assert.deepEqual(snapshot.selectedDomains.map(domain => domain.id), selectedIds)
+    assert.equal(snapshot.totalFounders, 5)
+    assert.equal(snapshot.allRankings.filter(founder => founder.id === demoUser.id).length, 1)
+    assert.equal(new Set(snapshot.allRankings.map(founder => founder.id)).size, snapshot.totalFounders)
+    assert.deepEqual(snapshot.allRankings.map(founder => founder.id).sort(), expected.map(founder => founder.id).sort())
+    assert.deepEqual(snapshot.allRankings.map(founder => founder.rank), [1, 2, 3, 4, 5])
+    assert.equal(snapshot.metrics.totalPoints, expected.reduce((sum, founder) => sum + founder.total_points, 0))
+    assert.equal(snapshot.metrics.totalBadges, expected.reduce((sum, founder) => sum + founder.badges_count, 0))
+    assert.equal(snapshot.userStanding.rank, snapshot.domainUserStanding.rank)
+    assert.equal(snapshot.userStanding.rank, snapshot.userStanding.domain_rank)
+    assert.deepEqual(snapshot.userStanding.ranking_domains.map(domain => domain.id).sort(), selectedIds)
+    const reversed = getLeaderboardSnapshot({ user: demoUser, projects, scope: 'domain', domainIds: [...selectedIds].reverse(), mode })
+    assert.deepEqual(reversed.allRankings.map(founder => [founder.id, founder.rank]), snapshot.allRankings.map(founder => [founder.id, founder.rank]))
+    const searched = getLeaderboardSnapshot({ user: demoUser, projects, scope: 'domain', domainIds: selectedIds, mode, search: demoUser.full_name })
+    assert.equal(searched.rankings.length, 1)
+    assert.equal(searched.rankings[0].rank, 1)
+    assert.equal(searched.totalFounders, 5)
   }
-  assert.equal(snapshot.userStanding.id, demoUser.id)
-  assert.equal(snapshot.userStanding.rank, snapshot.allRankings.find(founder => founder.id === demoUser.id).rank)
-  assert.deepEqual(snapshot.allRankings.filter(founder => founder.id === demoUser.id).map(founder => founder.domain).sort(),
-    ['Artificial Intelligence & Machine Learning', 'Healthcare & MedTech'].sort())
-
-  const singleMatch = getLeaderboardSnapshot({ user: demoUser, projects: [project(demoUser, 0)], scope: 'domain', domainIds: selectedIds })
-  assert.equal(singleMatch.userStanding.id, demoUser.id)
-  assert.equal(singleMatch.allRankings.filter(founder => founder.id === demoUser.id).length, 1)
-  assert.ok(singleMatch.allRankings.every(founder => selectedIds.includes(founder.ranking_domain_id)))
 })
 
 test('global domain filter accepts multiple IDs without changing overall standings', () => {
@@ -303,7 +302,7 @@ test('demo points and badges match achievements and ignore inflated profile valu
   assert.equal(snapshot.nextRankGap, 51, '450 points needs 51 to exceed the next distinct 500-point score')
   const tied = snapshot.allRankings.filter((founder) => founder.total_points === 450)
   assert.equal(tied.length, 2)
-  assert.equal(tied[0].rank, tied[1].rank)
+  assert.equal(tied[0].rank + 1, tied[1].rank)
   const tieEnd = snapshot.allRankings.findIndex(founder => founder.id === tied[1].id)
   assert.equal(snapshot.allRankings[tieEnd + 1].rank, tied[0].rank + 2, 'The next rank accounts for both tied founders')
 })
@@ -315,7 +314,7 @@ test('new founders receive no points or badges from completed assessments or pro
   assert.equal(snapshot.userStanding.stage, 'Launch')
   assert.equal(snapshot.userStanding.level, 5)
   assert.equal(snapshot.nextRankGap, 101)
-  assert.equal(snapshot.userStanding.rank, snapshot.allRankings.find((founder) => founder.full_name === 'Samira Noor').rank)
+  assert.equal(snapshot.userStanding.rank + 1, snapshot.allRankings.find((founder) => founder.full_name === 'Samira Noor').rank)
 })
 
 test('current founder domain memberships deduplicate own completed projects without duplicating global ranks', () => {
@@ -407,4 +406,15 @@ test('snapshots are deeply immutable and neither mutate nor retain caller data',
   assert.equal(snapshot.userStanding.full_name, 'New Founder')
   assert.equal(snapshot.userStanding.stage, 'Launch')
   assert.equal(getLeaderboardSnapshot({ user: newUser }).userStanding.stage, null)
+})
+
+test('every global and single-domain board assigns unique consecutive ranks in both modes', () => {
+  const projects = [project(demoUser, 9), project(demoUser, 11)]
+  for (const mode of ['labx', 'momentum']) {
+    for (const domainId of ['', ...LEADERBOARD_DOMAINS.map(domain => domain.id)]) {
+      const snapshot = getLeaderboardSnapshot({ user: demoUser, projects, scope: domainId ? 'domain' : 'global', domainId, mode })
+      assert.deepEqual(snapshot.allRankings.map(founder => founder.rank), snapshot.allRankings.map((_, index) => index + 1))
+      assert.equal(new Set(snapshot.allRankings.map(founder => founder.id)).size, snapshot.allRankings.length)
+    }
+  }
 })

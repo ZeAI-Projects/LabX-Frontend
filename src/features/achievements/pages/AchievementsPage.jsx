@@ -1,3 +1,4 @@
+import { GridText } from '../../../components/common/GridText.jsx'
 import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
 import { useEffect, useReducer, useRef, useState } from 'react'
@@ -11,6 +12,26 @@ import { Pagination } from '../../../components/common/Pagination.jsx'
 import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
 
 const PAGE_SIZE = 10
+const defaultControls = tab => ({ category: 'all', sort: tab === 'earned' ? 'recent' : 'progress' })
+const sortOptions = {
+  locked: [['progress', 'Highest progress'], ['progress-low', 'Lowest progress'], ['name', 'Name A to Z'], ['name-desc', 'Name Z to A']],
+  earned: [['recent', 'Recently earned'], ['oldest', 'Oldest earned'], ['name', 'Name A to Z'], ['name-desc', 'Name Z to A']],
+}
+
+function compareBadges(a, b, sort) {
+  const nameOrder = a.name.localeCompare(b.name)
+  if (sort === 'name') return nameOrder
+  if (sort === 'name-desc') return -nameOrder
+  if (sort === 'recent' || sort === 'oldest') {
+    const left = Date.parse(a.earnedAt)
+    const right = Date.parse(b.earnedAt)
+    if (!Number.isFinite(left) || !Number.isFinite(right)) {
+      return Number.isFinite(left) ? -1 : Number.isFinite(right) ? 1 : nameOrder
+    }
+    return (sort === 'recent' ? right - left : left - right) || nameOrder
+  }
+  return (sort === 'progress-low' ? a.progress - b.progress : b.progress - a.progress) || nameOrder
+}
 const badgeIcons = { flag: Flag, compass: Compass, mountain: Mountain, route: Route, zap: Zap, trophy: Trophy, users: Users, shield: Shield, rocket: Rocket, calendar: Calendar, profile: UserRound, user: UserRound, folder: FolderPlus, project: FolderPlus, book: BookOpen, target: Target, sparkles: Sparkles, handshake: HeartHandshake, message: MessageSquare, award: Award, bookmark: Bookmark }
 const formatDate = (date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(date))
 const progressLabel = (badge) => badge.progressLabel || (badge.metric === 'quests' ? 'approved missions' : 'completed levels')
@@ -27,7 +48,7 @@ function AchievementDialog({ labelledBy, title, onClose, children }) {
   return (
     <dialog ref={ref} className="achievements-dialog" aria-labelledby={labelledBy} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
       <header className="ui-dialog-heading">
-        <h2 id={labelledBy}>{title}</h2>
+        <h2 id={labelledBy}><GridText>{title}</GridText></h2>
         <PopupCloseButton label="Close achievement details" autoFocus onClick={onClose} />
       </header>
       {children}
@@ -40,7 +61,9 @@ export function AchievementsPage() {
   const isFounder = user?.role === 'founder'
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState('locked')
-  const [controls, setControls] = useState({ category: 'all', sort: 'progress' })
+  const [tabControls, setTabControls] = useState(() => ({ locked: defaultControls('locked'), earned: defaultControls('earned') }))
+  const controls = tabControls[filter]
+  const setControls = next => setTabControls(current => ({ ...current, [filter]: next }))
   const [draftControls, setDraftControls] = useState(controls)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
@@ -58,12 +81,10 @@ export function AchievementsPage() {
   const search = query.trim().toLocaleLowerCase()
   const matching = badges.filter((badge) => [badge.name, badge.description, badge.criteria, badge.category].filter(Boolean).join(' ').toLocaleLowerCase().includes(search))
   const matchingEarned = matching.filter((badge) => badge.isEarned).length
-  const categories = [...new Set(badges.map(badge => badge.category || 'General'))].sort()
+  const categories = [...new Set(badges.filter(badge => filter === 'earned' ? badge.isEarned : !badge.isEarned).map(badge => badge.category || 'General'))].sort()
   const filtered = matching.filter((badge) => (filter === 'earned' ? badge.isEarned : !badge.isEarned)
     && (controls.category === 'all' || (badge.category || 'General') === controls.category))
-    .sort((a, b) => (controls.sort === 'name' ? 0 : controls.sort === 'recent'
-      ? (Date.parse(b.earnedAt) || 0) - (Date.parse(a.earnedAt) || 0)
-      : b.progress - a.progress) || a.name.localeCompare(b.name))
+    .sort((a, b) => compareBadges(a, b, controls.sort))
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
   const pageStart = (currentPage - 1) * PAGE_SIZE
@@ -82,6 +103,7 @@ export function AchievementsPage() {
 
   function changeFilter(value) {
     setFilter(value)
+    setDraftControls(tabControls[value])
     setPage(1)
   }
 
@@ -107,7 +129,6 @@ export function AchievementsPage() {
         <div><Trophy size={20} /><span>Total earned badges</span><strong>{earnedBadgeCount}</strong></div>
         <div><Lock size={20} /><span>Unearned badges</span><strong>{badges.length - earnedBadgeCount}</strong></div>
       </section>
-      {snapshot.isDemo && <p className="achievements-demo-note" role="note">Demo preview: sample activity is included to show earned and unearned achievements.</p>}
 
       <div className="achievements-section-heading achievements-collection-heading" ref={collectionToolbar} tabIndex={-1} role="group" aria-label="Achievement controls">
         <div className="achievements-filters" aria-label="Filter achievements">
@@ -118,12 +139,12 @@ export function AchievementsPage() {
           <EnterSearchInput ref={searchInput} type="search" aria-label="Search achievements" placeholder="Search achievements" value={query} onChange={(event) => changeQuery(event.target.value)} />
           {query && <button type="button" onClick={clearSearch} aria-label="Clear achievement search"><X size={16} aria-hidden="true" /></button>}
         </div>
-        <FilterPopover label="Filter achievements" count={Number(controls.category !== 'all')}
+        <FilterPopover key={filter} label="Filter achievements" count={Number(controls.category !== 'all')}
           onOpen={() => setDraftControls(controls)}
-          onClear={() => { const next = { category: 'all', sort: 'progress' }; setControls(next); setDraftControls(next); setPage(1) }}
+          onClear={() => { const next = defaultControls(filter); setControls(next); setDraftControls(next); setPage(1) }}
           onApply={() => { setControls(draftControls); setPage(1) }}>
           <label>Category<select aria-label="Achievement category" value={draftControls.category} onChange={event => setDraftControls(current => ({ ...current, category: event.target.value }))}><option value="all">All categories</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
-          <label>Sort by<select aria-label="Sort achievements" value={draftControls.sort} onChange={event => setDraftControls(current => ({ ...current, sort: event.target.value }))}><option value="progress">Highest progress</option><option value="name">Name A–Z</option><option value="recent">Recently earned</option></select></label>
+          <label>Sort by<select aria-label="Sort achievements" value={draftControls.sort} onChange={event => setDraftControls(current => ({ ...current, sort: event.target.value }))}>{sortOptions[filter].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         </FilterPopover></div>
       </div>
       {visible.length === 0 ? (
@@ -136,15 +157,15 @@ export function AchievementsPage() {
         <>
           <div className="achievements-grid">
             {visible.map((badge) => (
-              <article key={badge.id} className={`achievement-card ${badge.isEarned ? 'is-earned' : 'is-locked'}`} aria-labelledby={`badge-name-${badge.id}`}>
+              <article key={badge.id} className={`achievement-card ${badge.isEarned ? 'is-earned' : 'is-locked'}`} aria-labelledby={`badge-name-${badge.id}`} onClick={event => { if (!event.target.closest('button, a')) { event.currentTarget.querySelector('.achievement-card__open')?.focus({ preventScroll: true }); selectBadge(badge) } }}>
                 <div className="achievement-card__top"><span className="achievement-card__state">{badge.isEarned ? <CheckCircle2 size={12} /> : <Lock size={11} />}{badge.isEarned ? 'Earned' : 'Unearned'}</span></div>
                 <div className="achievement-card__medal" data-tone={badge.tone || (badge.metric === 'milestones' ? 'gold' : 'violet')} aria-hidden="true"><Medal icon={badgeIcons[badge.icon] || Trophy} earned={badge.isEarned} tone={badge.tone || (badge.metric === 'milestones' ? 'gold' : 'violet')} size={70} /></div>
-                <h3 id={`badge-name-${badge.id}`}>{badge.name}</h3><p className="achievement-card__description">{badge.description}</p>
-                <div className="achievement-card__criteria"><span>{badge.isEarned ? 'Achievement completed' : 'How to earn'}</span><p>{badge.criteria}</p></div>
+                <h3 id={`badge-name-${badge.id}`}><GridText>{badge.name}</GridText></h3><div className="achievement-card__description"><span className="achievement-description-label">Description</span><p><GridText>{badge.description}</GridText></p></div>
+                <div className="achievement-card__criteria"><span>{badge.isEarned ? 'Achievement completed' : 'How to earn'}</span><p><GridText>{badge.criteria}</GridText></p></div>
                 <div className="achievements-progress__track" role="progressbar" aria-label={`${badge.name} progress`} aria-valuenow={badge.current} aria-valuemin={0} aria-valuemax={badge.target}><span style={{ width: `${badge.progress}%` }} /></div>
-                <div className="achievement-card__progress"><span>{progressText(badge)}</span><strong>{badge.progress}%</strong></div>
+                <div className="achievement-card__progress"><span><GridText>{progressText(badge)}</GridText></span><strong>{badge.progress}%</strong></div>
                 <div className="achievement-card__footer">{badge.earnedAt ? <time dateTime={badge.earnedAt}>Earned {formatDate(badge.earnedAt)}</time> : <span className="achievement-card__locked-note">{badge.availabilityNote ? 'Coming with Social' : 'View achievement'}</span>}<ArrowRight size={14} aria-hidden="true" /></div>
-                <button type="button" className="achievement-card__open" aria-label={`View ${badge.name} badge`} onClick={() => selectBadge(badge)} />
+                <button type="button" className="achievement-card__open" aria-label={`View ${badge.name} badge`} onClick={() => selectBadge(badge)}>View details</button>
               </article>
             ))}
           </div>
@@ -153,13 +174,12 @@ export function AchievementsPage() {
       )}
 
       {selectedBadge && <AchievementDialog key={selectedBadge.id} labelledBy="achievement-badge-title" title={selectedBadge.name} onClose={() => selectBadge(null)}>
-        <Medal icon={badgeIcons[selectedBadge.icon] || Trophy} earned={selectedBadge.isEarned} tone={selectedBadge.tone || 'violet'} size={80} />
-        <p>{selectedBadge.description}</p>
-        <dl className="achievements-badge-facts">{selectedBadge.category && <div><dt>Category</dt><dd>{selectedBadge.category}</dd></div>}<div><dt>Status</dt><dd>{selectedBadge.isEarned ? 'Earned' : 'Unearned'}</dd></div><div><dt>Earned date</dt><dd>{selectedBadge.earnedAt ? formatDate(selectedBadge.earnedAt) : 'Not earned yet'}</dd></div><div><dt>How to earn</dt><dd>{selectedBadge.criteria}</dd></div></dl>
+        <div className="achievement-description"><h3>Description</h3><p><GridText>{selectedBadge.description}</GridText></p></div>
+        <dl className="achievements-badge-facts">{selectedBadge.category && <div><dt>Category</dt><dd>{selectedBadge.category}</dd></div>}<div><dt>Status</dt><dd>{selectedBadge.isEarned ? 'Earned' : 'Unearned'}</dd></div><div><dt>Earned date</dt><dd>{selectedBadge.earnedAt ? formatDate(selectedBadge.earnedAt) : 'Not earned yet'}</dd></div><div><dt>How to earn</dt><dd><GridText>{selectedBadge.criteria}</GridText></dd></div></dl>
         <div className="achievements-progress__track" role="progressbar" aria-label={`${selectedBadge.name} progress`} aria-valuenow={selectedBadge.current} aria-valuemin={0} aria-valuemax={selectedBadge.target}><span style={{ width: `${selectedBadge.progress}%` }} /></div>
         <p>{progressText(selectedBadge)} · {selectedBadge.progress}% complete</p>
         {selectedBadge.availabilityNote && <p className="achievements-availability-note">{selectedBadge.availabilityNote}</p>}
-        {isFounder && selectedBadge.actionPath && !selectedBadge.availabilityNote && <Link className="achievements-dialog__action" to={selectedBadge.actionPath}>{selectedBadge.actionLabel || 'Continue your journey'} <ArrowRight size={17} /></Link>}
+        {!selectedBadge.isEarned && isFounder && selectedBadge.actionPath && !selectedBadge.availabilityNote && <Link className="achievements-dialog__action" to={selectedBadge.actionPath}>{selectedBadge.actionLabel || 'Continue your journey'} <ArrowRight size={17} /></Link>}
       </AchievementDialog>}
     </div>
   )

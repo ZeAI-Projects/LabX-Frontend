@@ -92,8 +92,9 @@ export function AuthProvider({ children, store = mockAuth }) {
   }, [store, user]);
 
   const requestPasswordReset = useCallback((email) => store.requestPasswordReset(email), [store]);
-  const resetPassword = useCallback(async (email, code, password) => {
-    const result = await store.resetPassword(email, code, password);
+  const verifyPasswordResetCode = useCallback((email, code, challengeId) => store.verifyPasswordResetCode(email, code, challengeId), [store]);
+  const resetPassword = useCallback(async (email, code, password, challengeId) => {
+    const result = await store.resetPassword(email, code, password, challengeId);
     setUser(store.getUser());
     return result;
   }, [store]);
@@ -119,8 +120,9 @@ export function AuthProvider({ children, store = mockAuth }) {
     completeAssessment,
     skipAssessment,
     requestPasswordReset,
+    verifyPasswordResetCode,
     resetPassword,
-  }), [user, login, register, requestRegistration, resendRegistration, verifyRegistration, completeRoleOnboarding, logout, refreshUser, completeAssessment, skipAssessment, requestPasswordReset, resetPassword]);
+  }), [user, login, register, requestRegistration, resendRegistration, verifyRegistration, completeRoleOnboarding, logout, refreshUser, completeAssessment, skipAssessment, requestPasswordReset, verifyPasswordResetCode, resetPassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

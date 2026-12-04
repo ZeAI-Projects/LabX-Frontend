@@ -178,7 +178,11 @@ export function createCollaborationStore({
     // Keep each member-role assignment; rewards count each member once.
     const uniqueAssignments = [...new Map(assignments.map((item) => [assignmentKey(item) + ':' + item.memberId, item])).values()];
     const contributorAllocations = (entries.contributorAllocations || []).filter(item => isObject(item) && text(item.ownerId) && text(item.projectId) && missionIds.has(item.missionId) && text(item.memberId) && Number.isFinite(item.percentage) && item.percentage >= 0 && item.percentage <= 100);
-    return { version: 2, contributorAllocations, invitations, opportunities, requests, memberships: uniqueMemberships, assignments: uniqueAssignments, leaveRequests };
+    const leftAssignments = validRows(entries.leftAssignments,
+      item => text(item.memberId) && text(item.ownerId) && text(item.projectId) && missionIds.has(item.missionId)
+        && item.status === 'left' && validDate(item.leftAt) && isObject(item.project) && isObject(item.mission),
+      item => ({ ...item, status: 'left', workStatus: 'idle' }));
+    return { version: 2, contributorAllocations, invitations, opportunities, requests, memberships: uniqueMemberships, assignments: uniqueAssignments, leaveRequests, leftAssignments };
   }
 
   function write(data) {
@@ -412,6 +416,11 @@ export function createCollaborationStore({
         const project = foreignProject(item.ownerId, item.projectId);
         return project ? [{ ...project, memberRole: item.memberRole, assignedMissionIds: assignedFor(data, item.ownerId, item.projectId, user.id) }] : [];
       });
+    },
+
+    listLeftAssignments(expectedUserId) {
+      const user = actor(expectedUserId);
+      return clone(read().leftAssignments.filter(item => item.memberId === user.id));
     },
 
     listMyAssignments(expectedUserId) {
@@ -782,6 +791,10 @@ export function createCollaborationStore({
       const assignment = data.assignments.find(item => sameProject(item, ownerId, projectId)
         && item.memberId === user.id && item.missionId === missionId && (role === undefined || sameRole(item.role, role)));
       if (!assignment) throw new Error('This mission is no longer assigned to you.');
+      const project = foreignProject(ownerId, projectId);
+      data.leftAssignments.push({ ...assignment, ...allocationDetails(data, assignment),
+        project, mission: canonicalMission(project, missionId), joinedAt: member.joinedAt,
+        expiresAt: null, status: 'left', workStatus: 'idle', leftAt: timestamp() });
       data.assignments = data.assignments.filter(item => item.id !== assignment.id);
       data.leaveRequests = data.leaveRequests.filter(item => item.assignmentId !== assignment.id);
       if (!data.assignments.some(item => sameProject(item, ownerId, projectId) && item.memberId === user.id)) member.status = 'removed';

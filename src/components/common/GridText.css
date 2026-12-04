@@ -1,0 +1,84 @@
+.grid-text {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.grid-text:focus-visible {
+  outline: 2px solid #7cdeee;
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+
+.grid-text-tooltip {
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  position: fixed;
+  z-index: 3000;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 6px 9px;
+  border: 1px solid #43647b;
+  border-radius: 6px;
+  background: #172638;
+  box-shadow: 0 8px 28px #02061780;
+  color: #ecf5ff;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+html body .grid-text--wrapped, html body #root .app-shell .grid-text--wrapped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--text-lines, 2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.grid-text-tooltip::before {
+  content: '';
+  position: absolute;
+  left: var(--tooltip-arrow, 20px);
+  width: 8px;
+  height: 8px;
+  background: #172638;
+  transform: translateX(-50%) rotate(45deg);
+}
+.grid-text-tooltip-content {
+  display: block;
+  max-height: min(280px, calc(100dvh - 72px));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.grid-text-tooltip[data-placement="bottom"]::before { top: -5px; border-top: 1px solid #43647b; border-left: 1px solid #43647b; }
+.grid-text-tooltip[data-placement="top"]::before { bottom: -5px; border-bottom: 1px solid #43647b; border-right: 1px solid #43647b; }
+
+html body [role="tooltip"] {
+  box-sizing: border-box;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 6px 9px;
+  border: 1px solid #43647b;
+  border-radius: 6px;
+  background: #172638;
+  box-shadow: 0 8px 28px #02061780;
+  color: #ecf5ff;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,5 @@
+import { PersonLink } from '../../../components/common/PersonLink.jsx'
+import { GridText } from '../../../components/common/GridText.jsx'
 import { compareCollectionValues } from '../services/collection_sort.js';
 import { formatOfferedPercentage } from '../services/opportunity_rewards.js';
 import { PercentageAllocated } from '../components/PercentageAllocated.jsx';
@@ -34,7 +36,7 @@ export function MissionOpportunityDetails({ opportunity }) {
     <dl className="mission-preview-context">
       <div><dt>Project</dt><dd>{opportunity.project?.name}</dd></div>
       <div><dt>Roadmap</dt><dd>{roadmapName(opportunity)}</dd></div>
-      <div><dt>Founder / owner</dt><dd>{ownerName(opportunity)}</dd></div>
+      <div><dt>Founder / owner</dt><dd><PersonLink userId={opportunity.ownerId} name={ownerName(opportunity)} /></dd></div>
       <div><dt><PercentageAllocated label="Percentage allocated" percentage={opportunity.allocationPercentage} missionPoints={opportunity.actualMissionPoints ?? opportunity.mission?.labxPoints ?? 100} /></dt><dd className="mission-reward"><Coins size={16} aria-hidden="true" />{formatOfferedPercentage(opportunity.allocationPercentage)}</dd></div>
       {opportunity.rewardModel === 'equal-share' && opportunity.contributorCount > 0 && Number.isFinite(opportunity.rewardPoints) && <div><dt>Contributor points</dt><dd>{opportunity.rewardPoints} LabX points</dd></div>}
       {opportunity.contributorCapacity && <div><dt>Contributor places</dt><dd>{opportunity.filledPlaces || 0} / {opportunity.contributorCapacity}</dd></div>}
@@ -106,16 +108,15 @@ export function AvailableRoadmaps() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState(null);
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({ project: '', role: '', status: '' });
+  const [filters, setFilters] = useState({ project: '', role: '', founder: '' });
   const [sort, setSort] = useState('mission-asc');
   const snapshot = useMemo(() => {
     try { return { items: collaborationStore.listOpportunities(user.id).filter((item) => item.missionId && item.status === 'published').flatMap(item => item.roles.map(role => ({ ...item, listingKey: item.id + ':' + role, roles: [role], availableRoles: item.availableRoles.filter(value => value === role), ownRequests: item.ownRequests.filter(request => request.requestedRole === role), ownRequest: item.ownRequests.find(request => request.requestedRole === role && request.status === 'pending') || item.ownRequests.find(request => request.requestedRole === role) || null }))), error: '', revision }; }
     catch (error) { return { items: [], error: error.message, revision }; }
   }, [user.id, revision]);
   const needle = search.trim().toLocaleLowerCase();
-  const statusOf = item => item.missionCompleted ? 'completed' : item.ownRequests?.some(request => request.status === 'pending') ? 'pending' : item.availableRoles?.length === 0 ? 'filled' : 'open';
   const items = snapshot.items.filter(item => (!needle || `${missionName(item)} ${item.project?.name} ${ownerName(item)} ${item.roles.join(' ')}`.toLocaleLowerCase().includes(needle))
-    && matchesFilter(filters.project, item.projectId) && (!filters.role || filterValues(filters.role).some(role => item.roles.includes(role))) && matchesFilter(filters.status, statusOf(item))).sort((a, b) => {
+    && matchesFilter(filters.project, item.projectId) && (!filters.role || filterValues(filters.role).some(role => item.roles.includes(role))) && matchesFilter(filters.founder, item.ownerId)).sort((a, b) => {
       const value = item => ({ mission: missionName(item), project: item.project.name, founder: ownerName(item), role: item.roles[0], allocation: item.allocationPercentage })[sort.split('-')[0]];
       return compareCollectionValues(value(a), value(b), sort.endsWith('desc')) || a.id.localeCompare(b.id);
     });
@@ -139,17 +140,17 @@ export function AvailableRoadmaps() {
       <CollectionToolbar description="Find a mission and join its team." label="mission opportunities" search={search} onSearch={value => { setSearch(value); updatePage(1); }} values={filters} fields={[
         { key: 'project', label: 'Project', options: [['', 'All projects'], ...projects] },
         { key: 'role', label: 'Role', options: [['', 'All roles'], ...roles] },
-        { key: 'status', label: 'Status', options: [['', 'All statuses'], ['open', 'Open'], ['filled', 'Filled'], ['pending', 'Request pending'], ['completed', 'Completed']] },
+        { key: 'founder', label: 'Founder', options: [['', 'All founders'], ...[...new Map(snapshot.items.map(item => [item.ownerId, ownerName(item)])).entries()]] },
       ]} onApply={next => { setFilters(next); updatePage(1); }} />
     </div>
     {snapshot.error && <p className="roadmap-team-error" role="alert">{snapshot.error}</p>}
     {items.length ? <><div className="projects-list" role="region" aria-label="Mission opportunities list" tabIndex={0}><table className="projects-table mission-requests-table mission-opportunities-table"><caption className="projects-sr-only">Mission opportunities</caption>
       <thead><tr>{[['mission', 'Mission'], ['project', 'Project'], ['founder', 'Founder'], ['role', 'Role'], ['allocation', 'Percentage allocated']].map(([field, label]) => <SortColumn key={field} field={field} label={label} accessory={field === 'allocation' ? <PercentageAllocated iconOnly /> : undefined} sort={sort} onSort={value => { setSort(value); updatePage(1); }} />)}</tr></thead>
       <tbody>{items.slice(from - 1, to).map(opportunity => <tr className="project-row mission-opportunity-row mission-clickable-row" key={opportunity.listingKey} tabIndex={0} aria-label={`Open ${missionName(opportunity)} in ${opportunity.project?.name}`} onClick={() => setSelectedId(opportunity.listingKey)} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); setSelectedId(opportunity.listingKey); } }}>
-        <th scope="row" data-label="Mission"><button className="project-row__title-link" type="button" onClick={() => setSelectedId(opportunity.listingKey)}>{missionName(opportunity)}</button></th>
-        <td data-label="Project"><div className="mission-request-cell"><strong>{opportunity.project?.name}</strong><small>{roadmapName(opportunity)}</small></div></td>
-        <td data-label="Founder">{ownerName(opportunity)}</td>
-        <td data-label="Role"><div className="mission-role-tags"><span>{opportunity.roles[0]}</span></div></td>
+        <th scope="row" data-label="Mission"><button className="project-row__title-link" type="button" onClick={() => setSelectedId(opportunity.listingKey)}><GridText>{missionName(opportunity)}</GridText></button></th>
+        <td data-label="Project"><div className="mission-request-cell"><strong><GridText>{opportunity.project?.name}</GridText></strong><small><GridText>{roadmapName(opportunity)}</GridText></small></div></td>
+        <td data-label="Founder"><PersonLink userId={opportunity.ownerId} name={ownerName(opportunity)}><GridText>{ownerName(opportunity)}</GridText></PersonLink></td>
+        <td data-label="Role"><div className="mission-role-tags"><span><GridText>{opportunity.roles[0]}</GridText></span></div></td>
         <td data-label="Percentage allocated"><span className="mission-reward">{formatOfferedPercentage(opportunity.allocationPercentage)}</span></td>
       </tr>)}</tbody></table></div><ProjectsPagination itemLabel="missions" total={items.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} /></> : !snapshot.error && <div className="roadmap-collaboration-empty">{needle || Object.values(filters).some(Boolean) ? 'No missions match your search or filters.' : 'No mission opportunities have been published yet. Roadmap owners can publish opportunities from a mission popup.'}</div>}
     {selected && <MissionOpportunityPreview key={`${user.id}:${selected.id}`} opportunity={selected} user={user} onClose={() => setSelectedId(null)} />}

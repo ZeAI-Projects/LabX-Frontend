@@ -19,3 +19,9 @@
   .events-list .events-list-row--compact .events-list-row__actions { margin-left: auto; }
   .events-list .events-list-row--compact .events-list-row__actions .events-button { min-height: 40px; }
 }
+
+.events-list .events-list-row.events-list-row--compact { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.events-list .events-list-row__labels { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: nowrap; grid-column: 2; grid-row: 1; }
+.events-list .events-list-row__labels .events-status { white-space: nowrap; }
+.events-list .events-list-row__trailing { grid-row: 2; }
+@media (max-width: 600px) { .events-list .events-list-row__labels { gap: 4px; } .events-list .events-list-row__labels .events-status { font-size: 9px; } .events-list .events-list-row--compact .events-list-facts { grid-column: 1 / -1; } .events-list .events-list-row--compact .events-list-row__trailing { grid-row: 3; grid-column: 1 / -1; } }

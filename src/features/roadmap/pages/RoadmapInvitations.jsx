@@ -1,3 +1,5 @@
+import { PersonLink } from '../../../components/common/PersonLink.jsx'
+import { GridText } from '../../../components/common/GridText.jsx'
 import { compareCollectionValues } from '../services/collection_sort.js';
 import { formatOfferedPercentage } from '../services/opportunity_rewards.js';
 import { PercentageAllocated } from '../components/PercentageAllocated.jsx';
@@ -50,7 +52,7 @@ function RequestReview({ request, user, onClose, received }) {
   return createPortal(<dialog ref={dialogRef} className="roadmap-team-dialog mission-opportunity-preview mission-reference-dialog" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }}>
     <MissionDialogHeader allocation={opportunity} mission={{ ...opportunity.mission, name: missionName(request) }} titleId={titleId} requestStatus={request.status} onClose={onClose} closeLabel={received ? 'Close invitation' : 'Close sent request'} />
     <div className="rm-dialog-content">
-    <p className="mission-preview-request"><span>{request.applicantName} · {requestedRole(request)}</span></p>
+    <p className="mission-preview-request"><span><PersonLink userId={request.applicantId || request.inviter?.id} name={request.applicantName} /> · {requestedRole(request)}</span></p>
     <MissionOpportunityDetails opportunity={opportunity} />
     <section className="mission-preview-section"><h3>{isInvitation(request) ? 'Invitation message' : 'Applicant message'}</h3><p>{request.message || 'No additional message.'}</p></section>
     <p className="mission-request-note">Requested {collaborationDate(request.createdAt)}{request.respondedAt && ` · Reviewed ${collaborationDate(request.respondedAt)}`}</p>
@@ -65,11 +67,11 @@ function RequestReview({ request, user, onClose, received }) {
 
 function RequestRow({ request, received, onReview }) {
   return <tr className="project-row mission-clickable-row" tabIndex={0} onClick={event => { if (!event.target.closest('button,a')) onReview(request.id); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); onReview(request.id); } }} aria-label={`${received ? request.applicantName : request.project.name}: ${missionName(request)}, ${requestedRole(request)}`}>
-      {received && <td data-label="Applicant"><div className="mission-request-cell"><strong>{request.applicantName}</strong><small>{isInvitation(request) ? 'Mission invitation' : 'Join request'} - {collaborationDate(request.createdAt)}</small></div></td>}
-      <td data-label="Project / roadmap"><div className="mission-request-cell"><strong>{request.project.name}</strong><small>{request.opportunity?.roadmapName || `${request.project.name} Roadmap`}</small></div></td>
-      <th scope="row" data-label="Mission"><div className="mission-request-cell"><button type="button" className="project-row__title-link" onClick={event => { event.stopPropagation(); onReview(request.id); }}>{missionName(request)}</button></div></th>
-      {!received && <td data-label="Owner"><span className="project-row__creator">{request.project.created_by || 'Roadmap owner'}</span></td>}
-      <td data-label="Requested role"><div className="mission-request-cell">{requestedRole(request)}</div></td>
+      {received && <td data-label="Applicant"><div className="mission-request-cell"><strong><PersonLink userId={request.applicantId || request.inviter?.id} name={request.applicantName}><GridText>{request.applicantName}</GridText></PersonLink></strong><small><GridText>{`${isInvitation(request) ? 'Mission invitation' : 'Join request'} - ${collaborationDate(request.createdAt)}`}</GridText></small></div></td>}
+      <td data-label="Project / roadmap"><div className="mission-request-cell"><strong><GridText>{request.project.name}</GridText></strong><small><GridText>{request.opportunity?.roadmapName || `${request.project.name} Roadmap`}</GridText></small></div></td>
+      <th scope="row" data-label="Mission"><div className="mission-request-cell"><button type="button" className="project-row__title-link" onClick={event => { event.stopPropagation(); onReview(request.id); }}><GridText>{missionName(request)}</GridText></button></div></th>
+      {!received && <td data-label="Owner"><span className="project-row__creator"><PersonLink userId={request.ownerId || request.project.owner_id} name={request.project.created_by || 'Roadmap owner'}><GridText>{request.project.created_by || 'Roadmap owner'}</GridText></PersonLink></span></td>}
+      <td data-label="Requested role"><div className="mission-request-cell"><GridText>{requestedRole(request)}</GridText></div></td>
       <td data-label="Percentage allocated"><span className="mission-reward">{formatOfferedPercentage(request.opportunity?.allocationPercentage)}</span></td>
       <td data-label="Status"><RequestStatus status={request.status} acceptedLabel="Accepted" /></td>
   </tr>;
@@ -114,7 +116,7 @@ export function RoadmapInvitations({ sent = false }) {
       <h2>{sent ? 'Sent Requests' : 'Invitations'}</h2>
       <CollectionToolbar description={sent ? "Track your requests to join missions." : "Review invitations and mission requests."} label={sent ? 'sent requests' : 'invitations'} search={search} onSearch={value => { setSearch(value); updatePage(1); }} values={filters} fields={[
         { key: 'project', label: 'Project', options: [['', 'All projects'], ...projects] },
-        { key: 'role', label: 'Role', options: [['', 'All roles'], ...roles] },
+        { key: 'role', label: 'Requested role', options: [['', 'All roles'], ...roles] },
         { key: 'status', label: 'Status', options: [['', 'All statuses'], ['pending', 'Pending'], ['accepted', 'Accepted'], ['declined', 'Declined']] },
       ]} onApply={next => { setFilters(next); updatePage(1); }} />
     </div>

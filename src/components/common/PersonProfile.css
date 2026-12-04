@@ -1,0 +1,5 @@
+.person-profile-dialog { width: min(1000px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0 20px 20px; overflow: auto; border: 1px solid #40576e; border-radius: 16px; background: #0e1726; color: #e2e8f0; box-shadow: 0 28px 90px #0008; }
+.person-profile-dialog::backdrop { background: #020711b8; backdrop-filter: blur(4px); }
+.person-profile-dialog__header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 12px 0; background: #0e1726; color: #a0dce8; font-size: 13px; font-weight: 600; }
+.person-profile-dialog .pf-page { padding: 0; }
+@media (max-width: 600px) { .person-profile-dialog { padding: 0 12px 12px; } }

@@ -11,6 +11,13 @@ const draft = project(3, { name: 'Learning Loop', draft: { answers: { q1: 2 } } 
 const completed = project(4, { name: 'Education Connect', assessment_completed: true, assessment_result: { domain: 'Education' }, roadmap_snapshot: { isComplete: true } });
 const projects = [ready, pending, draft, completed];
 
+test('date filters include both boundary days and combine with status and domain', () => {
+  assert.deepEqual(selectProjects(projects, { startDate: '2026-10-02', endDate: '2026-10-03', sort: 'oldest' }).items.map(item => item.id), ['2', '3']);
+  assert.deepEqual(selectProjects(projects, { startDate: '2026-10-03', endDate: '2026-10-03', domain: 'Education', status: 'pending' }).items.map(item => item.id), ['3']);
+  assert.equal(selectProjects(projects, { startDate: '2026-11-01' }).total, 0);
+  assert.equal(selectProjects([project(8, { created_at: null })], { endDate: '2026-12-04' }).total, 0);
+});
+
 test('status and domains reflect assessment drafts and actual roadmap completion', () => {
   assert.deepEqual(projects.map((value) => projectDetails(value).status), ['ready', 'pending', 'pending', 'completed']);
   assert.equal(projectDetails(draft).answeredCount, 1);

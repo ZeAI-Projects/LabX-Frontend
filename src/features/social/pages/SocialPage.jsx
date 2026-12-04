@@ -1,3 +1,4 @@
+import { PersonLink } from '../../../components/common/PersonLink.jsx'
 import { useState } from 'react'
 import { Heart, MessageCircle, Users } from 'lucide-react'
 import { Navigate, useSearchParams } from 'react-router-dom'
@@ -12,7 +13,7 @@ function PostCard({ post, author }) {
   return <article className="social-post">
     <header className="social-post__author">
       <ProfileAvatar profile={author} small />
-      <div><strong>{author.full_name}</strong><span>@{author.username}</span></div>
+      <div><strong><PersonLink userId={author.id} name={author.full_name} /></strong><span>@{author.username}</span></div>
       <time>{post.time}</time>
     </header>
     <p className="social-post__content">{post.content}</p>
@@ -35,9 +36,9 @@ export function SocialPage() {
 
   return <section className="social-page">
     <header className="social-page__heading">
-      <span className="social-page__eyebrow"><Users size={15} aria-hidden="true" />Demo community</span>
+      <span className="social-page__eyebrow"><Users size={15} aria-hidden="true" />Community</span>
       <h2>Community updates</h2>
-      <p>Sample updates from the ventures in your review account.</p>
+      <p>Updates from the ventures in your community.</p>
     </header>
     {myPosts && <header className="social-page__view-heading"><h2>My Posts</h2><p>Your posts shared with the LabX community.</p></header>}
     <section className="social-page__feed" aria-label={myPosts ? 'My posts' : 'Social posts'}>

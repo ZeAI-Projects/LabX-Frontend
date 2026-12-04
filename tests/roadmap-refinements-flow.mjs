@@ -181,12 +181,12 @@ try {
   await page.getByRole('button', { name: 'Leave this mission', exact: true }).click();
   await leaveConfirmation.getByRole('button', { name: 'Yes, leave', exact: true }).click();
   await page.waitForURL('**/roadmap?view=joined');
-  assert.equal(await joined.count(), 0);
+  await joined.getByText('Left', { exact: true }).waitFor();
   assert.equal(await page.locator('.roadmap-exit-dialog').count(), 0);
   await page.reload();
   await page.locator('.roadmap-collection-toolbar').waitFor();
-  assert.equal(await joined.count(), 0, 'Exited assignment stays removed');
-  const sample = page.locator('.projects-table--assignments tbody tr').first();
+  assert.equal(await joined.locator('.projects-assignment-exit button').isDisabled(), true, 'Exited assignment stays idle');
+  const sample = page.locator('.projects-table--assignments tbody tr:not(.is-left)').first();
   const sampleName = await sample.locator('[data-label="Project"]').innerText();
   await sample.locator('.projects-assignment-exit button').click();
   await leaveConfirmation.getByRole('button', { name: 'Close leave confirmation', exact: true }).click();
@@ -197,7 +197,7 @@ try {
   await page.waitForTimeout(250);
   await page.reload();
   await page.locator('.roadmap-collection-toolbar').waitFor();
-  assert.equal(await page.locator('.projects-table--assignments tbody tr').filter({ hasText: sampleName }).count(), 0);
+  await page.locator('.projects-table--assignments tbody tr').filter({ hasText: sampleName }).getByText('Left', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log('PASS: matching publish/invite dialogs, X-only filters, unclipped mission hover, rectangular previews, Yes/Back exits and responsive layouts.');
 } catch (error) { await shot('failure').catch(() => {}); throw error; }

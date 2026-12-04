@@ -1,3 +1,4 @@
+import { PersonLink } from '../../../components/common/PersonLink.jsx'
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { MissionPoints } from './MissionPoints.jsx';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -270,7 +271,7 @@ export function RoadmapJourney({
       {headerBar && <div className="rmj-breadcrumb">{pageEntry ? <div className="rmj-breadcrumb-context"><BackControl label="Back to journey" onClick={() => setLevelPageId(null)} /></div> : headerBar}</div>}
       {project.memberView && <div className="rmj-title-row">
         <div className="rmj-project-title">
-          <span className="rmj-eyebrow">{`${project.founderName || project.created_by || 'Founder'} Roadmap`}</span>
+          <span className="rmj-eyebrow"><PersonLink userId={project.owner_id || project.ownerId} name={project.founderName || project.created_by || 'Founder'} /> Roadmap</span>
         </div>
       </div>}
       <nav className="rmj-stage-track" aria-label="Stage progression">

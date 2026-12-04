@@ -1,6 +1,9 @@
+import { GridText } from '../../../components/common/GridText.jsx'
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
 import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
+import { FilterDateField } from '../../../components/common/FilterDateField.jsx'
+import { dateFilterRange } from '../../../components/common/dateFilterRange.js'
 import { ProjectsPagination } from '../../projects/components/ProjectsCollectionControls.jsx'
 import { PROJECTS_PER_PAGE as PAGE_SIZE } from '../../projects/services/project_list.js'
 import '../../projects/components/Projects.css'
@@ -13,7 +16,7 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'bas
 function descriptionFor(session) {
   const content = session.messages.findLast(message => message.role === 'user')?.content
   if (!content) return 'No message description available.'
-  return content.length > 180 ? `${content.slice(0, 177).trimEnd()}...` : content
+  return content
 }
 
 function createdLabel(value) {
@@ -28,23 +31,22 @@ function timestamp(value) {
 
 function ChatDateFilter({ dates, onApply }) {
   const [draft, setDraft] = useState(dates)
-  const invalid = Boolean(draft.start && draft.end && draft.start > draft.end)
+  const { today, startMax, endMin, error } = dateFilterRange(draft.start, draft.end)
+  const invalid = Boolean(error)
 
   return <FilterPopover label="Toggle chat filters" count={Number(Boolean(dates.start)) + Number(Boolean(dates.end))}
-    onOpen={() => setDraft(dates)} onApply={() => onApply(draft)} applyDisabled={invalid}
-    note={invalid ? 'End date must be on or after start date.' : undefined}
+    onOpen={() => setDraft(dates)} onApply={() => { if (!invalid) onApply(draft) }} applyDisabled={invalid}
+    note={error}
     onClear={() => { setDraft(EMPTY_DATES); onApply(EMPTY_DATES) }}>
-    <label>Start date<input type="date" value={draft.start} max={draft.end || undefined}
-      onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
-    <label>End date<input type="date" value={draft.end} min={draft.start || undefined}
-      onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
+    <FilterDateField label="Start date" value={draft.start} max={startMax} onChange={start => setDraft({ ...draft, start })} />
+    <FilterDateField label="End date" value={draft.end} min={endMin} max={today} onChange={end => setDraft({ ...draft, end })} />
   </FilterPopover>
 }
 
 function SortableHeader({ field, sort, direction, onSort, children }) {
   const ariaSort = sort === field ? direction === 'asc' ? 'ascending' : 'descending' : 'none'
   const SortIcon = sort === field ? direction === 'asc' ? ArrowUp : ArrowDown : ArrowUpDown
-  return <th scope="col" aria-sort={ariaSort}><button className="chats-table-sort" type="button" aria-pressed={sort === field} onClick={() => onSort(field)}>{children}<SortIcon size={14} aria-hidden="true"/></button></th>
+  return <th scope="col" aria-sort={ariaSort}><button className="chats-table-sort" type="button" aria-pressed={sort === field} onClick={() => onSort(field)}><span className="grid-sort-label" title={String(children)}>{children}</span><SortIcon size={14} aria-hidden="true"/></button></th>
 }
 
 function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
@@ -79,10 +81,10 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
           <button className="sharp-icon-button" type="submit" aria-label="Save chat name" disabled={busy || !title.trim()}><Check size={16}/></button>
           <button className="sharp-icon-button" type="button" aria-label="Cancel rename" onClick={() => { setTitle(session.title); setEditing(false) }}><X size={16}/></button>
         </form>
-        : <button type="button" className="chats-table__title" disabled={!canOpen} onClick={() => onOpen(session.id)}>{session.title}</button>}
+        : <button type="button" className="chats-table__title" disabled={!canOpen} onClick={() => onOpen(session.id)}><GridText>{session.title}</GridText></button>}
     </th>
-    <td className="chats-table__description" data-label="Description" title={description}>{description}</td>
-    <td className="chats-table__date" data-label="Created at"><time dateTime={session.createdAt}>{createdLabel(session.createdAt)}</time></td>
+    <td className="chats-table__description" data-label="Description" title={description}><GridText>{description}</GridText></td>
+    <td className="chats-table__date" data-label="Created at"><time dateTime={session.createdAt} title={createdLabel(session.createdAt)}>{createdLabel(session.createdAt)}</time></td>
     <td className="chats-table__actions" data-label="Actions">
       {deleting
         ? <div className="chats-table__confirm"><span>Delete?</span><button type="button" className="chats-table__confirm-delete" onClick={confirmDelete} disabled={busy}>Delete</button><button type="button" onClick={() => setDeleting(false)} disabled={busy}>Cancel</button></div>

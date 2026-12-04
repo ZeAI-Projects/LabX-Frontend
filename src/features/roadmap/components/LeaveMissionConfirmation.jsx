@@ -15,7 +15,7 @@ export function LeaveMissionConfirmation({ missionName, busy, error, onBack, onC
   return createPortal(<dialog ref={dialogRef} className="roadmap-team-dialog roadmap-leave-confirmation" aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy) onBack(); }}>
     <PopupCloseButton label="Close leave confirmation" autoFocus disabled={busy} onClick={onBack} />
     <h2 id={titleId}>Leave this mission?</h2>
-    <p>Are you sure you want to leave <strong>{missionName}</strong>? It will be removed from Joined as Member.</p>
+    <p>Are you sure you want to leave <strong>{missionName}</strong>? It will be marked as Left and you will no longer be able to work on it.</p>
     {error && <p className="roadmap-team-error" role="alert">{error}</p>}
     <div className="roadmap-leave-confirmation-actions">
 

@@ -9,7 +9,6 @@ import { useProjects } from '../features/projects/hooks/use_projects.js'
 import { ASSESSMENT_QUESTIONS, validateAssessmentStep } from '../features/assessment/services/mock_assessment.js'
 import { legacyJoinRoadmapUrl } from '../features/roadmap/services/join_roadmap_navigation.js'
 import { getLoginDestination } from '../utils/onboarding.js'
-import { REVIEW_DEMO_ID } from '../features/authentication/services/review_demo_config.js'
 import { getCompanionRoadmapRoute, getCompanionUrl } from '../features/companion/services/companion_navigation.js'
 import { ROADMAP_VISUAL_JOINED_DATA, ROADMAP_VISUAL_MY_DATA } from '../features/projects/services/roadmap_visual_mock_data.js'
 import { getMockProjectMission } from '../features/roadmap/services/mock_roadmap.js'
@@ -32,7 +31,6 @@ const AchievementsPage = lazyPage(() => import('../features/achievements/pages/A
 const LeaderboardPage = lazyPage(() => import('../features/leaderboard/pages/LeaderboardPage.jsx'), 'LeaderboardPage')
 const EventsPage = lazyPage(() => import('../features/events/pages/EventsPage.jsx'), 'EventsPage')
 const ProfilePage = lazyPage(() => import('../features/profile/pages/ProfilePage.jsx'), 'ProfilePage')
-const SocialPage = lazyPage(() => import('../features/social/pages/SocialPage.jsx'), 'SocialPage')
 const ProjectsPage = lazyPage(() => import('../features/projects/pages/ProjectsPage.jsx'), 'ProjectsPage')
 const NewProjectPage = lazyPage(() => import('../features/projects/pages/NewProjectPage.jsx'), 'NewProjectPage')
 const JoinedRoadmapRoute = lazyPage(() => import('../features/roadmap/pages/JoinedRoadmaps.jsx'), 'JoinedRoadmapRoute')
@@ -62,11 +60,6 @@ function ProtectedAppLayout() {
 function FounderFeature() {
   const { user } = useAuth()
   return user.role === 'founder' ? <FeaturePlaceholder /> : <Navigate to="/dashboard" replace />
-}
-
-function SocialPreview() {
-  const { user } = useAuth()
-  return user.id === REVIEW_DEMO_ID ? <SocialPage /> : <FeaturePlaceholder />
 }
 
 function FounderOnly({ children }) {
@@ -252,7 +245,7 @@ export default function AppRouter() {
           <Route path="/notifications" element={<Navigate to="/dashboard?notifications=1" replace />} />
           <Route path="/leaderboard" element={<FounderOnly><LeaderboardPage /></FounderOnly>} />
           <Route path="/guild" element={<FounderFeature />} />
-          <Route path="/social" element={<FounderOnly><SocialPreview /></FounderOnly>} />
+          <Route path="/social" element={<FounderFeature />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

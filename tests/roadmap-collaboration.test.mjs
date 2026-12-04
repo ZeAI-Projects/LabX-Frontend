@@ -164,8 +164,13 @@ test('members leave assignments immediately, with remaining roles and other memb
   app.store.leaveAssignment(app.project.id, alice.id, 'discover-l1-m2', bob.id, 'Designer');
   assert.deepEqual(app.reload().listMyAssignments(bob.id), []);
   assert.deepEqual(app.reload().listJoinedProjects(bob.id), []);
+  const left = app.reload().listLeftAssignments(bob.id);
+  assert.equal(left.length, 2, 'Both exited roles remain in history');
+  assert.ok(left.every(item => item.status === 'left' && item.workStatus === 'idle'));
+  assert.equal(left[0].project.name, app.project.name);
   assert.throws(() => app.store.getAccess(app.project.id, alice.id, bob.id), /no longer|access|joined/i);
   app.signIn(alice);
+  assert.deepEqual(app.store.listLeftAssignments(alice.id), [], 'Exit history is scoped to the signed-in member');
   assert.equal(app.store.getTeam(app.project.id, alice.id).leaveRequests.length, 0);
   assert.equal(app.store.listAssignments(app.project.id, alice.id, alice.id)[0].memberId, carol.id);
 });

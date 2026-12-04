@@ -1,3 +1,4 @@
+import { GridText } from '../../../components/common/GridText.jsx'
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import collaborationPhoto from '../assets/collaboration.jpg'
@@ -79,11 +80,11 @@ function EventFacts({ event }) {
       <div><dt><Clock size={14} aria-hidden="true" />Ends</dt><dd><time dateTime={event.endsAt}>{formatDate(event.endsAt)}</time> IST</dd></div>
       <div><dt><MapPin size={14} aria-hidden="true" />{event.format}</dt><dd>{event.location}</dd></div>
       {event.deadline && <div><dt>Register by</dt><dd><time dateTime={event.deadline}>{formatDate(event.deadline)}</time> IST</dd></div>}
-      <div><dt>Eligibility</dt><dd>{event.eligibility}</dd></div>
+      <div><dt>Eligibility</dt><dd><GridText>{event.eligibility}</GridText></dd></div>
       {event.type !== 'announcement' && <div><dt>Registration</dt><dd>{event.registrationMethod === 'external' ? 'External organizer' : 'On LabX'}</dd></div>}
       {event.fee && <div><dt>Fee</dt><dd>{event.fee}</dd></div>}
       {event.prize && <div><dt>Prizes & benefits</dt><dd>{event.prize}</dd></div>}
-      {event.capacity != null && <div><dt>Availability</dt><dd>{event.available} of {event.capacity} sample places available</dd></div>}
+      {event.capacity != null && <div><dt>Availability</dt><dd>{event.available} of {event.capacity} places available</dd></div>}
       <div><dt>Time zone</dt><dd>India Standard Time · Asia/Kolkata (UTC+05:30)</dd></div>
       <div><dt>Contact</dt><dd>{event.contact}</dd></div>
     </dl>
@@ -341,13 +342,13 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
         {panel === 'details' && <>
           <p className="events-dialog__description">{event.description}</p>
           <div className="events-save-action"><button type="button" className="events-button events-save-button" aria-pressed={saved} aria-label={`${saved ? 'Remove saved event' : 'Save event'}: ${event.title}`} onClick={toggleSaved}>{saved ? <BookmarkCheck size={17} aria-hidden="true" /> : <Bookmark size={17} aria-hidden="true" />}{saved ? 'Saved' : 'Save event'}</button><p className="events-note">{saved ? 'In your Saved Events.' : 'Save for later, without registering.'}</p></div>
-          {event.sponsored && <p className="events-sponsored"><Sparkles size={16} aria-hidden="true" /><span>Sponsored by {event.sponsor}. This is a sample sponsored listing.</span></p>}
+          {event.sponsored && <p className="events-sponsored"><Sparkles size={16} aria-hidden="true" /><span>Sponsored by {event.sponsor}.</span></p>}
           <EventFacts event={event} />
           <section className="events-schedule" aria-labelledby="event-schedule"><h3 id="event-schedule">Schedule</h3><p>{event.schedule}</p></section>
           {event.requirements && <section className="events-schedule" aria-labelledby="event-requirements"><h3 id="event-requirements">What you need</h3>{Array.isArray(event.requirements) ? <ul>{event.requirements.map((item) => <li key={item}>{item}</li>)}</ul> : <p>{event.requirements}</p>}</section>}
-          {event.format !== 'In person' && event.type !== 'announcement' && <p className="events-note">This sample listing does not provide a live meeting room.</p>}
+          {event.format !== 'In person' && event.type !== 'announcement' && <p className="events-note">Meeting details will be shared by the organizer.</p>}
           {registration && <section className="events-registration" aria-label="Your registration">
-            <div className="events-registration__heading"><span className="events-section-icon">{confirmed ? <CheckCircle2 size={21} aria-hidden="true" /> : <Clock size={21} aria-hidden="true" />}</span><div><h3>{confirmed ? 'Registered' : 'Registration pending'}</h3><p>{confirmed ? external ? 'External confirmation · Self-reported' : 'Registration saved' : 'Continue the external registration preview below.'}</p></div><span className="events-tag events-tag--green">{trackingStatus}</span></div>
+            <div className="events-registration__heading"><span className="events-section-icon">{confirmed ? <CheckCircle2 size={21} aria-hidden="true" /> : <Clock size={21} aria-hidden="true" />}</span><div><h3>{confirmed ? 'Registered' : 'Registration pending'}</h3><p>{confirmed ? external ? 'External confirmation · Self-reported' : 'Registration saved' : 'Continue the external registration below.'}</p></div><span className="events-tag events-tag--green">{trackingStatus}</span></div>
             <p className="events-registration__date">Saved {formatDate(registration.registeredAt)} IST</p>
             {registration.confirmationReference && <p className="events-note">Your reference: <strong>{registration.confirmationReference}</strong></p>}
             {confirmed && <>
@@ -363,25 +364,25 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
           {outcome && confirmed && <OutcomeSummary outcome={outcome} onEdit={() => showPanel('participation')} onCopy={copyParticipation} copying={copying} />}
           {!confirmed && event.type !== 'announcement' && <div className="events-register-action">
             <button type="button" className="events-button events-button--primary" disabled={!availability.allowed} onClick={startRegistration}>{external && availability.allowed ? <ExternalLink size={16} aria-hidden="true" /> : <Ticket size={16} aria-hidden="true" />}{availability.label}</button>
-            {!availability.allowed ? <p className="events-note">{availability.label === 'Not eligible' ? `This listing is for ${event.eligibility.toLowerCase()}.` : 'Registration is unavailable for this listing.'}</p> : <p className="events-note">{external ? 'External registration preview. Your saved confirmation is self-reported; no real payment is processed.' : 'Registration is saved locally. It does not reserve a place with the organizer.'}</p>}
+            {!availability.allowed ? <p className="events-note">{availability.label === 'Not eligible' ? `This listing is for ${event.eligibility.toLowerCase()}.` : 'Registration is unavailable for this listing.'}</p> : <p className="events-note">{external ? 'Your saved external confirmation is self-reported.' : 'Registration is saved locally. It does not reserve a place with the organizer.'}</p>}
           </div>}
           <footer className="events-dialog__footer"><button type="button" className="events-text-button" onClick={() => showPanel('report')}><Flag size={15} aria-hidden="true" />Report listing</button></footer>
         </>}
         {panel === 'confirm' && <form onSubmit={register}>
           <div className="events-confirm-preview"><span className="events-section-icon"><Ticket size={24} aria-hidden="true" /></span><div><span className="events-eyebrow">Your next opportunity</span><h3>{event.title}</h3><p className="events-confirm-time"><Calendar size={16} aria-hidden="true" />{formatDate(event.startsAt)} IST</p></div></div>
           <p className="events-dialog__description">Save this event to your personal tracker?</p>
-          <p className="events-note">This is a mock registration saved to your account on this browser. It does not reserve a real place or send anything to the organizer.</p>
+          <p className="events-note">Your registration will be saved to this account.</p>
           <div className="events-dialog__actions"><button type="button" className="events-button" onClick={() => showPanel('details')}>Cancel</button><button type="submit" className="events-button events-button--primary" disabled={!availability.allowed}>Confirm registration</button></div>
           {!availability.allowed && <p className="events-note">{availability.label}</p>}
         </form>}
         {panel === 'external' && <form onSubmit={confirmExternal}>
           <p className="events-dialog__description">{event.title}</p>
           <ol className="events-external-steps">
-            <li><span className="events-step-number" aria-hidden="true">01</span><div><h3>Preview the external destination</h3><p>These links open a sample destination. They cannot register you or accept payment.</p><div className="events-inline-actions">
-              {availability.allowed && registrationUrl ? <a className="events-button" href={registrationUrl} target="_blank" rel="noopener noreferrer">Open External Link<ExternalLink size={15} aria-hidden="true" /><span className="events-sr-only"> · opens a new tab</span></a> : <span className="events-note">The external registration preview is unavailable.</span>}
-              {availability.allowed && paymentUrl && <a className="events-button" href={paymentUrl} target="_blank" rel="noopener noreferrer">Open payment preview<ExternalLink size={15} aria-hidden="true" /><span className="events-sr-only"> · opens a new tab</span></a>}
+            <li><span className="events-step-number" aria-hidden="true">01</span><div><h3>Open the organizer website</h3><p>Visit the organizer website for registration details.</p><div className="events-inline-actions">
+              {availability.allowed && registrationUrl ? <a className="events-button" href={registrationUrl} target="_blank" rel="noopener noreferrer">Open External Link<ExternalLink size={15} aria-hidden="true" /><span className="events-sr-only"> · opens a new tab</span></a> : <span className="events-note">The external registration is unavailable.</span>}
+              {availability.allowed && paymentUrl && <a className="events-button" href={paymentUrl} target="_blank" rel="noopener noreferrer">Open payment link<ExternalLink size={15} aria-hidden="true" /><span className="events-sr-only"> · opens a new tab</span></a>}
             </div></div></li>
-            <li><span className="events-step-number" aria-hidden="true">02</span><div><h3>Record your confirmation</h3><p>Enter a sample reference to try the tracker. This is your own record, not verification from the organizer or a payment provider.</p><label className="events-field"><span>Confirmation reference<span className="events-required" aria-hidden="true">*</span></span><input aria-label="Confirmation reference" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} required placeholder="e.g. REGISTRATION-01" /></label></div></li>
+            <li><span className="events-step-number" aria-hidden="true">02</span><div><h3>Record your confirmation</h3><p>Enter your confirmation reference. This is your own record, not verification from the organizer or a payment provider.</p><label className="events-field"><span>Confirmation reference<span className="events-required" aria-hidden="true">*</span></span><input aria-label="Confirmation reference" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} required placeholder="e.g. REGISTRATION-01" /></label></div></li>
           </ol>
           {!availability.allowed && <p className="events-note">{availability.label}. A new confirmation cannot be recorded.</p>}
           <div className="events-dialog__actions"><button type="submit" className="events-button events-button--primary" disabled={!availability.allowed || !reference.trim()}>Save external confirmation</button></div>
@@ -430,19 +431,19 @@ function EventCard({ event, registration, outcome, saved, user, now, onSelect, o
 
       <time className="events-date-chip" dateTime={event.startsAt} aria-label={formatDate(event.startsAt)}><span>{datePart(event.startsAt, { month: 'short' })}</span><strong>{datePart(event.startsAt, { day: '2-digit' })}</strong></time>
       {event.sponsored && <span className="events-sponsored-tag"><Sparkles size={11} aria-hidden="true" />Sponsored</span>}
-      <div className="events-card__story"><h3 id={`event-title-${event.id}`}>{event.title}</h3><p className="events-card__description">{event.description}</p></div>
+      <div className="events-card__story"><h3 id={`event-title-${event.id}`}><GridText>{event.title}</GridText></h3><p className="events-card__description"><GridText>{event.description}</GridText></p></div>
     </div>
     <div className="events-card__body">
-      <p className="events-card__organizer">{event.organizer}</p>
+      <p className="events-card__organizer"><GridText>{event.organizer}</GridText></p>
 
       <dl className="events-card-facts">
-        <div><dt><Calendar size={14} aria-hidden="true" /><span className="events-sr-only">Starts</span></dt><dd>{formatDate(event.startsAt)} IST</dd></div>
-        <div><dt><MapPin size={14} aria-hidden="true" /><span className="events-sr-only">Location</span></dt><dd>{event.format} · {event.location}</dd></div>
-        {event.deadline && <div><dt><Clock size={14} aria-hidden="true" /><span className="events-sr-only">Registration deadline</span></dt><dd>Register by {datePart(event.deadline, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} IST</dd></div>}
-        <div><dt><Users size={14} aria-hidden="true" /><span className="events-sr-only">Eligibility</span></dt><dd>{event.eligibility}</dd></div>
+        <div><dt><Calendar size={14} aria-hidden="true" /><span className="events-sr-only">Starts</span></dt><dd><GridText>{formatDate(event.startsAt)} IST</GridText></dd></div>
+        <div><dt><MapPin size={14} aria-hidden="true" /><span className="events-sr-only">Location</span></dt><dd><GridText>{`${event.format} · ${event.location}`}</GridText></dd></div>
+        {event.deadline && <div><dt><Clock size={14} aria-hidden="true" /><span className="events-sr-only">Registration deadline</span></dt><dd><GridText>Register by {datePart(event.deadline, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} IST</GridText></dd></div>}
+        <div><dt><Users size={14} aria-hidden="true" /><span className="events-sr-only">Eligibility</span></dt><dd><GridText>{event.eligibility}</GridText></dd></div>
       </dl>
-      {(event.fee || event.prize) && <div className="events-card__benefits">{event.fee && <span><Ticket size={13} aria-hidden="true" />{event.fee}</span>}{event.prize && <span className="events-card__prize"><Trophy size={13} aria-hidden="true" />{event.prize}</span>}</div>}
-      <div className="events-card__footer"><span className={`events-status${registration?.status === 'registered' ? ' events-status--registered' : ''}${outcome ? ' events-status--completed' : ''}`}>{outcome ? <Trophy size={14} aria-hidden="true" /> : registration?.status === 'registered' ? <CheckCircle2 size={14} aria-hidden="true" /> : <span className={`events-status-dot${phase === 'ongoing' ? ' events-status-dot--live' : ''}`} />}{status}{registration?.reminder && phase !== 'past' && <Bell size={14} aria-label="Reminder saved" role="img" />}</span><div className="events-card__actions"><button type="button" className="events-button events-save-button" aria-pressed={saved} aria-label={`${saved ? 'Remove saved event' : 'Save event'}: ${event.title}`} onClick={() => onSave(event, !saved)}>{saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{saved ? 'Saved' : 'Save'}</button><button type="button" className="events-button" aria-label={`View details: ${event.title}`} onClick={() => onSelect(event)}>View Details<ArrowUpRight size={15} aria-hidden="true" /></button></div></div>
+      {(event.fee || event.prize) && <div className="events-card__benefits">{event.fee && <span><Ticket size={13} aria-hidden="true" /><GridText>{event.fee}</GridText></span>}{event.prize && <span className="events-card__prize"><Trophy size={13} aria-hidden="true" /><GridText>{event.prize}</GridText></span>}</div>}
+      <div className="events-card__footer"><span className={`events-status${registration?.status === 'registered' ? ' events-status--registered' : ''}${outcome ? ' events-status--completed' : ''}`}>{outcome ? <Trophy size={14} aria-hidden="true" /> : registration?.status === 'registered' ? <CheckCircle2 size={14} aria-hidden="true" /> : <span className={`events-status-dot${phase === 'ongoing' ? ' events-status-dot--live' : ''}`} />}<GridText>{status}</GridText>{registration?.reminder && phase !== 'past' && <Bell size={14} aria-label="Reminder saved" role="img" />}</span><div className="events-card__actions"><button type="button" className="events-button events-save-button" aria-pressed={saved} aria-label={`${saved ? 'Remove saved event' : 'Save event'}: ${event.title}`} onClick={() => onSave(event, !saved)}>{saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{saved ? 'Saved' : 'Save'}</button><button type="button" className="events-button" aria-label={`View details: ${event.title}`} onClick={() => onSelect(event)}>View Details<ArrowUpRight size={15} aria-hidden="true" /></button></div></div>
     </div>
   </article>
 }
@@ -675,18 +676,17 @@ function EventsContent({ user }) {
         <EventsSearchField value={filters.query} onChange={(value) => setFilter('query', value)} onSubmit={() => changePage(1)} />
         <EventFiltersDropdown filters={filters} onChange={setFilter} onClear={clearFilters} />
       </section>
-      {filters.view === 'my' && <div className="events-my-period events-list-controls"><div><span className="events-eyebrow"><CalendarCheck2 size={16} aria-hidden="true" />Your registrations</span><p>Track upcoming plans, past events, and your participation records.</p></div><label className="events-field">Show registrations<select aria-label="My Events period" value={filters.myPeriod} onChange={(e) => setFilter('myPeriod', e.target.value)}><option value="all">All registrations</option><option value="upcoming">Upcoming events</option><option value="ongoing">Happening now</option><option value="past">Past events</option><option value="completed">Participation recorded</option></select></label></div>}
-      <div className="events-results-heading"><h3 ref={resultsHeadingRef} tabIndex={-1}>{VIEW_NAMES[filters.view]}</h3><p className="events-count" role="status">{filtered.length} {filtered.length === 1 ? 'listing' : 'listings'}{filters.view === 'my' ? ' in My Events' : ''}</p></div>
+      <section ref={resultsHeadingRef} tabIndex={-1} className="events-results" aria-label={VIEW_NAMES[filters.view]}>
       {filtered.length === 0 ? <EventEmptyState view={view} savedCount={savedCount} /> : <div key={currentPage} className="events-grid">{visible.map((event) => <EventCard key={event.id} event={event} registration={saved.registrations[event.id]} outcome={outcomes[event.id]} saved={Boolean(savedEvents[event.id])} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} />)}</div>}
-      <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} itemLabel="events" onPageChange={changePage} label="Event pages" className="events-pagination" showBoundaryControls={false} />
-      <p className="events-page-footnote"><Radio size={13} aria-hidden="true" />{saved.demoPreview ? 'Demo preview includes sample registrations and participation records · ' : 'Sample broadcast network · '}All times in IST · No real registrations, payments, or messages</p>
+      </section>
+      <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} itemLabel="events" onPageChange={changePage} label="Event pages" className="events-pagination" />
       {(collectionView || selected) && <EventsPopup dialogRef={popupRef} titleId={selected ? 'event-dialog-title' : 'events-collection-title'} returnFocusRef={resultsHeadingRef} className={collectionView ? 'events-collection-dialog' : ''} notification={<EventSaveToast key={toastId} notification={saveToast} />}>
         {collectionView && <div className="events-collection-content" hidden={Boolean(selected)}>
-          <header className="events-popup-heading">
+          <div className="events-collection-close"><PopupCloseButton label="Close events popup" autoFocus onClick={closePopup} /></div>
+          <header className="events-collection-toolbar">
             <h2 id="events-collection-title" ref={collectionHeadingRef} tabIndex={-1}>{VIEW_NAMES[collectionView]}</h2>
-            <PopupCloseButton label="Close events popup" autoFocus onClick={closePopup} />
+            <EventsSearchField label={`Search ${VIEW_NAMES[collectionView].toLowerCase()}`} placeholder="Search events..." value={collectionQuery} onChange={searchCollection} onSubmit={() => collectionHeadingRef.current?.focus({ preventScroll: true })} />
           </header>
-          <EventsSearchField label={`Search ${VIEW_NAMES[collectionView].toLowerCase()}`} placeholder={`Search ${VIEW_NAMES[collectionView].toLowerCase()}...`} value={collectionQuery} onChange={searchCollection} onSubmit={() => collectionHeadingRef.current?.focus({ preventScroll: true })} />
           {saveFeedback && <p className="events-feedback events-feedback--error" role="alert">{saveFeedback.text}</p>}
           <p className="events-collection-count" role="status">{collectionEvents.length} {collectionEvents.length === 1 ? 'event' : 'events'}</p>
           {collectionEvents.length ? <EventList events={visibleCollection} registrations={saved.registrations} outcomes={outcomes} savedEvents={savedEvents} user={user} now={now} onSelect={selectEvent} onSave={saveEvent} label={VIEW_NAMES[collectionView]} /> : <EventEmptyState view={collectionView} savedCount={savedCount} />}

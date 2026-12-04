@@ -1,3 +1,5 @@
+import { PersonLink } from '../../../components/common/PersonLink.jsx'
+import { GridText } from '../../../components/common/GridText.jsx'
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { CollectionToolbar } from '../components/CollectionToolbar.jsx';
 import { LeaveMissionConfirmation } from '../components/LeaveMissionConfirmation.jsx';
@@ -6,7 +8,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { ArrowRight, Check, LogOut, Search, X } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { ProjectsPagination, SortHeading } from '../../projects/components/ProjectsCollectionControls.jsx';
-import { formatRoadmapDate, PROJECTS_PER_PAGE, UNSET_DOMAIN, filterValues, matchesFilter } from '../../projects/services/project_list.js';
+import { formatRoadmapDate, PROJECTS_PER_PAGE, UNSET_DOMAIN, filterValues, matchesFilter, matchesDateRange } from '../../projects/services/project_list.js';
 import { collaborationStore } from '../services/roadmap_collaboration.js';
 import { CollaborationBadge, CollaborationFeedback } from '../components/CollaborationPortal.jsx';
 import { collaborationDate, useCollaborationAction, useCollaborationRefresh, useCollaborationVersion } from '../components/collaboration_ui.js';
@@ -18,8 +20,8 @@ import '../components/RoadmapTeam.css';
 import '../components/RoadmapControls.css';
 
 const roleLabel = (role) => role === 'co-founder' ? 'Co-founder' : 'Member';
-const assignmentStatuses = [['assigned', 'Assigned'], ['yet-to-complete', 'Inprogress'], ['completed', 'Completed']];
-const assignmentStatus = (assignment) => assignment.workStatus === 'completed' ? 'completed'
+const assignmentStatuses = [['assigned', 'Assigned'], ['yet-to-complete', 'Inprogress'], ['completed', 'Completed'], ['left', 'Left']];
+const assignmentStatus = (assignment) => assignment.status === 'left' ? 'left' : assignment.workStatus === 'completed' ? 'completed'
     : assignment.workStatus === 'assigned' ? 'assigned' : 'yet-to-complete';
 const assignmentStatusLabel = (status) => assignmentStatuses.find(([value]) => value === status)?.[1] || 'Inprogress';
 const assignmentColumns = [
@@ -37,7 +39,7 @@ const assignmentSortValue = (assignment, field) => ({
 })[field];
 
 function demoAssignmentsFrom(projects, leaveRequests) {
-  return projects.filter(project => !leaveRequests.has(project.id)).map((project) => {
+  return projects.map((project) => {
     const level = Number.isInteger(project.level) ? project.level : 1;
     const roadmap = createMockRoadmap({ domain: project.domain, stage: project.stage, level });
     const stage = roadmap.stages.find((item) => item.name === project.stage) || roadmap.stages[0];
@@ -52,7 +54,8 @@ function demoAssignmentsFrom(projects, leaveRequests) {
       assignedAt: project.updated_at || '',
       joinedAt: project.joinedAt || null,
       expiresAt: project.expiresAt || null,
-      workStatus: project.assignmentWorkStatus || 'assigned',
+      status: leaveRequests.has(project.id) ? 'left' : 'assigned',
+      workStatus: leaveRequests.has(project.id) ? 'idle' : project.assignmentWorkStatus || 'assigned',
       leaveRequest: leaveRequests.has(project.id) ? { status: 'pending', visualDemo: true } : null,
       project: { ...project, owner_id: '' },
       mission,
@@ -61,14 +64,17 @@ function demoAssignmentsFrom(projects, leaveRequests) {
   });
 }
 
-function selectAssignmentRows(rows, { query, status, domain, sort }) {
+function selectAssignmentRows(rows, { query, status, domain, sort, project, founder, startDate, endDate }) {
   const needle = query.trim().toLocaleLowerCase();
   const filtered = rows.filter((assignment) => {
     const projectDomain = assignment.project.assessment_result?.domain || assignment.project.domain || '';
     const description = `${assignment.project.name} ${assignment.project.created_by || ''} ${projectDomain} ${assignment.mission.name} ${assignment.role || ''} ${assignment.mission.stageName} level ${assignment.mission.level}`.toLocaleLowerCase();
     return (!needle || description.includes(needle))
       && matchesFilter(status, assignmentStatus(assignment))
-      && matchesFilter(domain, projectDomain || UNSET_DOMAIN);
+      && matchesFilter(domain, projectDomain || UNSET_DOMAIN)
+      && matchesFilter(project, assignment.projectId)
+      && matchesFilter(founder, assignment.project.created_by || 'Founder')
+      && matchesDateRange(assignment.joinedAt, startDate, endDate);
   });
   const [field, direction] = sort.split('-');
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -90,7 +96,7 @@ function AssignmentExitAction({ assignment, userId, onChange, onDemoRequest }) {
     ? onDemoRequest(assignment.projectId, assignment.missionId)
     : collaborationStore.leaveAssignment(assignment.projectId, assignment.ownerId, assignment.missionId, userId, assignment.role), '', () => { setConfirming(false); onChange(); });
   return <div className="projects-assignment-exit">
-    <button type="button" className="project-row__action project-row__action--danger" aria-label={`Leave ${assignment.mission.name}`} title="Leave mission" disabled={action.busy} onClick={() => setConfirming(true)}><LogOut size={16} aria-hidden="true" /></button>
+    <button type="button" className="project-row__action project-row__action--danger" aria-label={`Leave ${assignment.mission.name}`} title="Leave mission" disabled={action.busy || assignment.status === 'left'} onClick={() => setConfirming(true)}><LogOut size={16} aria-hidden="true" /></button>
     {confirming && <LeaveMissionConfirmation missionName={assignment.mission.name} busy={action.busy} error={action.error} onBack={() => setConfirming(false)} onConfirm={leave} />}
   </div>;
 }
@@ -111,9 +117,9 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
       return user?.role === 'founder'
         ? {
           joined: collaborationStore.listJoinedProjects(user.id),
-          assignments: collaborationStore.listMyAssignments(user.id).map((assignment) => ({
+          assignments: [...collaborationStore.listMyAssignments(user.id), ...collaborationStore.listLeftAssignments(user.id)].map((assignment) => ({
             ...assignment,
-            workStatus: roadmapStore.read(assignment.projectId, assignment.ownerId, user.id, assignment.id).missionWorkflowsById?.[assignment.missionId]?.status || 'assigned',
+            workStatus: assignment.status === 'left' ? 'idle' : roadmapStore.read(assignment.projectId, assignment.ownerId, user.id, assignment.id).missionWorkflowsById?.[assignment.missionId]?.status || 'assigned',
           })),
           error: '',
           revision: collaborationRevision,
@@ -127,18 +133,22 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
   const query = searchParams.get('q') || '';
   const status = filterValues(searchParams.get('status')).filter(value => assignmentStatuses.some(([key]) => key === value)).join('|');
   const domain = searchParams.get('domain') || '';
+  const project = searchParams.get('project') || '';
+  const founder = searchParams.get('founder') || '';
+  const startDate = searchParams.get('startDate') || '';
+  const endDate = searchParams.get('endDate') || '';
   const requestedSort = searchParams.get('sort');
   const sort = assignmentColumns.some(([field]) => requestedSort === `${field}-asc` || requestedSort === `${field}-desc`) ? requestedSort : 'joined-desc';
   const domains = useMemo(() => [...new Set(assignmentRows.map((row) => row.project.assessment_result?.domain || row.project.domain || UNSET_DOMAIN))]
     .sort((a, b) => a === UNSET_DOMAIN ? 1 : b === UNSET_DOMAIN ? -1 : a.localeCompare(b)), [assignmentRows]);
-  const filteredAssignments = useMemo(() => selectAssignmentRows(assignmentRows, { query, status, domain, sort }), [assignmentRows, query, status, domain, sort]);
+  const filteredAssignments = useMemo(() => selectAssignmentRows(assignmentRows, { query, status, domain, sort, project, founder, startDate, endDate }), [assignmentRows, query, status, domain, sort, project, founder, startDate, endDate]);
   const pageParam = searchParams.get('page') || '1';
   const pages = Math.max(1, Math.ceil(filteredAssignments.length / PROJECTS_PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number.isSafeInteger(Number(pageParam)) ? Number(pageParam) : 1));
   const from = filteredAssignments.length ? (page - 1) * PROJECTS_PER_PAGE + 1 : 0;
   const to = Math.min(page * PROJECTS_PER_PAGE, filteredAssignments.length);
   const visibleAssignments = filteredAssignments.slice(from - 1, to);
-  const hasFilters = Boolean(query || status || domain);
+  const hasFilters = Boolean(query || status || domain || project || founder || startDate || endDate);
 
   const updateControl = (key, value) => {
     setSearchParams(() => {
@@ -152,7 +162,7 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
   const clearFilters = () => {
     setSearchParams(() => {
       const next = new URLSearchParams(window.location.search);
-      ['q', 'status', 'domain', 'page'].forEach((key) => next.delete(key));
+      ['q', 'status', 'domain', 'project', 'founder', 'startDate', 'endDate', 'page'].forEach((key) => next.delete(key));
       return next;
     }, { replace: true });
 
@@ -174,7 +184,11 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
   if (!user || user.role !== 'founder') return null;
   if (compact) return <section className="projects-listing projects-listing--joined" aria-label="Joined as Member assignments">
     {error && <p className="roadmap-team-error" role="alert">{error}</p>}
-    <CollectionToolbar description="Your assigned missions and contributions." label="assigned missions" search={query} onSearch={value => updateControl('q', value)} values={{ status, domain }} fields={[
+    <CollectionToolbar description="Your assigned missions and contributions." label="assigned missions" search={query} onSearch={value => updateControl('q', value)} values={{ status, domain, project, founder, startDate, endDate }} fields={[
+      { key: 'project', label: 'Project', options: [['', 'All projects'], ...new Map(assignmentRows.map(row => [row.projectId, row.project.name])).entries()] },
+      { key: 'founder', label: 'Founder', options: [['', 'All founders'], ...[...new Set(assignmentRows.map(row => row.project.created_by || 'Founder'))].sort().map(name => [name, name])] },
+      { key: 'startDate', label: 'Start date', type: 'date' },
+      { key: 'endDate', label: 'End date', type: 'date' },
       { key: 'status', label: 'Status', options: [['', 'All statuses'], ...assignmentStatuses] },
       { key: 'domain', label: 'Domain', options: [['', 'All domains'], ...domains.map(value => [value, value === UNSET_DOMAIN ? 'Domain not set yet' : value])] },
     ]} onApply={values => setSearchParams(current => { const next = new URLSearchParams(current); for (const [key, value] of Object.entries(values)) { if (value) next.set(key, value); else next.delete(key); } next.delete('page'); return next; }, { replace: true })} />
@@ -194,12 +208,12 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
               ? `/roadmap/demo/${encodeURIComponent(assignment.projectId)}`
               : `/roadmap/joined/${encodeURIComponent(assignment.ownerId)}/${encodeURIComponent(assignment.projectId)}`;
             const missionUrl = `${route}?milestone=${encodeURIComponent(assignment.missionId)}&assignment=${encodeURIComponent(assignment.id)}`;
-            return <tr className="project-row mission-clickable-row" key={assignment.id} tabIndex={0} onClick={event => { if (!event.target.closest('a,button')) navigate(missionUrl); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); navigate(missionUrl); } }}>
-              <th scope="row" data-label="Mission"><Link className="projects-assignment-mission" to={missionUrl}>{assignment.mission.name}<small>{assignment.mission.stageName} · Level {assignment.mission.level}</small>{assignment.role && <small>Role: {assignment.role}</small>}</Link></th>
-              <td data-label="Project"><div className="project-row__identity"><div><h2 title={assignment.project.name}><Link className="project-row__title-link" to={route}>{assignment.project.name}</Link></h2><span className="project-row__domain" title={projectDomain}>{projectDomain}</span></div></div></td>
-              <td data-label="Founder"><span className="project-row__creator">{assignment.project.created_by || 'Founder'}</span></td>
-              <td data-label="Joined at" className="project-row__date">{formatRoadmapDate(assignment.joinedAt)}</td>
-              <td data-label="Expire Date" className="project-row__date" title={assignment.expiresAt ? undefined : 'No expiry date is set'}>{formatRoadmapDate(assignment.expiresAt)}</td>
+            return <tr className={`project-row${statusValue === 'left' ? ' is-left' : ' mission-clickable-row'}`} aria-disabled={statusValue === 'left' || undefined} key={assignment.id} tabIndex={statusValue === 'left' ? undefined : 0} onClick={event => { if (statusValue !== 'left' && !event.target.closest('a,button')) navigate(missionUrl); }} onKeyDown={event => { if (statusValue !== 'left' && event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); navigate(missionUrl); } }}>
+              <th scope="row" data-label="Mission"><Link className="projects-assignment-mission" to={missionUrl} aria-disabled={statusValue === 'left' || undefined} tabIndex={statusValue === 'left' ? -1 : undefined} onClick={event => { if (statusValue === 'left') event.preventDefault(); }}><GridText>{assignment.mission.name}</GridText><small><GridText>{`${assignment.mission.stageName} · Level ${assignment.mission.level}`}</GridText></small>{assignment.role && <small><GridText>{`Role: ${assignment.role}`}</GridText></small>}</Link></th>
+              <td data-label="Project"><div className="project-row__identity"><div><h2 title={assignment.project.name}><Link className="project-row__title-link" to={route} aria-disabled={statusValue === 'left' || undefined} tabIndex={statusValue === 'left' ? -1 : undefined} onClick={event => { if (statusValue === 'left') event.preventDefault(); }}><GridText>{assignment.project.name}</GridText></Link></h2><span className="project-row__domain"><GridText>{projectDomain}</GridText></span></div></div></td>
+              <td data-label="Founder"><span className="project-row__creator"><PersonLink userId={assignment.ownerId || assignment.project.owner_id} name={assignment.project.created_by || 'Founder'}><GridText>{assignment.project.created_by || 'Founder'}</GridText></PersonLink></span></td>
+              <td data-label="Joined at" className="project-row__date" title={formatRoadmapDate(assignment.joinedAt)}>{formatRoadmapDate(assignment.joinedAt)}</td>
+              <td data-label="Expire Date" className="project-row__date" title={assignment.expiresAt ? formatRoadmapDate(assignment.expiresAt) : 'No expiry date is set'}>{formatRoadmapDate(assignment.expiresAt)}</td>
               <td data-label="Allocation (%)"><span className="mission-reward">{Number.isFinite(assignment.allocationPercentage) ? `${Number(assignment.allocationPercentage.toFixed(2))}%` : 'Not set'}</span></td>
               <td data-label="Status"><span className={`project-status project-status--${statusValue}`}>{assignmentStatusLabel(statusValue)}</span></td>
               <td className="project-row__actions-cell" data-label="Action"><div className="project-row__actions"><AssignmentExitAction assignment={assignment} userId={user.id} onChange={refresh} onDemoRequest={requestDemoExit} /></div></td>
@@ -216,7 +230,7 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
     {error && <p className="roadmap-team-error" role="alert">{error}</p>}
     {allJoined.length ? <ul>
       {joined.map((project) => <li key={`${project.owner_id}:${project.id}`}>
-        <div><h3>{project.name}</h3><CollaborationBadge item={{ status: 'accepted' }} /><p>Owned by {project.created_by} · {roleLabel(project.memberRole)}</p><p>{project.assessment_result?.domain || 'Domain not set'} · {project.assignedMissionIds.length} assigned mission{project.assignedMissionIds.length === 1 ? '' : 's'}</p></div>
+        <div><h3>{project.name}</h3><CollaborationBadge item={{ status: 'accepted' }} /><p>Owned by <PersonLink userId={project.owner_id || project.ownerId} name={project.created_by} /> · {roleLabel(project.memberRole)}</p><p>{project.assessment_result?.domain || 'Domain not set'} · {project.assignedMissionIds.length} assigned mission{project.assignedMissionIds.length === 1 ? '' : 's'}</p></div>
         <Link className="roadmap-team-button" to={`/roadmap/joined/${encodeURIComponent(project.owner_id)}/${encodeURIComponent(project.id)}`} aria-label={`Open joined roadmap: ${project.name}`}>Open roadmap<ArrowRight size={15} /></Link>
       </li>)}
       {demoProjects.map((project) => <li key={`demo:${project.id}`}>
@@ -237,7 +251,7 @@ function InvitationRow({ invitation, user, onChange, onDemoRespond }) {
     action.run(() => collaborationStore.respondInvitation(invitation.id, response, user.id), response === 'accepted' ? 'Member Joins Startup Team. Your team is now in Joined roadmaps.' : 'Declined by Member. No team membership was created.', onChange);
   }
   return <li aria-label={`Invitation: ${invitation.project.name}`}>
-    <div><h3>{invitation.project.name}</h3><p>{invitation.inviter?.full_name || invitation.project.created_by} invited you as a {roleLabel(invitation.memberRole).toLowerCase()}.</p>{invitation.message && <p className="collab-request-message">{invitation.message}</p>}<p>Invited {collaborationDate(invitation.createdAt)}{invitation.respondedAt && ` · Responded ${collaborationDate(invitation.respondedAt)}`}</p><p>{invitation.project.assessment_result?.domain || 'Domain not set'} · {invitation.project.assessment_completed ? 'Roadmap ready' : 'Assessment pending'}</p><CollaborationBadge item={invitation} /><CollaborationFeedback action={action} /></div>
+    <div><h3>{invitation.project.name}</h3><p><PersonLink userId={invitation.inviter?.id || invitation.project.owner_id} name={invitation.inviter?.full_name || invitation.project.created_by} /> invited you as a {roleLabel(invitation.memberRole).toLowerCase()}.</p>{invitation.message && <p className="collab-request-message">{invitation.message}</p>}<p>Invited {collaborationDate(invitation.createdAt)}{invitation.respondedAt && ` · Responded ${collaborationDate(invitation.respondedAt)}`}</p><p>{invitation.project.assessment_result?.domain || 'Domain not set'} · {invitation.project.assessment_completed ? 'Roadmap ready' : 'Assessment pending'}</p><CollaborationBadge item={invitation} /><CollaborationFeedback action={action} /></div>
     {invitation.status === 'pending' ? <div className="roadmap-invitation-actions" aria-busy={action.busy}><button type="button" className="roadmap-team-button" disabled={action.busy} onClick={() => respond('declined')}><X size={15} />Decline invitation</button><button type="button" className="roadmap-team-button roadmap-team-button--primary" disabled={action.busy} onClick={() => respond('accepted')}><Check size={15} />{action.busy ? 'Saving response…' : 'Accept invitation'}</button></div> : invitation.visualDemo ? <span className="roadmap-invitation-status">{invitation.status === 'accepted' ? 'Accepted — added to Joined roadmaps' : 'Invitation declined'}</span> : ['accepted', 'resolved'].includes(invitation.status) && <Link className="roadmap-team-button" to={`/roadmap/joined/${encodeURIComponent(invitation.ownerId)}/${encodeURIComponent(invitation.projectId)}`}>Open team & missions<ArrowRight size={15} /></Link>}
   </li>;
 }

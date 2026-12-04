@@ -70,7 +70,8 @@ function ProjectSelector({ project, projects, onProjectChange }) {
 
 function ProjectJourney({ project, readyCount, projectCount, draftCount }) {
   const roadmap = project?.roadmap
-  const levelsCovered = roadmap?.stages.flatMap((stage) => stage.levels).filter((level) => level.milestones.every(isCovered)).length || 0
+  const roadmapItems = roadmap?.stages.flatMap((stage) => stage.levels.flatMap((level) => level.milestones)) || []
+  const levelsCovered = roadmapItems.filter(isCovered).length
   const stagesCovered = roadmap?.stages.filter((stage) => stage.levels.every((level) => level.milestones.every(isCovered))).length || 0
   return <section className="db-panel db-journey" aria-label="Project journey">
     <div className="db-section-title db-journey-title">
@@ -86,7 +87,7 @@ function ProjectJourney({ project, readyCount, projectCount, draftCount }) {
         <TextLink to={project?.href || '/roadmap'}>{project ? project.action : 'Open Roadmap'}</TextLink>
       </div>
     </div>
-    <div className="db-coverage-summary"><span><strong>{levelsCovered} / {roadmap ? 25 : 0}</strong> levels covered</span><span><strong>{stagesCovered} / {roadmap ? 5 : 0}</strong> stages covered</span></div>
+    <div className="db-coverage-summary"><span><strong>{levelsCovered} / {roadmapItems.length}</strong> levels covered</span><span><strong>{stagesCovered} / {roadmap?.stages.length || 0}</strong> stages covered</span></div>
     {roadmap ? <ol className="db-stage-summary" aria-label="Roadmap stages">{roadmap.stages.map((stage, index) => {
       const Icon = stageIcons[index]
       const missions = stage.levels.flatMap((level) => level.milestones)
@@ -126,7 +127,7 @@ function EventsPanel({ upcoming, registered }) {
     <SectionTitle icon={CalendarDays} title="Events overview"><TextLink to={'/events' + (view === 'my' ? '?view=my' : '')}>View all events</TextLink></SectionTitle>
     <div className="db-segment" aria-label="Event selection"><button type="button" aria-pressed={view === 'discover'} onClick={() => setView('discover')}>For you</button><button type="button" aria-pressed={view === 'my'} onClick={() => setView('my')}>My events</button></div>
     {events.length ? <ul className="db-event-list">{events.map((event) => <li key={event.id}><div className="db-event-row"><time dateTime={event.startsAt}><strong>{new Intl.DateTimeFormat('en-IN', { day: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(event.startsAt))}</strong><span>{new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(event.startsAt))}</span></time><div><small>{event.category} · {event.format}</small><h3>{event.title}</h3><span className={event.isRegistered ? 'is-registered' : ''}>{event.isRegistered ? 'Registered' : event.availability?.label === 'Register' ? 'Registration open' : event.availability?.label || 'View details'}</span></div></div></li>)}</ul> : <p className="db-overview-empty">{view === 'my' ? 'No upcoming registrations.' : 'No upcoming events scheduled.'}</p>}
-    <p className="db-footnote">{view === 'my' ? registered.length + ' upcoming registration' + (registered.length === 1 ? '' : 's') + ' shown' : 'Up to 3 upcoming events'} · Sample listings · Times in IST.</p>
+    <p className="db-footnote">{view === 'my' ? registered.length + ' upcoming registration' + (registered.length === 1 ? '' : 's') + ' shown' : 'Up to 3 upcoming events'} · Times in IST.</p>
   </section>
 }
 

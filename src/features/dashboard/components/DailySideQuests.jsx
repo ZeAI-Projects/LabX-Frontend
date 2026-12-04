@@ -35,9 +35,6 @@ function QuestHistoryDialog({ user, onBack, onClose }) {
   const [today, setToday] = useState(() => historyCalendarDay.format(Date.now()))
   const [closing, setClosing] = useState(false)
   const prefix = useId()
-  const sampleCount = history.filter((entry) => entry.isSample).length
-  const savedCount = history.length - sampleCount
-  const hasSampleHistory = sampleCount > 0
   const historyDays = groupQuestHistory(history)
   if (history.length > 0 && !historyDays.some((entry) => entry.day === today)) historyDays.unshift({ day: today, entries: [] })
 
@@ -95,13 +92,12 @@ function QuestHistoryDialog({ user, onBack, onClose }) {
       <div>
         <span className="sq-eyebrow">Your daily milestones</span>
         <h2 id={`${prefix}-title`}><History size={23} aria-hidden="true" />Quest History</h2>
-        <p className="sq-history-total">{hasSampleHistory ? `${savedCount} saved · ${sampleCount} sample` : `${savedCount} completed`}</p>
+        <p className="sq-history-total">{history.length} completed</p>
       </div>
       <div className="sq-dialog-actions">
         <PopupCloseButton label="Close quest history" onClick={() => dismiss(onClose)} disabled={closing} />
       </div>
     </header>
-    {hasSampleHistory && <p className="sq-history-preview">Sample dates are previews; they do not change saved completions or your coin balance.</p>}
     {historyDays.length ? <div className="sq-history-days" aria-label="Quest history by date">
       {historyDays.map(({ day, entries }) => {
         const label = historyDayLabel(day, today)
@@ -114,7 +110,7 @@ function QuestHistoryDialog({ user, onBack, onClose }) {
             {isRelative ? <span className="sq-history-relative-date">{label}</span> : <time dateTime={day}>{date}</time>}
           </div>
           <div className="sq-history-day-meta">
-            {entries.length > 0 && entries.every((entry) => entry.isSample) && <span className="sq-history-day-tag">Sample</span>}
+
             <div className="sq-history-progress">
               <span className="sq-history-progress-count"><strong>{entries.length}</strong><span>of {DAILY_SIDE_QUESTS.length}</span></span>
               <span className="sq-history-progress-label">completed</span>
@@ -197,7 +193,7 @@ function DailyQuestDialog({ user, snapshot, onSnapshot, onClose, onOpenHistory, 
     try {
       const next = dailySideQuestStore.complete(user, quest.id, drafts[quest.id] || '', snapshot.day)
       onSnapshot(next)
-      setNotice(next.claimed ? `Quest complete. ${quest.reward} sample LabX coins added to your balance.` : 'This quest is already complete. Its coins have already been added.')
+      setNotice(next.claimed ? `Quest complete. ${quest.reward} LabX coins added to your balance.` : 'This quest is already complete. Its coins have already been added.')
       requestAnimationFrame(() => completionRef.current?.focus({ preventScroll: true }))
     } catch (failure) {
       setError(failure.message || 'Unable to save this quest. Your response is preserved. Please try again.')
@@ -244,7 +240,7 @@ function DailyQuestDialog({ user, snapshot, onSnapshot, onClose, onOpenHistory, 
         <p className="sq-notice" role="status" aria-live="polite">{busy ? 'Saving your response and coin reward…' : notice}</p>
       </form>
     </div>
-    <footer className="sq-dialog-footer"><span>Sample quests and rewards · saved in this browser.</span><span>Quests reset at midnight IST. Earned coins stay.</span></footer>
+    <footer className="sq-dialog-footer"><span>Quests reset at midnight IST. Earned coins stay.</span></footer>
   </dialog>
 }
 
@@ -283,7 +279,7 @@ function DailySideQuestSession({ user, variant }) {
       <span className="db-daily-quest-copy"><span>Daily Quests</span><strong data-dashboard-stat="Daily Quests">{snapshot.completedCount} / {snapshot.totalCount}</strong><small>Completed today · {snapshot.availableCoins} coins left</small></span>
       <span className="db-daily-quest-link">Open quests<ArrowRight size={15} aria-hidden="true" /></span>
     </button> : <section className="sq-card" aria-labelledby={titleId}>
-      <div className="sq-card-heading"><h2 id={titleId}><Target size={19} aria-hidden="true" />Daily Quests</h2><span className="sq-sample">Sample quests</span></div>
+      <div className="sq-card-heading"><h2 id={titleId}><Target size={19} aria-hidden="true" />Daily Quests</h2></div>
       <p>Small side quests. Extra LabX coins.</p>
       <div className="sq-card-stats"><span><strong>{snapshot.completedCount}<small> / {snapshot.totalCount}</small></strong>completed today</span><span><strong>{snapshot.availableCoins}<Coins size={16} aria-hidden="true" /></strong>coins still available</span></div>
       <button className="sq-primary" type="button" onClick={openQuests}>Open daily quests<ArrowRight size={16} aria-hidden="true" /></button>
