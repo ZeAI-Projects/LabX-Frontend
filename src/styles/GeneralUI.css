@@ -7,7 +7,18 @@
   --ui-gap: 8px;
 }
 html, body, * { scrollbar-width: none !important; }
-*::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
+*::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+html, body, * { scrollbar-gutter: auto; }
+/* Lock the real app scroller while any native modal is open, including nested dialogs. */
+html:has(dialog:modal), body:has(dialog:modal) { overflow: hidden; }
+body:has(dialog:modal) .app-shell .founder-world > .app-shell__page { overflow: hidden; }
+dialog { overscroll-behavior: contain; }
+/* Let wheel/touch scrolling continue into the page at a collection's boundary. */
+html body #root .app-shell :is(.projects-list, .chats-table-scroll, .lb-table-scroll, .pf-connections-scroll) { overscroll-behavior-y: auto; }
+.app-shell .pf-project-list { scroll-snap-type: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell__page, dialog, .rm-dialog-content, .rmj-mock-mission-content { scroll-behavior: smooth; }
+}
 
 /* Buttons and adjacent actions share the Roadmap proportions. */
 body:has(.app-shell--standard-ui) :is(.db-button, .events-button, .pf-button, .lb-primary, .lb-quiet-button, .sharp-button, .chats-new-button, .chats-back-to-chat, .notifications-secondary-button, .notifications-mark-button, .achievements-dialog__action, .ui-button) {
@@ -65,6 +76,12 @@ html body .app-shell--standard-ui .db-roadmap-picker select { color: transparent
 }
 .app-shell--standard-ui .db-roadmap-picker select:focus-visible { border-color: #7cd3e3; outline: 2px solid #7cd3e333; outline-offset: 2px; }
 .app-shell--standard-ui .db-roadmap-picker select::picker-icon { position: absolute; right: 10px; top: 11px; margin: 0; }
+.app-shell--standard-ui .db-roadmap-picker { flex-basis: 280px; width: min(280px, 100%); }
+.app-shell--standard-ui .db-roadmap-picker .db-roadmap-picker-icon { position: absolute; z-index: 1; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #93cbd9; }
+.app-shell--standard-ui .db-roadmap-picker .db-roadmap-selected-name { left: 38px; right: 34px; font-size: 13px; }
+html body .app-shell--standard-ui .db-roadmap-picker select { height: 36px; min-height: 36px; padding: 8px 34px 8px 38px; border: 1px solid #34485e; border-radius: 9px; background-color: #152437; }
+.app-shell--standard-ui .db-roadmap-picker select:hover:not(:disabled) { border-color: #5a879d; background-color: #1a2c40; }
+.app-shell--standard-ui .db-roadmap-picker select::picker-icon { top: 10px; }
 
 /* Filter is the same bounded top-layer panel on Events and Leaderboard. */
 .ui-filter { flex: 0 0 36px; }
@@ -110,7 +127,8 @@ html body .app-shell--standard-ui .events-page .events-secondary-views button[ar
 .app-shell--standard-ui .lb-scope-toggle::before, .app-shell--standard-ui .lb-mode-toggle::before { display: none; }
 .app-shell--standard-ui .lb-hall--reserved { display: none; }
 .app-shell--standard-ui .lb-hall { margin-block: 16px; }
-.app-shell--standard-ui .lb-mode-toggle { margin-block: 0 16px; }
+.app-shell--standard-ui .lb-mode-controls { margin-block: 0 16px; align-items: center; }
+.app-shell--standard-ui .lb-mode-controls .lb-mode-toggle { margin: 0; }
 .app-shell--standard-ui .lb-rankings { margin-top: 16px; }
 .app-shell--standard-ui .lb-ranking-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin: 0; padding: 12px; border-block: 1px solid #2c3d50; }
 .app-shell--standard-ui .lb-ranking-title-row { display: contents; }
@@ -144,7 +162,7 @@ body:has(.app-shell--standard-ui) .ui-dialog-heading .achievements-dialog__close
 body:has(.app-shell--standard-ui) .achievements-page .achievements-dialog { padding: 20px; }
 body:has(.app-shell--standard-ui) .achievements-badge-facts { gap: 12px; margin-block: 16px; }
 body:has(.app-shell--standard-ui) .events-dialog__body { padding: 20px; }
-.events-popup-heading { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; margin-bottom: 14px; padding-block: 8px; background: #101c2e; }
+.events-popup-heading { position: static; display: flex; gap: 12px; align-items: center; margin-bottom: 14px; padding-block: 8px; background: #101c2e; }
 .events-dialog .events-popup-heading h2 { padding: 0; margin: 0; }
 body:has(.app-shell--standard-ui) .events-dialog__actions { gap: 8px; margin-top: 16px; }
 .ui-mobile-sort { display: none; }
@@ -215,7 +233,11 @@ html body select:focus-visible { outline: 2px solid #7cd3e355; outline-offset: 2
 }
 .pf-passport-overlay .pf-passport-popup { padding-top: 16px; row-gap: 16px; }
 .pf-passport-toolbar { position: sticky; top: 0; grid-column: 1 / -1; display: flex; justify-content: flex-end; padding: 8px; background: #101b29; border-radius: 10px; z-index: 3; }
-.projects-dialog h2 { padding-right: 48px; }
+.projects-dialog:not(.roadmap-confirm-dialog) h2 { padding-right: 0; }
+
+/* Mouse/touch actions should not leave keyboard focus rings behind on return. */
+html[data-input-method="pointer"] body :focus-visible { outline: none !important; }
+html[data-input-method="pointer"] body .achievement-card:focus-within { outline: none; }
 
 /* Keep the composer compact even when a roadmap has a long name. */
 .chats-roadmap-control { position: relative; display: block; flex: 0 0 112px; width: 112px; min-width: 0; }
@@ -264,3 +286,14 @@ html body :is(.lb-select-menu,.projects-filter-select__options)[popover] :is([ar
 html body :is(.lb-select-menu,.projects-filter-select__options)[popover] :is(.lb-select-option,[role=option]):is(:hover,:focus-visible) { background:#203747;outline:2px solid #7cd3e3;outline-offset:-2px; }
 html body .projects-filter-select__options[popover] .projects-filter-option-label { flex:1;min-width:0;white-space:normal; }
 html body .projects-filter-select__options[popover] .projects-filter-tick { flex:0 0 13px;width:13px;height:13px;margin-left:auto;color:#8de8ff; }
+
+/* Shared interaction polish without moving content or changing scroll behavior. */
+body:has(.app-shell--standard-ui) :is(.ui-dialog-heading, .events-popup-heading, .pf-dialog-heading) { align-items: center; }
+body:has(.app-shell--standard-ui) :is(.ui-dialog-heading, .events-popup-heading, .pf-dialog-heading) > :is(h2, div) { min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell--standard-ui :is(button, a, select, input, .achievement-card, .events-card),
+  body:has(.app-shell--standard-ui) dialog :is(button, a, select, input) { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease; }
+  .app-shell--standard-ui :is(.projects-table, .lb-table-scroll table, .chats-table) td { transition: background-color 140ms ease; }
+  body:has(.app-shell--standard-ui) :is(.events-dialog, .achievements-dialog, .lb-dialog, .person-profile-dialog)[open] { animation: labx-dialog-enter 160ms ease-out both; }
+}
+@keyframes labx-dialog-enter { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }

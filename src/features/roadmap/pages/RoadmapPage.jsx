@@ -56,7 +56,7 @@ function ReviewQueueDialog({ title, description, items, actionLabel, onClose, on
     dialog.showModal();
     return () => {
       if (dialog.open) dialog.close();
-      if (trigger?.isConnected) trigger.focus();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);
 

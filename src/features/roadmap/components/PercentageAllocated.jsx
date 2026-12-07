@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
 import { formatOfferedPercentage } from '../services/opportunity_rewards.js';
 import './MissionPoints.css';
+import { useDelayedTooltip } from '../../../components/common/useDelayedTooltip.js';
 
 export function PercentageAllocated({ percentage, label, iconOnly = false, missionPoints = 100 }) {
   const id = useId();
   const infoRef = useRef(null);
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
+  const tooltipOpen = useDelayedTooltip(hovered || pinned);
   const [position, setPosition] = useState({});
   useEffect(() => {
     if (!hovered && !pinned) return;
@@ -43,11 +45,11 @@ export function PercentageAllocated({ percentage, label, iconOnly = false, missi
   </span>;
   return <span className="mission-points-with-info">{iconOnly ? null : label || formatOfferedPercentage(percentage)}
     <span ref={infoRef} className="mission-points-info" onMouseEnter={event => { locate(event); setHovered(true); }} onMouseLeave={() => setHovered(false)}>
-      <button type="button" aria-label="About percentage allocated" aria-expanded={hovered || pinned} aria-describedby={hovered || pinned ? id : undefined}
+      <button type="button" aria-label="About allocation (%)" aria-expanded={tooltipOpen} aria-describedby={tooltipOpen ? id : undefined}
         onBlur={() => { setHovered(false); setPinned(false); }}
         onClick={event => { event.stopPropagation(); locate(event); setHovered(false); setPinned(value => !value); }}
         onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); setHovered(false); setPinned(false); } }}><Info size={15} aria-hidden="true" /></button>
-      {(hovered || pinned) && <span id={id} className="mission-points-tooltip" role="tooltip" style={position} onClick={event => event.stopPropagation()}>{message}</span>}
+      {tooltipOpen && <span id={id} className="mission-points-tooltip" role="tooltip" style={position} onClick={event => event.stopPropagation()}>{message}</span>}
     </span>
   </span>;
 }

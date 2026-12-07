@@ -151,7 +151,7 @@ export function ProfileEditor({ user, profile, initialPanel = 'basics', onClose,
     }
   }
   const tabs = [['basics', 'Basics', User], ...(user.role === 'founder' ? [['details', 'Details', Sparkles]] : [])]
-  return <ProfileDialog title="Edit profile" onClose={onClose} wide>
+  return <ProfileDialog title="Edit profile" onClose={onClose} wide showClose={false}>
     <form className="pf-editor" onSubmit={save}>
       <nav className="pf-editor-nav" aria-label="Profile editing sections">{tabs.map(([id, title, Icon]) => <button key={id} type="button" aria-pressed={panel === id} onClick={() => setPanel(id)}><Icon size={16} aria-hidden="true" />{title}</button>)}</nav>
       <div className="pf-dialog-content">

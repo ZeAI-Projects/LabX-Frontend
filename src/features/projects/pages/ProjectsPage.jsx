@@ -1,5 +1,5 @@
 import { GridText } from '../../../components/common/GridText.jsx'
-import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx';
+import { useDelayedTooltip } from '../../../components/common/useDelayedTooltip.js';
 import { CollectionToolbar } from '../../roadmap/components/CollectionToolbar.jsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -21,6 +21,7 @@ import '../../roadmap/components/RoadmapCollections.css';
 function ProjectProgress({ project, details }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const tooltipOpen = useDelayedTooltip(hovered || focused);
   const [position, setPosition] = useState(null);
   const triggerRef = useRef(null);
   const tooltipId = useId();
@@ -66,11 +67,11 @@ function ProjectProgress({ project, details }) {
   return <div className="project-progress">
     <button ref={triggerRef} type="button" className="project-progress__trigger"
       aria-label={`${progress === null || progress === undefined ? 'Unknown' : `${progress}%`} progress details for ${project.name}`}
-      aria-describedby={(hovered || focused) && position ? tooltipId : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
+      aria-describedby={tooltipOpen && position ? tooltipId : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
       {progress === null || progress === undefined ? '—' : `${progress}%`}
     </button>
-    {(hovered || focused) && position && createPortal(
+    {tooltipOpen && position && createPortal(
       <div id={tooltipId} className="project-progress__tooltip" role="tooltip" style={position}>
         <span><strong>{focus}</strong><small>Current focus</small></span>
         <span><strong>{isRoadmap ? `${levelCount}/25` : `${details.answeredCount}/8`}</strong><small>{isRoadmap ? 'Levels' : 'Answers'}</small></span>
@@ -144,14 +145,13 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
     dialog.showModal();
     if (mode === 'edit') {
       inputRef.current?.focus();
-      inputRef.current?.select();
     } else cancelRef.current?.focus();
     return () => {
       dialog.close();
       queueMicrotask(() => {
         if (dialog.open) return;
-        if (opener?.isConnected) opener.focus();
-        else fallback?.focus();
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+        else fallback?.focus({ preventScroll: true });
       });
     };
   }, [mode, focusAfterClose]);
@@ -181,13 +181,12 @@ function ProjectDialog({ project, mode, onClose, onSave, focusAfterClose }) {
 
   return (
     <dialog ref={dialogRef} className={`projects-dialog${isDelete ? ' roadmap-confirm-dialog' : ''}`} aria-labelledby="project-dialog-title" aria-describedby="project-dialog-description" onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
-      <PopupCloseButton label="Close dialog" disabled={saving} onClick={dismiss} />
       <div className="projects-dialog__body">
         <span className={`projects-dialog__icon${isDelete ? ' projects-dialog__icon--danger' : ''}`} aria-hidden="true">{isDelete ? <Trash2 size={22} /> : <Pencil size={22} />}</span>
         <h2 id="project-dialog-title">{isDelete ? isDemo ? 'Remove roadmap?' : 'Delete roadmap?' : 'Rename roadmap'}</h2>
         <p id="project-dialog-description">{isDelete
-          ? <>{isDemo ? <>This roadmap is <strong>{progress}% complete</strong>{placement && <> in {placement}</>}. Removing it hides this roadmap for this browser session. Do you want to continue?</> : <>You have completed <strong>{progress}%</strong> of <strong>{project.name}</strong>{placement && <> at {placement}</>}. Deleting it permanently removes the project, assessment, and roadmap progress. This cannot be undone. Do you want to continue?</>}</>
-          : isDemo ? 'Update this roadmap for the current browser session.' : 'Change the name shown on this project and roadmap. Your assessment and progress stay the same.'}</p>
+          ? <>{isDemo ? <>This roadmap is <strong>{progress}% complete</strong>{placement && <> in {placement}</>}. Removing it hides this roadmap from your list. Do you want to continue?</> : <>You have completed <strong>{progress}%</strong> of <strong>{project.name}</strong>{placement && <> at {placement}</>}. Deleting it permanently removes the project, assessment, and roadmap progress. This cannot be undone. Do you want to continue?</>}</>
+          : isDemo ? 'Update the name shown for this roadmap.' : 'Change the name shown on this project and roadmap. Your assessment and progress stay the same.'}</p>
         {isDelete && <div className="projects-delete-progress">
           <div><span>Roadmap progress</span><strong>{progress}%</strong></div>
           <div className="projects-delete-progress__track" role="progressbar" aria-label={`Roadmap progress for ${project.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>
@@ -271,10 +270,10 @@ export function ProjectsPage() {
   const saveChange = async (id, name) => {
     if (dialog.project.visualDemo && dialog.mode === 'edit') {
       setDemoProjects((items) => items.map((item) => item.id === id ? { ...item, name } : item));
-      setNotice('Project name updated for this browser session.');
+      setNotice('Project name updated.');
     } else if (dialog.project.visualDemo) {
       setDemoProjects((items) => items.filter((item) => item.id !== id));
-      setNotice(`Project “${dialog.project.name}” was removed for this browser session.`);
+      setNotice(`Project “${dialog.project.name}” was removed from your list.`);
     } else if (dialog.mode === 'edit') {
       await renameProject(id, name);
       setNotice('Project name updated.');

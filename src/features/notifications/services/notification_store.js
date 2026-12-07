@@ -170,7 +170,7 @@ export function createNotificationStore({
       for (const entry of list(passport.history)) {
         if (['draft', 'not_applied'].includes(entry.status)) continue
         add({ id: identity('passport', entry.status, entry.date), category: 'account', title: `Founder Passport: ${entry.label}`,
-          description: entry.reason || 'Your demo Passport application has an update. Open your profile to review its status.',
+          description: entry.reason || 'Your Passport application has an update. Open your profile to review its status.',
           createdAt: entry.date, href: '/profile', actionLabel: 'View Passport', priority: ['more_info', 'renewal_due'].includes(entry.status) ? 'high' : 'normal' })
       }
     }

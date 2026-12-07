@@ -464,7 +464,9 @@ html:has(.founder-world--leaderboard)::-webkit-scrollbar,body:has(.founder-world
 .lb-row-identity > div > span > .lb-profile-link { flex:0 0 auto; }
 .lb-row-identity .lb-you,.lb-position-label { flex:0 0 auto;white-space:nowrap; }
 .lb-position-label { flex-basis:100%;color:#93cfe0;font-size:11px;white-space:nowrap; }
-.lb-row-you-pinned { position:sticky;top:var(--lb-header-height,43px);z-index:1;opacity:1;transition:opacity 180ms ease; }
+.lb-row-you-pinned { position:sticky;top:var(--lb-header-height,43px);z-index:1;opacity:1; }
+.lb-mode-controls { display: flex; align-items: center; gap: 8px; }
+.lb-pulse-help { display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px; padding: 0; border: 1px solid #3d5872; border-radius: 50%; background: #142133; color: #96d4e5; cursor: help; }
 .lb-row-you-pinned td { background:#18253a; }
 .lb-row-you-pinned--hidden { opacity:0;pointer-events:none; }
 .lb-row-you-pinned td:first-child { box-shadow:inset 3px 0 #8795ed; }

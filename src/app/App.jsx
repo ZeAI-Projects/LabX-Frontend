@@ -4,7 +4,7 @@ import { ErrorBoundary } from '../components/common/ErrorBoundary.jsx'
 import AppProviders from './providers.jsx'
 import AppRouter from './router.jsx'
 import { SharpProvider } from '../features/companion/components/SharpProvider.jsx'
-import { PersonProfileProvider } from '../components/common/PersonProfileProvider.jsx'
+import { InteractionFeedback } from '../components/common/InteractionFeedback.jsx'
 import { LabxTooltips } from '../components/common/LabxTooltips.jsx'
 import '../styles/Refinement.css'
 import '../styles/GeneralUI.css'
@@ -17,7 +17,7 @@ export default function App() {
         <ErrorBoundary>
           <CipherScreen>
             <SharpProvider>
-              <PersonProfileProvider><AppRouter /><LabxTooltips /></PersonProfileProvider>
+              <InteractionFeedback /><AppRouter /><LabxTooltips />
             </SharpProvider>
           </CipherScreen>
         </ErrorBoundary>

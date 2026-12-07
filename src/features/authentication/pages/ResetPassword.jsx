@@ -7,6 +7,7 @@ import { useAuthEffects } from '../components/gamified/useAuthEffects';
 import { validatePassword } from '../validation/auth_validation.js';
 import { PasswordRecoveryShell } from './ForgotPassword';
 import { VerificationCodeInput } from '../components/VerificationCodeInput.jsx';
+import { GridText } from '../../../components/common/GridText.jsx';
 
 const RECOVERY_KEY = 'labx_password_recovery';
 
@@ -213,14 +214,13 @@ export function ResetPassword() {
                     setPassword(event.target.value);
                     setErrors(current => ({ ...current, password: '', confirmPassword: '' }));
                   }}
-                  placeholder={passwordsLocked ? 'Verify your code to unlock' : 'Enter your new password'}
+                  placeholder="Enter your new password"
                 />
                 <button type="button" className="input-action-icon" disabled={busy} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
               {errors.password && <p id="reset-password-error" className="auth-field-error" role="alert">{errors.password}</p>}
-              <p className="auth-field-hint recovery-password-hint" id="reset-password-requirements">9–20 characters with uppercase, lowercase, a number, and a special character.</p>
             </div>
             <div className="gamified-field-group">
               <label className="gamified-field-label" htmlFor="reset-confirm-password">Confirm New Password<span className="required-mark" aria-hidden="true" /></label>
@@ -243,7 +243,7 @@ export function ResetPassword() {
                     setConfirmPassword(event.target.value);
                     setErrors(current => ({ ...current, confirmPassword: '' }));
                   }}
-                  placeholder={passwordsLocked ? 'Verify your code to unlock' : 'Confirm your new password'}
+                  placeholder="Confirm your new password"
                 />
                 <button type="button" className="input-action-icon" disabled={busy} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                   {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -252,6 +252,7 @@ export function ResetPassword() {
               {errors.confirmPassword && <p id="reset-confirm-password-error" className="auth-field-error" role="alert">{errors.confirmPassword}</p>}
             </div>
             </fieldset>
+            <p className="auth-field-hint recovery-password-hint" id="reset-password-requirements"><GridText>9–20 characters with uppercase, lowercase, a number, and a special character.</GridText></p>
             <button type="submit" className="btn-warp-create" disabled={passwordsLocked}>
               <span>{loading ? 'Resetting password…' : 'Reset New Password'}</span><ArrowRight size={18} aria-hidden="true" />
             </button>

@@ -97,13 +97,20 @@ html body #root .app-shell :is(.project-row__identity h2, .project-row__title-li
   -webkit-line-clamp: unset;
 }
 html body #root .app-shell :is(.projects-table, .chats-table) :is(.project-row__actions, .chats-table__action-group) { justify-content: flex-start; }
-html body #root .app-shell .projects-table :is([data-label="Progress"], [data-label="Allocation (%)"], [data-label="Percentage allocated"]),
+html body #root .app-shell .projects-table :is([data-label="Progress"], [data-label="Allocation(%)"]),
 html body #root .app-shell .projects-table th:has([aria-label*="Progress"], [aria-label*="Allocation"], [aria-label*="Percentage"]),
 html body #root .app-shell .projects-table th:has(.percentage-allocated) { text-align: center; }
-html body #root .app-shell .projects-table :is([data-label="Progress"], [data-label="Allocation (%)"], [data-label="Percentage allocated"]) > * { margin-inline: auto; justify-content: center; }
+html body #root .app-shell .projects-table :is([data-label="Progress"], [data-label="Allocation(%)"]) > * { margin-inline: auto; justify-content: center; }
 html body #root .app-shell .lb-table-scroll :is(.lb-centered-column, [data-label="LabX Points"], [data-label="Missions"]) { text-align: right; font-variant-numeric: tabular-nums; }
 html body #root .app-shell .lb-table-scroll .lb-centered-column :is(.lb-sort-column, .lb-rank-mark) { justify-content: flex-end; }
 html body #root .app-shell .project-row.is-left { cursor: default; }
+html body #root .app-shell .projects-table .project-row.is-completed { cursor: default; }
+html body #root .app-shell .projects-table .project-row.is-completed > :is(th, td) { background: #162b2b; color: #a3b8b6; }
+html body #root .app-shell .projects-table .project-row.is-completed > th:first-child { box-shadow: inset 3px 0 #72c6a4; }
+html body #root .app-shell .projects-table .project-row.is-completed :is(.projects-assignment-mission, .project-row__title-link) { color: #a3b8b6; text-decoration: none; cursor: default; }
+html body #root .app-shell .projects-table .project-status--completed { display: inline-flex; align-items: center; gap: 5px; }
+html body #root .app-shell .mission-requests-table :is(.mission-request-cell, .project-row__title-link, .project-row__creator) { width: 100%; justify-items: start; text-align: left; }
+html body #root .app-shell .mission-requests-table .allocation-sort-heading { gap: 6px; justify-content: flex-start; }
 html body #root .app-shell .project-row.is-left > :is(th, td) { color: #7f91a6; background: #111b28; }
 html body #root .app-shell .project-row.is-left :is(a, button) { color: #7f91a6; cursor: default; }
 html body #root .app-shell .project-status--left { color: #a4b3c4; border-color: #415064; background: #263241; }
@@ -144,8 +151,8 @@ html body #root .app-shell .lb-table-scroll table[aria-label="LabX Pulse ranking
 html body #root .app-shell .lb-table-scroll .lb-col-streak { width: 10%; }
 html body #root .app-shell .lb-table-scroll .lb-col-missions { width: 19%; }
 html body #root .app-shell .lb-table-scroll table[aria-label="LabX Pulse rankings"] .lb-col-points { width: 14%; }
-html body #root .app-shell .lb-table-scroll { scrollbar-width: thin !important; }
-html body #root .app-shell .lb-table-scroll::-webkit-scrollbar { display: block !important; width: 8px !important; height: 8px !important; }
+html body #root .app-shell .lb-table-scroll { scrollbar-width: none !important; scrollbar-gutter: auto; }
+html body #root .app-shell .lb-table-scroll::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 html body #root .app-shell .lb-table-scroll :is(th, td) { height: auto; }
 html body #root .app-shell .lb-table-scroll th { letter-spacing: .35px; }
 html body #root .app-shell .lb-table-scroll .lb-sort-column { padding: 0; position: static; }
@@ -167,11 +174,13 @@ html body #root .app-shell .lb-domain-name { flex: 1 1 auto; }
 /* Consistent left alignment for every table, including numeric columns. */
 html body #root .app-shell table :is(th, td) { text-align: left !important; }
 html body #root .app-shell table :is(.lb-sort-column, .lb-rank-mark, .projects-table__sort, .project-row__progress, .mission-reward) { justify-content: flex-start !important; margin-inline: 0; }
-html body #root .app-shell .projects-table :is([data-label="Progress"], [data-label="Allocation (%)"], [data-label="Percentage allocated"]) > * { margin-inline: 0; justify-content: flex-start; }
+html body #root .app-shell .projects-table :is([data-label="Progress"], [data-label="Allocation(%)"]) > * { margin-inline: 0; justify-content: flex-start; }
 .person-link { color: inherit; text-decoration: none; min-width: 0; }
 .person-link:hover { color: #8de5ef; text-decoration: underline; }
 html body #root .app-shell .lb-table-scroll { height: clamp(320px, 55dvh, 560px); max-height: clamp(320px, 55dvh, 560px); overflow: auto; }
 html body #root .app-shell .lb-table-scroll .lb-row-you-pinned { display: table-row; position: sticky; top: var(--lb-header-height, 43px); z-index: 1; }
+html body #root .app-shell .lb-table-scroll .lb-row-you-pinned--hidden { display: none; }
+html body #root .app-shell .lb-table-scroll { overflow-anchor: none; }
 html body #root .app-shell .lb-row-you-pinned > td { background: #20354b; }
 html body #root .app-shell .lb-table-scroll table tbody tr.lb-row-you > td { background: #20354b; color: #e6f7ff; border-bottom-color: #47677c; }
 html body #root .app-shell .lb-table-scroll table tbody tr.lb-row-you > td:first-child { box-shadow: inset 3px 0 #83dfed; }

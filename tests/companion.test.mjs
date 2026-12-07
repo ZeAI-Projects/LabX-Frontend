@@ -57,9 +57,11 @@ test('joined roadmap guidance waits for an assignment while completed and owned 
   assert.equal(nextMove({ project: { ...joined, currentMilestone: project.currentMilestone } }).action.label, 'Open current mission')
 })
 
-test('preview replies disclose document and investor-readiness limitations', () => {
-  assert.match(sampleReply('Review document', context, defaultSettings, { name: 'deck.pdf', excerpt: '' }).content, /analysis need an AI connection/)
-  assert.match(sampleReply('Review document', context, defaultSettings, { name: 'notes.txt', excerpt: '<script>alert(1)</script>' }).content, /has not analyzed or verified/)
+test('document guidance requests text and avoids unsupported investment scores', () => {
+  assert.match(sampleReply('Review document', context, defaultSettings, { name: 'deck.pdf', excerpt: '' }).content, /Paste the relevant text into chat/)
+  const excerpt = sampleReply('Review document', context, defaultSettings, { name: 'notes.txt', excerpt: '<script>alert(1)</script>' }).content
+  assert.match(excerpt, /A useful review would check/)
+  assert.match(excerpt, /<script>alert\(1\)<\/script>/)
   assert.equal(sampleReply('Review document', context, defaultSettings, { name: 'notes.txt', excerpt: 'Pilot notes' }).action, null, 'Document replies do not send the user to removed Settings')
   assert.match(sampleReply('Investor Readiness', context).content, /planned capabilities/)
   assert.doesNotMatch(sampleReply('Investor Readiness', context).content, /\d+%/)

@@ -38,7 +38,7 @@ export function MilestonePreview({ milestone, onClose }) {
         <p>Additional opportunities to earn bonus LabX Coins.</p>
         <div className="roadmap-mission-empty">No side quests currently assigned to this sector.</div>
       </section>
-      <p className="roadmap-preview-note">This is a read-only mock preview. No milestones or rewards have been earned.</p>
+      <p className="roadmap-preview-note">Milestone details are read-only.</p>
     </dialog>
   );
 }

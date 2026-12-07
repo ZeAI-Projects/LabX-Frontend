@@ -115,6 +115,9 @@
 .projects-dialog:not(.roadmap-confirm-dialog) > .ui-popup-close { margin: 10px 12px 0 auto; }
 .projects-dialog::backdrop { background: #020714cc; backdrop-filter: blur(6px); }
 .projects-dialog__body { position: relative; min-height: 0; overflow-y: auto; padding: 0 30px 30px; }
+.projects-dialog:not(.roadmap-confirm-dialog) { width: min(400px, calc(100vw - 32px)); }
+.projects-dialog:not(.roadmap-confirm-dialog) .projects-dialog__body { padding: 24px; }
+.projects-dialog:not(.roadmap-confirm-dialog) .projects-field input { min-height: 38px; padding: 8px 10px; font-size: 13px; }
 .projects-dialog__close { display: grid; place-items: center; position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border: 1px solid #36475e; border-radius: 9px; color: #a8bad1; background: #19273d; }
 .projects-dialog__close:hover { color: #fff; background: #283b54; }
 .projects-dialog__close:disabled { opacity: .5; cursor: not-allowed; }
@@ -673,6 +676,6 @@
 .app-shell .founder-world--roadmap .projects-table--assignments .projects-table__status { width:12%; }
 .app-shell .founder-world--roadmap .projects-table--assignments .projects-table__actions { width:8%; }
 
-.projects-table--assignments [data-label="Allocation (%)"] { white-space:nowrap;font-size:12px; }
+.projects-table--assignments [data-label="Allocation(%)"] { white-space:nowrap;font-size:12px; }
 
 .app-shell .founder-world--roadmap .projects-table--assignments .projects-table__sort { max-width:100%;white-space:normal; }

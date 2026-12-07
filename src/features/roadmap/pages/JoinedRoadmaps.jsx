@@ -15,18 +15,19 @@ import { collaborationDate, useCollaborationAction, useCollaborationRefresh, use
 import { createMockRoadmap } from '../services/mock_roadmap.js';
 import { readDemoMissionExit, requestDemoMissionExit } from '../services/roadmap_member_actions.js';
 import { roadmapStore } from '../services/roadmap_store.js';
+import { formatOfferedPercentage } from '../services/opportunity_rewards.js';
 import { RoadmapPage } from './RoadmapPage.jsx';
 import '../components/RoadmapTeam.css';
 import '../components/RoadmapControls.css';
 
 const roleLabel = (role) => role === 'co-founder' ? 'Co-founder' : 'Member';
 const assignmentStatuses = [['assigned', 'Assigned'], ['yet-to-complete', 'Inprogress'], ['completed', 'Completed'], ['left', 'Left']];
-const assignmentStatus = (assignment) => assignment.status === 'left' ? 'left' : assignment.workStatus === 'completed' ? 'completed'
+const assignmentStatus = (assignment) => assignment.status === 'left' ? 'left' : assignment.workStatus === 'completed' || assignment.roadmapComplete || assignment.project?.status === 'completed' ? 'completed'
     : assignment.workStatus === 'assigned' ? 'assigned' : 'yet-to-complete';
 const assignmentStatusLabel = (status) => assignmentStatuses.find(([value]) => value === status)?.[1] || 'Inprogress';
 const assignmentColumns = [
   ['mission', 'Mission'], ['project', 'Project'], ['founder', 'Founder'],
-  ['joined', 'Joined at'], ['expires', 'Expire Date'], ['allocation', 'Allocation (%)'], ['status', 'Status'],
+  ['joined', 'Joined at'], ['expires', 'Expire Date'], ['allocation', 'Allocation(%)'], ['status', 'Status'],
 ];
 const assignmentSortValue = (assignment, field) => ({
   mission: assignment.mission.name,
@@ -89,6 +90,11 @@ function selectAssignmentRows(rows, { query, status, domain, sort, project, foun
   return filtered;
 }
 
+function AssignmentTitle({ assignment, to }) {
+  const content = <><GridText>{assignment.mission.name}</GridText><small><GridText>{`${assignment.mission.stageName} · Level ${assignment.mission.level}`}</GridText></small>{assignment.role && <small><GridText>{`Role: ${assignment.role}`}</GridText></small>}</>;
+  return to ? <Link className="projects-assignment-mission" to={to}>{content}</Link> : <span className="projects-assignment-mission">{content}</span>;
+}
+
 function AssignmentExitAction({ assignment, userId, onChange, onDemoRequest }) {
   const action = useCollaborationAction();
   const [confirming, setConfirming] = useState(false);
@@ -96,7 +102,7 @@ function AssignmentExitAction({ assignment, userId, onChange, onDemoRequest }) {
     ? onDemoRequest(assignment.projectId, assignment.missionId)
     : collaborationStore.leaveAssignment(assignment.projectId, assignment.ownerId, assignment.missionId, userId, assignment.role), '', () => { setConfirming(false); onChange(); });
   return <div className="projects-assignment-exit">
-    <button type="button" className="project-row__action project-row__action--danger" aria-label={`Leave ${assignment.mission.name}`} title="Leave mission" disabled={action.busy || assignment.status === 'left'} onClick={() => setConfirming(true)}><LogOut size={16} aria-hidden="true" /></button>
+    <button type="button" className="project-row__action project-row__action--danger" aria-label={`Leave ${assignment.mission.name}`} title={assignmentStatus(assignment) === 'completed' ? 'Mission completed' : 'Leave mission'} disabled={action.busy || ['left', 'completed'].includes(assignmentStatus(assignment))} onClick={() => setConfirming(true)}><LogOut size={16} aria-hidden="true" /></button>
     {confirming && <LeaveMissionConfirmation missionName={assignment.mission.name} busy={action.busy} error={action.error} onBack={() => setConfirming(false)} onConfirm={leave} />}
   </div>;
 }
@@ -117,10 +123,11 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
       return user?.role === 'founder'
         ? {
           joined: collaborationStore.listJoinedProjects(user.id),
-          assignments: [...collaborationStore.listMyAssignments(user.id), ...collaborationStore.listLeftAssignments(user.id)].map((assignment) => ({
-            ...assignment,
-            workStatus: assignment.status === 'left' ? 'idle' : roadmapStore.read(assignment.projectId, assignment.ownerId, user.id, assignment.id).missionWorkflowsById?.[assignment.missionId]?.status || 'assigned',
-          })),
+          assignments: [...collaborationStore.listMyAssignments(user.id), ...collaborationStore.listLeftAssignments(user.id)].map((assignment) => {
+            const roadmap = assignment.status === 'left' ? null : roadmapStore.read(assignment.projectId, assignment.ownerId, user.id, assignment.id);
+            return { ...assignment, roadmapComplete: roadmap?.isComplete === true,
+              workStatus: assignment.status === 'left' ? 'idle' : roadmap?.missionWorkflowsById?.[assignment.missionId]?.status || 'assigned' };
+          }),
           error: '',
           revision: collaborationRevision,
         }
@@ -204,18 +211,19 @@ export function JoinedRoadmaps({ demoProjects = [], compact = false }) {
           <tbody>{visibleAssignments.map((assignment) => {
             const projectDomain = assignment.project.assessment_result?.domain || assignment.project.domain || 'Domain not set yet';
             const statusValue = assignmentStatus(assignment);
+            const disabled = statusValue === 'left' || statusValue === 'completed';
             const route = assignment.visualDemo
               ? `/roadmap/demo/${encodeURIComponent(assignment.projectId)}`
               : `/roadmap/joined/${encodeURIComponent(assignment.ownerId)}/${encodeURIComponent(assignment.projectId)}`;
             const missionUrl = `${route}?milestone=${encodeURIComponent(assignment.missionId)}&assignment=${encodeURIComponent(assignment.id)}`;
-            return <tr className={`project-row${statusValue === 'left' ? ' is-left' : ' mission-clickable-row'}`} aria-disabled={statusValue === 'left' || undefined} key={assignment.id} tabIndex={statusValue === 'left' ? undefined : 0} onClick={event => { if (statusValue !== 'left' && !event.target.closest('a,button')) navigate(missionUrl); }} onKeyDown={event => { if (statusValue !== 'left' && event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); navigate(missionUrl); } }}>
-              <th scope="row" data-label="Mission"><Link className="projects-assignment-mission" to={missionUrl} aria-disabled={statusValue === 'left' || undefined} tabIndex={statusValue === 'left' ? -1 : undefined} onClick={event => { if (statusValue === 'left') event.preventDefault(); }}><GridText>{assignment.mission.name}</GridText><small><GridText>{`${assignment.mission.stageName} · Level ${assignment.mission.level}`}</GridText></small>{assignment.role && <small><GridText>{`Role: ${assignment.role}`}</GridText></small>}</Link></th>
-              <td data-label="Project"><div className="project-row__identity"><div><h2 title={assignment.project.name}><Link className="project-row__title-link" to={route} aria-disabled={statusValue === 'left' || undefined} tabIndex={statusValue === 'left' ? -1 : undefined} onClick={event => { if (statusValue === 'left') event.preventDefault(); }}><GridText>{assignment.project.name}</GridText></Link></h2><span className="project-row__domain"><GridText>{projectDomain}</GridText></span></div></div></td>
+            return <tr className={`project-row${disabled ? ` is-${statusValue}` : ' mission-clickable-row'}`} aria-disabled={disabled || undefined} key={assignment.id} tabIndex={disabled ? undefined : 0} onClick={event => { if (!disabled && !event.target.closest('a,button')) navigate(missionUrl); }} onKeyDown={event => { if (!disabled && event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); navigate(missionUrl); } }}>
+              <th scope="row" data-label="Mission"><AssignmentTitle assignment={assignment} to={disabled ? null : missionUrl} /></th>
+              <td data-label="Project"><div className="project-row__identity"><div><h2 title={assignment.project.name}>{disabled ? <span className="project-row__title-link"><GridText>{assignment.project.name}</GridText></span> : <Link className="project-row__title-link" to={route}><GridText>{assignment.project.name}</GridText></Link>}</h2><span className="project-row__domain"><GridText>{projectDomain}</GridText></span></div></div></td>
               <td data-label="Founder"><span className="project-row__creator"><PersonLink userId={assignment.ownerId || assignment.project.owner_id} name={assignment.project.created_by || 'Founder'}><GridText>{assignment.project.created_by || 'Founder'}</GridText></PersonLink></span></td>
               <td data-label="Joined at" className="project-row__date" title={formatRoadmapDate(assignment.joinedAt)}>{formatRoadmapDate(assignment.joinedAt)}</td>
               <td data-label="Expire Date" className="project-row__date" title={assignment.expiresAt ? formatRoadmapDate(assignment.expiresAt) : 'No expiry date is set'}>{formatRoadmapDate(assignment.expiresAt)}</td>
-              <td data-label="Allocation (%)"><span className="mission-reward">{Number.isFinite(assignment.allocationPercentage) ? `${Number(assignment.allocationPercentage.toFixed(2))}%` : 'Not set'}</span></td>
-              <td data-label="Status"><span className={`project-status project-status--${statusValue}`}>{assignmentStatusLabel(statusValue)}</span></td>
+              <td data-label="Allocation(%)"><span className="mission-reward">{formatOfferedPercentage(assignment.allocationPercentage)}</span></td>
+              <td data-label="Status"><span className={`project-status project-status--${statusValue}`}>{statusValue === 'completed' && <Check size={14} aria-hidden="true" />}{assignmentStatusLabel(statusValue)}</span></td>
               <td className="project-row__actions-cell" data-label="Action"><div className="project-row__actions"><AssignmentExitAction assignment={assignment} userId={user.id} onChange={refresh} onDemoRequest={requestDemoExit} /></div></td>
             </tr>;
           })}</tbody>

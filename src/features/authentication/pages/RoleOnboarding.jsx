@@ -170,7 +170,7 @@ function RoleProfileForm({ user, onComplete }) {
               {saving ? 'Saving profile...' : completed ? 'Save changes' : 'Save and continue'}
               <ArrowRight size={17} aria-hidden="true" />
             </button>
-            <p className="role-onboarding__save-note">Your progress is saved on this browser.</p>
+            <p className="role-onboarding__save-note">Your progress is saved.</p>
           </form>
         </div>
       </div>

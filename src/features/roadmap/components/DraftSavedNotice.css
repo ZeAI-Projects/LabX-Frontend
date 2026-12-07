@@ -1,0 +1,2 @@
+.mission-draft-toast { position: fixed; inset: 16px auto auto 50%; transform: translateX(-50%); max-width: calc(100vw - 48px); margin: 0; padding: 10px 14px; border: 1px solid #4f8a79; border-radius: 10px; background: #17342e; color: #bcf1dc; font-size: 13px; box-shadow: 0 8px 30px #0005; pointer-events: none; }
+.mission-draft-toast:popover-open { display: flex; align-items: center; gap: 9px; }

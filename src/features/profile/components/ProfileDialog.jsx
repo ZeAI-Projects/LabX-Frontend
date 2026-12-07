@@ -1,8 +1,9 @@
 import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { cloneElement, useEffect, useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
+import { useDelayedTooltip } from '../../../components/common/useDelayedTooltip.js'
 
-export function ProfileDialog({ title, onClose, children, wide = false, eyebrow = 'Your LabX profile' }) {
+export function ProfileDialog({ title, onClose, children, wide = false, eyebrow = 'Your LabX profile', showClose = true }) {
   const dialogRef = useRef(null)
   const headingRef = useRef(null)
   useEffect(() => {
@@ -35,14 +36,15 @@ export function ProfileDialog({ title, onClose, children, wide = false, eyebrow 
   return <dialog ref={dialogRef} className={`pf-dialog${wide ? ' pf-dialog--wide' : ''}`} aria-labelledby="pf-dialog-title" onKeyDown={trapFocus} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
     <header className="pf-dialog-heading">
       <div><span className="pf-eyebrow">{eyebrow}</span><h2 id="pf-dialog-title" ref={headingRef} tabIndex={-1}>{title}</h2></div>
-      <PopupCloseButton label={`Close ${title.toLowerCase()}`} onClick={onClose} />
+      {showClose && <PopupCloseButton label={`Close ${title.toLowerCase()}`} onClick={onClose} />}
     </header>
     {children}
   </dialog>
 }
 
 export function ProfileInfoButton({ label, children, showOnHover = false }) {
-  const [open, setOpen] = useState(false)
+  const [requested, setOpen] = useState(false)
+  const open = useDelayedTooltip(requested)
   const rootRef = useRef(null)
   const tooltipId = useId()
   useEffect(() => {

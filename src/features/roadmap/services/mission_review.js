@@ -1,4 +1,5 @@
 import { getMissionRewardSnapshot } from './opportunity_rewards.js'
+import { requireMissionDraftContent } from './mission_draft.js'
 // Browser-only collaboration workflow. Evidence is an immutable plain-data
 // snapshot; files are metadata only and no external AI service is contacted.
 export const MISSION_WORKFLOW_LABELS = {
@@ -196,6 +197,7 @@ export function createMissionReviewActions(deps) {
     saveMissionDraft(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id, assignmentId) {
       return transact(projectId, ownerId, missionId, expectedUserId, 'member', ({ work }) => {
         editable(work)
+        requireMissionDraftContent(payload)
         work.draft = boundedPayload(payload)
         if (work.status === 'assigned') addHistory(work, 'in_progress')
         if (work.status === 'changes_requested') addHistory(work, 'revision_in_progress')

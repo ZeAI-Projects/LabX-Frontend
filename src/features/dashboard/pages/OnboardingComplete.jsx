@@ -6,6 +6,7 @@ import { useProjects } from '../../projects/hooks/use_projects.js'
 import { EVENT_CHANGE_EVENT, eventStore } from '../../events/services/mock_events.js'
 import { ACHIEVEMENTS_CHANGE_EVENT } from '../../achievements/services/mock_achievements.js'
 import { Medal } from '../../../components/common/Medal.jsx'
+import { GridText } from '../../../components/common/GridText.jsx'
 import { getDashboardSnapshot, getUpcomingBadges } from '../services/dashboard_snapshot.js'
 import { getRoleLabel } from '../../../utils/roles.js'
 import { HeroCrystal } from '../components/HeroCrystal.jsx'
@@ -53,13 +54,14 @@ function FounderProgress({ project, firstName }) {
       <p>{roadmap ? (roadmap.isComplete ? 'Every mission is covered. Your completed work is saved.' : stageNames[roadmap.currentStageIndex] + ' · Level ' + roadmap.currentLevel + ' · ' + roadmap.domain) : project?.assessmentCompleted ? 'Your assessment is saved. Review the result to check your starting point.' : project ? 'Complete your assessment to unlock your project roadmap.' : 'Create a project in Roadmap to start tracking your journey.'}</p>
       {roadmap ? <p className="db-next-mission">{roadmap.isComplete ? 'Roadmap complete' : 'Up next: ' + (project.currentMilestone?.name || 'Your next mission')}</p> : project && !project.assessmentCompleted ? <><Progress value={answered} max={questions} label="Assessment progress" /><p className="db-next-mission">{answered} of {questions} questions answered · {questions - answered} left</p></> : null}
     </div>
-    <dl className="db-progress-breakdown"><div><dt>Completed missions</dt><dd data-dashboard-stat="Completed missions">{number(completed)}</dd></div><div><dt>Missions remaining</dt><dd data-dashboard-stat="Missions remaining">{roadmap ? number(remaining) : '—'}</dd></div><div><dt>Placement credits</dt><dd data-dashboard-stat="Placement credits">{number(credited)}</dd></div></dl>
+    <dl className="db-progress-breakdown"><div><dt>Completed missions</dt><dd data-dashboard-stat="Completed missions">{number(completed)}</dd></div><div><dt>Missions remaining</dt><dd data-dashboard-stat="Missions remaining">{roadmap ? number(remaining) : '—'}</dd></div>{credited > 0 && <div><dt>Placement credits</dt><dd data-dashboard-stat="Placement credits">{number(credited)}</dd></div>}</dl>
   </section>
 }
 
 function ProjectSelector({ project, projects, onProjectChange }) {
   return <div className="db-roadmap-selector-row">
     <div className="db-roadmap-picker">
+      <Route className="db-roadmap-picker-icon" size={16} aria-hidden="true" />
       <span className="db-roadmap-selected-name" aria-hidden="true">{project?.name || (projects.length ? 'Choose a roadmap' : 'No projects available')}</span>
       <select id="dashboard-roadmap" aria-label="Select roadmap" title={project?.name || 'Choose a roadmap'} value={project?.id || ''} disabled={!projects.length} onChange={(event) => onProjectChange(event.target.value)}>
         {projects.length ? projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>) : <option value="">No projects available</option>}
@@ -102,19 +104,21 @@ function ProjectJourney({ project, readyCount, projectCount, draftCount }) {
 function AchievementPanel({ achievements }) {
   const badgeTotal = achievements.badges.length
   const upcomingBadges = getUpcomingBadges(achievements.badges)
+  const recentEarned = achievements.badges.filter(badge => badge.isEarned).sort((a, b) => Date.parse(b.earnedAt) - Date.parse(a.earnedAt))
+  const displayBadges = [...recentEarned.slice(0, 1), ...upcomingBadges, ...recentEarned.slice(1)].slice(0, 3)
   return <section className="db-panel db-achievements" aria-label="Achievement collection">
     <SectionTitle icon={Award} title="Achievements"><TextLink to="/achievements">View achievements</TextLink></SectionTitle>
     <div className="db-metric-pair"><div><strong data-dashboard-stat="Earned badges">{number(achievements.earnedBadgeCount)}</strong><span>Badges earned</span></div><div><strong>{number(Math.max(0, badgeTotal - achievements.earnedBadgeCount))}</strong><span>Still to unlock</span></div></div>
     <Progress value={achievements.earnedBadgeCount} max={badgeTotal} label="Achievement collection progress" />
-    {upcomingBadges.length ? <div className="db-badge-shelf" aria-label="Unearned badges, highest completion first">{upcomingBadges.map(badge => {
+    {displayBadges.length ? <div className="db-badge-shelf" aria-label="Recent achievement and upcoming badges">{displayBadges.map(badge => {
       const Icon = badgeIcons[badge.icon] || Trophy
-      return <article key={badge.id} className={`db-badge-card${badge.current > 0 ? ' is-current' : ''}`} aria-label={`${badge.name}, unearned, ${badge.progress}% complete`}>
-        <div className="db-badge-card__top"><span className="db-badge-card__state"><LockKeyhole size={11} aria-hidden="true"/>{badge.current > 0 ? 'In progress' : 'Locked'}</span><span>{badge.progress}%</span></div>
-        <span className="db-badge-card__medal"><Medal icon={Icon} earned={false} tone={badge.tone} size={55}/></span>
-        <strong>{badge.name}</strong>
-        <p>{badge.description}</p>
+      return <article key={badge.id} className={`db-badge-card${badge.isEarned ? ' is-earned' : badge.current > 0 ? ' is-current' : ''}`} aria-label={`${badge.name}, ${badge.isEarned ? 'earned' : 'unearned'}, ${badge.progress}% complete`}>
+        <div className="db-badge-card__top"><span className="db-badge-card__state">{badge.isEarned ? <CheckCircle2 size={12} aria-hidden="true"/> : <LockKeyhole size={11} aria-hidden="true"/>}{badge.isEarned ? 'Earned' : badge.current > 0 ? 'In progress' : 'Locked'}</span><span>{badge.progress}%</span></div>
+        <span className="db-badge-card__medal"><Medal icon={Icon} earned={badge.isEarned} tone={badge.tone || 'violet'} size={55}/></span>
+        <strong><GridText>{badge.name}</GridText></strong>
+        <p><GridText>{badge.description}</GridText></p>
         <span className="db-badge-card__progress" role="progressbar" aria-label={`${badge.name} progress`} aria-valuenow={badge.current} aria-valuemin={0} aria-valuemax={badge.target}><span style={{ width: `${badge.progress}%` }}/></span>
-        <small>{badge.metric === 'roadmapProgress' ? `${badge.current}% / ${badge.target}% roadmap progress` : `${badge.current} / ${badge.target} ${badge.progressLabel}`}</small>
+        <small><GridText>{badge.isEarned ? `Earned ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(badge.earnedAt))}` : badge.metric === 'roadmapProgress' ? `${badge.current}% / ${badge.target}% roadmap progress` : `${badge.current} / ${badge.target} ${badge.progressLabel}`}</GridText></small>
       </article>
     })}</div> : <p className="db-footnote">{achievements.earnedBadgeCount ? 'Every available badge earned.' : 'Complete approved quests to start your collection.'}</p>}
   </section>
@@ -153,7 +157,7 @@ function RoleDashboard({ user, model, firstName }) {
           ['Submit for review', 'Your application is checked by the LabX team.', false],
           ['Unlock verified features', 'An accepted application enables verified investor access.', false],
         ]).map(([title, description, done], index) => <li key={title} className={done ? 'is-done' : ''}><span>{done ? <Check size={15} /> : `0${index + 1}`}</span><div><strong>{title}</strong><p>{description}</p></div>{index === 0 && <small>{done ? 'Done' : 'Next step'}</small>}</li>)}</ol>
-        <p className="db-notice">{mentor ? 'Mentorship requests, trial sessions, and assignments are not available in this preview.' : 'Application submission and admin review are not available in this preview. Saving preferences does not verify your investor account.'}</p>
+        <p className="db-notice">{mentor ? 'Mentorship features are coming soon.' : 'Investor applications are coming soon. You can update your investment preferences now.'}</p>
       </section>
       <section className="db-panel db-preferences"><SectionTitle icon={Users} title="Your preferences" />{completed ? <dl>{model.profile.details.filter((item) => item.value).map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl> : <div className="db-empty"><Compass size={28} /><h3>A few details go a long way.</h3><p>{mentor ? 'Tell us what you know and when you’re available.' : 'Tell us which domains and stages interest you.'}</p></div>}</section>
       {mentor && <section className="db-panel"><SectionTitle icon={GraduationCap} title="Your founders" /><div className="db-segment" aria-label="Mentoring status">{['Active', 'Trial', 'Past'].map((view) => <button key={view} type="button" aria-pressed={view === mentorView} onClick={() => setMentorView(view)}>{view}</button>)}</div><div className="db-empty" role="status"><Users size={28} /><h3>No {mentorView.toLowerCase()} mentorships yet.</h3><p>{mentorView === 'Past' ? 'Past engagements will stay here for reference.' : mentorView === 'Trial' ? 'Accepted requests will lead to a trial session.' : 'Confirmed mentorships will appear here after a trial.'}</p></div></section>}

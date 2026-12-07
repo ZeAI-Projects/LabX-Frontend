@@ -1,6 +1,8 @@
 import { getMissionRewardSnapshot } from '../services/opportunity_rewards.js';
 import { localStore } from '../../../services/storage/local_storage.js';
 import { MissionAttachmentList } from './MissionAttachmentList.jsx';
+import { DraftSavedNotice } from './DraftSavedNotice.jsx';
+import { hasMissionDraftContent } from '../services/mission_draft.js';
 import { MissionContributionTabs } from './MissionContributionTabs.jsx';
 import { MissionDialogHeader } from './MissionDialogHeader.jsx';
 import { MissionDeliverablesForm } from './MissionDeliverablesForm.jsx';
@@ -112,11 +114,11 @@ export function MockMissionDialog({ project, userId, roadmap, mission, onClose, 
   };
 
   const saveDraft = async () => {
-    if (saving || completed || !viewingOwnWork) return;
+    if (saving || completed || !viewingOwnWork || !hasMissionDraftContent({ notes, url })) return;
     setSaving(true); setError(''); setNotice('');
     try {
       await onComplete(mission.id, { notes, url, attachments: [], submissionMode: 'manual', workOwner: 'founder', workStatus: 'draft' });
-      setNotice('Your draft is saved. Member submissions are unchanged.');
+      setNotice(Date.now());
     } catch (err) { setError(err.message || 'Unable to save your draft.'); }
     finally { setSaving(false); }
   };
@@ -145,9 +147,9 @@ export function MockMissionDialog({ project, userId, roadmap, mission, onClose, 
         <p className="mission-completed-label">Saved for founder review.</p>
         {!project.memberView && <div className="rmj-mock-actions"><button type="button" className="rmj-launch-button" disabled={saving} onClick={approveSavedWork}>{saving ? 'Saving...' : 'Approve and complete mission'}</button></div>}
         {error && <p className="rmj-mock-error" role="alert">{error}</p>}
-      </> : <MissionDeliverablesForm id="rmj-mission" notes={notes} url={url} onNotes={setNotes} onUrl={setUrl} onSubmit={submit} saving={saving} error={error} actionLabel={project.memberView ? 'Save work' : 'Transmit Mission Deliverable'}>{viewingOwnWork && <button type="button" className="rm-button" disabled={saving} onClick={saveDraft}>Save draft</button>}</MissionDeliverablesForm>
+      </> : <MissionDeliverablesForm id="rmj-mission" notes={notes} url={url} onNotes={setNotes} onUrl={setUrl} onSubmit={submit} saving={saving} error={error} actionLabel={project.memberView ? 'Save work' : 'Transmit Mission Deliverable'}>{viewingOwnWork && <button type="button" className="rm-button" disabled={saving || !hasMissionDraftContent({ notes, url })} onClick={saveDraft}>Save draft</button>}</MissionDeliverablesForm>
       }
-      {notice && <p role="status">{notice}</p>}
+      <DraftSavedNotice savedAt={notice} />
     </div>
     {success && <MissionSuccess {...success} onReturn={onClose} />}
   </dialog>, document.body);

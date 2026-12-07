@@ -174,7 +174,7 @@ try {
   await screenshot('profile-tabs')
   await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
   await staysOpen(page.locator('.pf-dialog[open]'))
-  await page.getByRole('button', { name: 'Close edit profile' }).click()
+  await page.getByRole('dialog', { name: 'Edit profile', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click()
   await go('/profile?tab=passport')
   await page.locator('.pf-passport-card').first().click()
   const identity = page.locator('.pf-passport-overlay--open')

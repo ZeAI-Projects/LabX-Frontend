@@ -68,7 +68,7 @@ try {
   await row.locator('.project-row__title-link').click();
   const preview=page.locator('dialog[open]');
   await preview.locator('.mission-pill-points').filter({hasText:'23.5 LabX points'}).waitFor();
-  await preview.getByText('Percentage allocated',{exact:true}).waitFor();
+  await preview.getByText('Allocation(%)',{exact:true}).waitFor();
   await preview.getByRole('button',{name:'About percentage allocated'}).click();
   await preview.getByRole('tooltip').filter({hasText:'47% from the contributor pool'}).waitFor();
   await page.screenshot({path:output+'/allocated-preview-desktop.png',fullPage:true});
@@ -76,7 +76,7 @@ try {
   await preview.getByRole('button',{name:'Request Sent',exact:true}).waitFor();
   await preview.getByRole('button',{name:'Close',exact:true}).click();
   await page.goto(origin+'/roadmap?view=sent');
-  await page.getByRole('columnheader',{name:/Percentage allocated/}).waitFor();
+  await page.getByRole('columnheader',{name:/Allocation\(%\)/}).waitFor();
   await page.locator('.project-row__title-link').first().click();
   await page.locator('dialog[open] .mission-pill-points').filter({hasText:'23.5 LabX points'}).waitFor();
   await page.evaluate(async ({owner,project,applicant})=>{
@@ -89,7 +89,7 @@ try {
     await mockAuth.login(applicant.email,'RoadmapPass1!');
   },fixture);
   await page.goto(origin+'/roadmap?view=available&section=invitations');
-  await page.getByRole('columnheader',{name:/Percentage allocated/}).waitFor();
+  await page.getByRole('columnheader',{name:/Allocation\(%\)/}).waitFor();
   await page.locator('.project-row__title-link').first().click();
   await page.locator('dialog[open] .mission-pill-points').filter({hasText:'10 LabX points'}).waitFor();
   await page.goto(origin+'/roadmap?view=joined');

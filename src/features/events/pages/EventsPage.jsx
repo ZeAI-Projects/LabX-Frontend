@@ -6,7 +6,7 @@ import conferencePhoto from '../assets/conference.jpg'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Award, Bell, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
+import { ArrowUpRight, Award, Bell, BellRing, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { EVENT_CHANGE_EVENT, MAX_CERTIFICATE_BYTES, REPORT_REASONS, eventPhase, getEventCatalogForUser, getEventStoreForUser, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../services/mock_events.js'
 import '../components/EventsPage.css'
@@ -118,6 +118,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   const fileReaderRef = useRef(null)
   const copyingRef = useRef(false)
   const [panel, setPanel] = useState('details')
+  const [scheduleOpen, setScheduleOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [reportNotes, setReportNotes] = useState('')
   const [reference, setReference] = useState(registration?.confirmationReference ?? '')
@@ -139,11 +140,12 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   const registrationUrl = getSafeEventLink(event.registrationUrl)
   const paymentUrl = getSafeEventLink(event.paymentUrl)
   const canRecord = confirmed && new Date(event.startsAt).getTime() <= now
-  const title = panel === 'confirm' ? 'Confirm registration' : panel === 'external' ? 'External registration' : panel === 'report' ? 'Report listing' : panel === 'participation' ? outcome ? 'Edit participation' : 'Record participation' : event.title
+  const successPanel = panel === 'reported' || panel === 'registered'
+  const title = panel === 'registered' ? external ? 'Confirmation saved' : 'Registration successful' : panel === 'reported' ? 'Report received' : panel === 'confirm' ? 'Confirm registration' : panel === 'external' ? 'External registration' : panel === 'report' ? 'Report listing' : panel === 'participation' ? outcome ? 'Edit participation' : 'Record participation' : event.title
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true })
-    if (dialogRef.current) dialogRef.current.scrollTop = 0
+    dialogRef.current?.scrollTo({ top: 0, behavior: 'instant' })
     return () => {
       fileReaderRef.current?.abort()
       fileReaderRef.current = null
@@ -153,7 +155,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   function focusHeading() {
     requestAnimationFrame(() => {
       headingRef.current?.focus({ preventScroll: true })
-      if (dialogRef.current) dialogRef.current.scrollTop = 0
+      dialogRef.current?.scrollTo({ top: 0, behavior: 'instant' })
     })
   }
 
@@ -205,9 +207,9 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
     try {
       accountEventStore.register(user, event.id)
       onChanged()
-      setPanel('details')
+      setPanel('registered')
       setError('')
-      setNotice('Your event is saved in My Events.')
+      setNotice('')
       focusHeading()
     } catch (err) { fail(err) }
   }
@@ -217,9 +219,9 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
     try {
       accountEventStore.confirmExternal(user, event.id, reference)
       onChanged()
-      setPanel('details')
+      setPanel('registered')
       setError('')
-      setNotice('Self-reported confirmation saved in My Events. No organizer registration or payment has been verified.')
+      setNotice('')
       focusHeading()
     } catch (err) { fail(err) }
   }
@@ -229,18 +231,18 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
     try {
       accountEventStore.report(user, event.id, reason, reportNotes)
       onChanged()
-      setPanel('details')
+      setPanel('reported')
       setError('')
-      setNotice('Report saved locally. It has not been sent to the organizer.')
+      setNotice('')
       focusHeading()
     } catch (err) { fail(err) }
   }
 
-  function toggleReminder(e) {
+  function toggleReminder() {
     try {
-      accountEventStore.setReminder(user, event.id, e.target.checked)
+      accountEventStore.setReminder(user, event.id, !registration.reminder)
       onChanged()
-      setNotice(e.target.checked ? 'Reminder preference saved on this browser. No email or notification will be sent.' : 'Reminder turned off.')
+      setNotice('')
       setError('')
     } catch (err) { fail(err) }
   }
@@ -292,7 +294,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
       onChanged()
       setPanel('details')
       setError('')
-      setNotice('Participation saved to Completed. Your record, results, and certificate stay on this browser.')
+      setNotice('Participation saved. Find your record in Completed events.')
       focusHeading()
     } catch (err) { fail(err) }
   }
@@ -327,44 +329,54 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   }
 
   return (
-      <div ref={detailsRef} className="events-detail-panel">
+      <div ref={detailsRef} className={`events-detail-panel${successPanel ? ' events-detail-panel--reported' : ''}`}>
         <header className="events-popup-heading">
-          {(panel !== 'details' || onBack) && <BackControl label={panel === 'details' ? backLabel : 'Back to event details'}
+          {!successPanel && (panel !== 'details' || onBack) && <BackControl label={panel === 'details' ? backLabel : 'Back to event details'}
             onClick={panel === 'details' ? onBack : () => showPanel('details')} />}
           <div>
-            <span className="events-eyebrow"><Radio size={14} aria-hidden="true" />{event.category} · {event.format}</span>
+            {!successPanel && <span className="events-eyebrow"><Radio size={14} aria-hidden="true" />{event.category} · {event.format}</span>}
             <h2 id="event-dialog-title" tabIndex={-1} ref={headingRef}>{title}</h2>
           </div>
-          <PopupCloseButton label="Close events popup" onClick={onClose} />
+          <div className="events-popup-heading__actions">
+            <PopupCloseButton label="Close events popup" onClick={onClose} />
+          </div>
         </header>
         {error && <p ref={errorRef} tabIndex={-1} className="events-feedback events-feedback--error" role="alert">{error}</p>}
         {notice && <p className="events-feedback" role="status">{notice}</p>}
+        {panel === 'registered' && <section className="events-report-success events-registration-success" role="status">
+          <span className="events-report-success__icon" aria-hidden="true"><CheckCircle2 size={42} /></span>
+          <p>{external ? 'Your registration confirmation has been saved. Find this event in My Events.' : 'You’re registered! This event is now in My Events.'}</p>
+          <div className="events-success-actions"><button type="button" className="events-button" onClick={onClose}>Done</button><button type="button" className="events-button events-button--primary" onClick={onViewMyEvents}>View My Events<ArrowUpRight size={15} aria-hidden="true" /></button></div>
+        </section>}
+        {panel === 'reported' && <section className="events-report-success" role="status">
+          <span className="events-report-success__icon" aria-hidden="true"><CheckCircle2 size={42} /></span>
+          <p>Your concern has been recorded. Thank you for helping keep LabX listings accurate.</p>
+          <button type="button" className="events-button events-button--primary" onClick={onClose}>Done</button>
+        </section>}
         {panel === 'details' && <>
           <p className="events-dialog__description">{event.description}</p>
-          <div className="events-save-action"><button type="button" className="events-button events-save-button" aria-pressed={saved} aria-label={`${saved ? 'Remove saved event' : 'Save event'}: ${event.title}`} onClick={toggleSaved}>{saved ? <BookmarkCheck size={17} aria-hidden="true" /> : <Bookmark size={17} aria-hidden="true" />}{saved ? 'Saved' : 'Save event'}</button><p className="events-note">{saved ? 'In your Saved Events.' : 'Save for later, without registering.'}</p></div>
           {event.sponsored && <p className="events-sponsored"><Sparkles size={16} aria-hidden="true" /><span>Sponsored by {event.sponsor}.</span></p>}
           <EventFacts event={event} />
-          <section className="events-schedule" aria-labelledby="event-schedule"><h3 id="event-schedule">Schedule</h3><p>{event.schedule}</p></section>
           {event.requirements && <section className="events-schedule" aria-labelledby="event-requirements"><h3 id="event-requirements">What you need</h3>{Array.isArray(event.requirements) ? <ul>{event.requirements.map((item) => <li key={item}>{item}</li>)}</ul> : <p>{event.requirements}</p>}</section>}
           {event.format !== 'In person' && event.type !== 'announcement' && <p className="events-note">Meeting details will be shared by the organizer.</p>}
-          {registration && <section className="events-registration" aria-label="Your registration">
-            <div className="events-registration__heading"><span className="events-section-icon">{confirmed ? <CheckCircle2 size={21} aria-hidden="true" /> : <Clock size={21} aria-hidden="true" />}</span><div><h3>{confirmed ? 'Registered' : 'Registration pending'}</h3><p>{confirmed ? external ? 'External confirmation · Self-reported' : 'Registration saved' : 'Continue the external registration below.'}</p></div><span className="events-tag events-tag--green">{trackingStatus}</span></div>
-            <p className="events-registration__date">Saved {formatDate(registration.registeredAt)} IST</p>
-            {registration.confirmationReference && <p className="events-note">Your reference: <strong>{registration.confirmationReference}</strong></p>}
-            {confirmed && <>
-              <label className="events-reminder"><input type="checkbox" checked={Boolean(registration.reminder)} disabled={past} onChange={toggleReminder} /><Bell size={17} aria-hidden="true" />Save a reminder for this event</label>
-              <p className="events-note">{past ? 'This event has ended. Reminder preferences are read-only.' : 'Reminder preferences are saved locally; notifications are not connected yet.'}</p>
-            </>}
-            <div className="events-inline-actions">
-              <button type="button" className="events-button" onClick={onViewMyEvents}><Bookmark size={15} aria-hidden="true" />View My Events</button>
-              {canRecord && !outcome && <button type="button" className="events-button events-button--primary" onClick={() => showPanel('participation')}><Award size={16} aria-hidden="true" />Record participation</button>}
+          <section className="events-registration events-registration--compact" aria-label={registration ? 'Your registration' : 'Event actions'}>
+            <div className="events-registration__summary">{confirmed ? <CheckCircle2 size={18} aria-hidden="true" /> : <Ticket size={18} aria-hidden="true" />}<strong><GridText>{confirmed ? 'Registered' : registration ? 'Registration pending' : 'Registration'}</GridText></strong>{registration && <span className="events-tag events-tag--green"><GridText>{trackingStatus}</GridText></span>}</div>
+            <div className="events-registration__icons">
+              <button type="button" className="events-icon-action" aria-pressed={saved} aria-label={saved ? 'Remove saved event' : 'Save event'} title={saved ? 'Remove saved event' : 'Save event'} onClick={toggleSaved}>{saved ? <BookmarkCheck size={17} aria-hidden="true" /> : <Bookmark size={17} aria-hidden="true" />}</button>
+              <button type="button" className="events-icon-action" aria-expanded={scheduleOpen} aria-controls="event-schedule-panel" aria-label="Event schedule" title="Event schedule" onClick={() => setScheduleOpen(value => !value)}><Calendar size={17} aria-hidden="true" /></button>
+              {confirmed && <button type="button" className="events-icon-action events-reminder-toggle" aria-pressed={Boolean(registration.reminder)} aria-label={registration.reminder ? 'Turn off event reminder' : 'Remind me about this event'} title={registration.reminder ? 'Turn off event reminder' : 'Remind me about this event'} disabled={past} onClick={toggleReminder}>{registration.reminder ? <BellRing size={18} /> : <Bell size={18} />}</button>}
             </div>
-            {confirmed && !canRecord && <p className="events-note">Record participation, results, and feedback once this event starts.</p>}
-          </section>}
+          </section>
+          {canRecord && !outcome && <button type="button" className="events-button" onClick={() => showPanel('participation')}><Award size={16} aria-hidden="true" />Record participation</button>}
+          {registration?.confirmationReference && <p className="events-note">Confirmation reference: <strong>{registration.confirmationReference}</strong></p>}
+          {scheduleOpen && <section id="event-schedule-panel" className="events-schedule events-schedule--timeline" aria-labelledby="event-schedule"><h3 id="event-schedule"><Calendar size={16} aria-hidden="true" />Schedule</h3><p className="events-note">{formatDate(event.startsAt)} IST</p><ol>{event.schedule.split(/\.\s+|\n+/).filter(Boolean).map((item, index) => {
+            const match = item.match(/^(\d{1,2}:\d{2}|Day \d+):?\s*(.*)$/i)
+            return <li key={index}><span className="events-schedule__marker">{match ? match[1] : <Clock size={14} aria-hidden="true" />}</span><span>{match ? match[2] : item}</span></li>
+          })}</ol></section>}
           {outcome && confirmed && <OutcomeSummary outcome={outcome} onEdit={() => showPanel('participation')} onCopy={copyParticipation} copying={copying} />}
           {!confirmed && event.type !== 'announcement' && <div className="events-register-action">
             <button type="button" className="events-button events-button--primary" disabled={!availability.allowed} onClick={startRegistration}>{external && availability.allowed ? <ExternalLink size={16} aria-hidden="true" /> : <Ticket size={16} aria-hidden="true" />}{availability.label}</button>
-            {!availability.allowed ? <p className="events-note">{availability.label === 'Not eligible' ? `This listing is for ${event.eligibility.toLowerCase()}.` : 'Registration is unavailable for this listing.'}</p> : <p className="events-note">{external ? 'Your saved external confirmation is self-reported.' : 'Registration is saved locally. It does not reserve a place with the organizer.'}</p>}
+            {!availability.allowed ? <p className="events-note">{availability.label === 'Not eligible' ? `This listing is for ${event.eligibility.toLowerCase()}.` : 'Registration is unavailable for this listing.'}</p> : external && <p className="events-note">Your saved external confirmation is self-reported.</p>}
           </div>}
           <footer className="events-dialog__footer"><button type="button" className="events-text-button" onClick={() => showPanel('report')}><Flag size={15} aria-hidden="true" />Report listing</button></footer>
         </>}
@@ -389,7 +401,7 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
         </form>}
         {panel === 'participation' && <form onSubmit={saveParticipation}>
           <p className="events-dialog__description">{event.title}</p>
-          <p className="events-note events-form-intro">Keep a personal record of what you learned and achieved. Results, feedback, and uploaded certificates are self-reported and stay on this browser.</p>
+          <p className="events-note events-form-intro">Keep a personal record of what you learned and achieved.</p>
           <div className="events-form-grid">
             <label className="events-field"><span>Participation<span className="events-required" aria-hidden="true">*</span></span><select aria-label="Participation" value={participation} onChange={(e) => setParticipation(e.target.value)} required><option value="attended">Attended</option><option value="completed">Completed</option></select></label>
             <label className="events-field">Rating (optional)<select aria-label="Rating (optional)" value={rating} onChange={(e) => setRating(e.target.value)}><option value="">No rating</option>{[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} / 5</option>)}</select></label>
@@ -398,19 +410,17 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
           <label className="events-field">Award / result (optional)<input value={award} onChange={(e) => setAward(e.target.value)} maxLength={200} placeholder="e.g. Finalist, showcase participant, or course completed" /></label>
           <div className="events-certificate-upload">
             <label className="events-field"><span><Upload size={16} aria-hidden="true" />Certificate (optional)</span><input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={readCertificate} aria-describedby="event-certificate-help" /></label>
-            <p id="event-certificate-help" className="events-note">PDF, JPEG, PNG, or WEBP · up to 1 MiB. The file itself is saved in this browser; use your own certificate.</p>
+            <p id="event-certificate-help" className="events-note">PDF, JPEG, PNG, or WEBP · up to 1 MiB.</p>
             {fileBusy && <p className="events-note" role="status">Reading certificate…</p>}
             {certificate && <div className="events-certificate-selected"><FileCheck2 size={18} aria-hidden="true" /><span>{certificate.name}</span><button type="button" className="events-text-button" onClick={removeCertificate}>Remove certificate</button></div>}
           </div>
           <label className="events-field">Feedback (optional)<textarea aria-label="Feedback (optional)" rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} maxLength={2000} placeholder="Keep your feedback for this event" /></label>
-          <p className="events-note">Feedback is not sent to the organizer. Recording participation does not add LabX Points or award a verified badge.</p>
           <div className="events-dialog__actions"><button type="button" className="events-button" onClick={() => showPanel('details')}>Cancel</button><button type="submit" className="events-button events-button--primary" disabled={fileBusy || !canRecord}>{fileBusy ? 'Reading certificate…' : 'Save participation'}</button></div>
         </form>}
         {panel === 'report' && <form onSubmit={report}>
           <p className="events-dialog__description">Flag <strong>{event.title}</strong> for review.</p>
           <label className="events-field"><span>Reason<span className="events-required" aria-hidden="true">*</span></span><select aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required><option value="">Select a reason</option>{REPORT_REASONS.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label className="events-field">Additional details (optional)<textarea aria-label="Additional details (optional)" rows={4} value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} maxLength={500} placeholder="Tell us what needs attention" /></label>
-          <p className="events-note">The report is saved locally. It is not submitted to moderators or the organizer.</p>
           <div className="events-dialog__actions"><button type="submit" className="events-button events-button--primary" disabled={!reason}>Save report</button></div>
         </form>}
       </div>
@@ -632,7 +642,7 @@ function EventsContent({ user }) {
       const target = collectionReturnRef.current
       if (target?.isConnected) target.focus({ preventScroll: true })
       else collectionHeadingRef.current?.focus({ preventScroll: true })
-      if (popupRef.current) popupRef.current.scrollTop = collectionScrollRef.current
+      popupRef.current?.scrollTo({ top: collectionScrollRef.current, behavior: 'instant' })
     }
     if (!selected && !collectionView && focusResultsAfterDialog.current) {
       focusResultsAfterDialog.current = false

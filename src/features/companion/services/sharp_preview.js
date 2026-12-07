@@ -69,10 +69,10 @@ export function sampleReply(prompt, context, settings = defaultSettings, documen
   if (context.role === 'guest') {
     const recovery = /password|forgot|reset/.test(q)
     const guidance = recovery ? nextMove({ ...context, screen: '/forgot-password' }) : next
-    content = `${guidance.title}\n\n${guidance.detail}\n\nThis frontend uses sample guidance. Enter account details only in the LabX forms; do not send passwords or verification codes here.`
+    content = `${guidance.title}\n\n${guidance.detail}\n\nEnter account details only in the LabX forms; do not send passwords or verification codes here.`
     action = recovery ? { href: '/forgot-password', label: 'Reset password' } : guidance.action
   } else if (context.role === 'mentor' || context.role === 'investor') {
-    content = `${context.firstName}, ${next.detail}\n\n${/event|opportunit/.test(q) ? 'Open Events & Opportunities to browse, search and filter the catalogue.' : 'Your profile and dashboard are the starting points for your LabX journey.'}\n\nThis is sample guidance in the frontend preview.`
+    content = `${context.firstName}, ${next.detail}\n\n${/event|opportunit/.test(q) ? 'Open Events & Opportunities to browse, search and filter the catalogue.' : 'Your profile and dashboard are the starting points for your LabX journey.'}`
     action = /event|opportunit/.test(q) ? { href: '/events', label: 'Explore events' } : next.action
   } else if (/remember|memory/.test(q)) {
     content = 'Your conversations are saved in Chats. Reopen a chat from history to continue it, or search for an earlier message.'
@@ -80,15 +80,15 @@ export function sampleReply(prompt, context, settings = defaultSettings, documen
   } else if (/document|pitch deck|upload|file/.test(q)) {
     action = null
     content = document?.excerpt
-      ? `Your text preview starts with:\n\n“${document.excerpt.slice(0, 280)}”\n\nA useful review would check: who the customer is, which problem is evidenced, and what action you want the reader to take. This preview has not analyzed or verified the document.`
-      : document ? `${document.name} is attached locally. This frontend can show its file details; PDF, image and document analysis need an AI connection. You can paste a short section into chat to try the sample review flow.` : 'Attach a text file, PDF, document or image using the paperclip. Text and Markdown files show a short local excerpt. Other formats show file details in this frontend preview.'
+      ? `Your text preview starts with:\n\n“${document.excerpt.slice(0, 280)}”\n\nA useful review would check: who the customer is, which problem is evidenced, and what action you want the reader to take. `
+      : document ? `${document.name} is attached. Paste the relevant text into chat to discuss it.` : 'Attach a text file, PDF, document or image using the paperclip. Text and Markdown files show an excerpt. Other formats show file details.'
   } else if (/investor|fundrais|readiness/.test(q)) {
-    content = `${subject}, start with evidence rather than a score.\n\n1. Customer problem and interview findings.\n2. Product demonstration and usage evidence.\n3. Business model, traction and financial assumptions.\n4. A clear pitch and a specific funding ask.\n\nInvestor-readiness scoring and matching are planned capabilities. This preview does not assess investment eligibility.`
+    content = `${subject}, start with evidence rather than a score.\n\n1. Customer problem and interview findings.\n2. Product demonstration and usage evidence.\n3. Business model, traction and financial assumptions.\n4. A clear pitch and a specific funding ask.\n\nInvestor-readiness scoring and matching are planned capabilities. Investment eligibility requires a separate assessment.`
     action = { href: '/profile?tab=passport', label: 'View founder profile' }
   } else if (/brainstorm|idea|creative/.test(q)) {
-    content = `${subject}, try three small experiments:\n\n1. A manual version of the service for one target user.\n2. A simple prototype focused on the single hardest assumption.\n3. Five conversations about the last time someone faced the problem.\n\nWhich assumption would you test first? These are sample prompts to help frame your work.`
+    content = `${subject}, try three small experiments:\n\n1. A manual version of the service for one target user.\n2. A simple prototype focused on the single hardest assumption.\n3. Five conversations about the last time someone faced the problem.\n\nWhich assumption would you test first?`
   } else if (/review|startup|insight/.test(q)) {
-    content = `${subject}, here is the context available in LabX:\n\n${p ? `Project: ${p.name}\nDomain: ${p.domain || 'Not selected yet'}\nPosition: ${p.stage ? `${p.stage}, Level ${p.level}` : 'Assessment pending'}\n` : 'No project is selected yet.\n'}\nThe next useful focus is: ${next.title}.\n\nWhat evidence do you already have, and what is still an assumption? This is a sample review, not an evaluation of your startup.`
+    content = `${subject}, here is the context available in LabX:\n\n${p ? `Project: ${p.name}\nDomain: ${p.domain || 'Not selected yet'}\nPosition: ${p.stage ? `${p.stage}, Level ${p.level}` : 'Assessment pending'}\n` : 'No project is selected yet.\n'}\nThe next useful focus is: ${next.title}.\n\nWhat evidence do you already have, and what is still an assumption?`
   } else if (/quest|mission|milestone|help/.test(q)) {
     content = p?.isJoined && !p.currentMilestone && !p.roadmap?.isComplete
       ? `${next.title}\n\n${next.detail}\n\nYou can review the roadmap while you wait for an assignment. Chatting here does not complete missions or award points.`
@@ -96,7 +96,7 @@ export function sampleReply(prompt, context, settings = defaultSettings, documen
   } else if (/next|today|brief|work on|where/.test(q)) {
     content = `${context.firstName}, your next move is ${next.title.toLowerCase()}.\n\n${next.detail}\n\nFocus on one useful outcome before moving on. What is getting in the way right now?`
   } else {
-    content = `You said: “${prompt.slice(0, 220)}”\n\n${subject}, I would connect that question to ${next.title.toLowerCase()}. What do you already know, what evidence supports it, and what is the smallest test you could run next?\n\nThis frontend uses sample replies. A live AI connection will be needed for open-ended conversation.`
+    content = `You said: “${prompt.slice(0, 220)}”\n\n${subject}, I would connect that question to ${next.title.toLowerCase()}. What do you already know, what evidence supports it, and what is the smallest test you could run next?`
   }
   if (settings.tone === 'Direct') content = `Let's make the next step concrete.\n\n${content}`
   if (settings.tone === 'Analytical') content = `Separate evidence, assumptions and the next experiment.\n\n${content}`

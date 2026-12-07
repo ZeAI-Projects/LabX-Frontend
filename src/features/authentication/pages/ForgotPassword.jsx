@@ -1,7 +1,7 @@
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Shield } from 'lucide-react';
+import { ArrowRight, MailCheck, Shield } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { sessionStore } from '../../../services/storage/local_storage.js';
 import { HologramX } from '../components/gamified/HologramX';
@@ -32,7 +32,7 @@ export function PasswordRecoveryShell({ title, subtitle, step = 1, children }) {
           <p className="auth-brand-note"><Shield size={14} aria-hidden="true" /><span>One Ecosystem. Infinite Opportunities.</span></p>
         </div>
         <div className="form-panel">
-          <BackControl label="Back to sign in" to="/login" />
+          <BackControl label={step === 2 ? 'Back to email address' : 'Back to sign in'} to={step === 2 ? '/forgot-password' : '/login'} />
           <ol className="recovery-steps" aria-label="Password recovery progress">
             <li className={step === 1 ? 'current' : 'complete'} aria-current={step === 1 ? 'step' : undefined}>
               <span aria-hidden="true">1</span>Email address
@@ -53,7 +53,7 @@ export function PasswordRecoveryShell({ title, subtitle, step = 1, children }) {
 }
 
 export function ForgotPassword() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => sessionStore.readJSON('labx_password_recovery')?.email || '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const emailInput = useRef(null);
@@ -127,6 +127,7 @@ export function ForgotPassword() {
           <span>{loading ? 'Sending code…' : 'Send 6-digit verification code'}</span><ArrowRight size={18} aria-hidden="true" />
         </button>
       </form>
+      <div className="recovery-next-step"><MailCheck size={22} aria-hidden="true" /><div><strong>Next: verify your email</strong><p>Use the 6-digit code within 10 minutes, then choose a new password.</p></div></div>
     </PasswordRecoveryShell>
   );
 }

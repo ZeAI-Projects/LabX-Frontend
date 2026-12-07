@@ -31,18 +31,18 @@ function PassportCardFaces({ user, profile, application, approved }) {
     <span className="pf-passport-card__face pf-passport-card__face--back">
       <span className="pf-passport-card__brand"><span>Lab<span className="pf-logo-x">X</span></span><Sparkles size={21} /></span>
       <span className="pf-passport-card__back-seal"><Shield size={36} aria-hidden="true" /></span>
-      <span className="pf-passport-card__caption">Founder identity · preview</span>
+      <span className="pf-passport-card__caption">Founder identity</span>
       <strong>{profile.full_name}</strong>
       <span className="pf-passport-card__number">@{profile.username || user.id}</span>
       <small className="pf-passport-card__application-status">Application: {STATUS_LABELS[application.status]}</small>
-      <small className="pf-passport-card__disclaimer">Preview only · not identity verification</small>
+
     </span>
   </span>
 }
 
 function PassportPreviewBenefits() {
   return <section className="pf-passport-preview-benefits" aria-label="Proposed Founder Passport benefits">
-    <span className="pf-pill">Proposed preview features</span>
+    <span className="pf-pill">Planned benefits</span>
     <p className="pf-passport-preview-benefits__intro">Explore the opportunities envisioned for the LabX Founder Passport. These are proposals, not active services or privileges.</p>
     <div className="pf-passport-preview-benefits__list">
       {PASSPORT_PREVIEW_BENEFITS.map((benefit) => {
@@ -136,7 +136,7 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
     try {
       if (submit) passportStore.submit(user.id, form)
       else passportStore.saveDraft(user.id, form)
-      onChanged(submit ? 'Your application was submitted for simulated review. No real verification has taken place.' : 'Application draft saved on this browser.')
+      onChanged(submit ? 'Your application has been submitted.' : 'Application draft saved.')
       onClose()
     } catch (err) { fail(err) }
   }
@@ -165,7 +165,7 @@ function ApplicationDialog({ user, profile, application, projects, onClose, onCh
           {form.evidence.length > 0 && <ul className="pf-file-list">{form.evidence.map((file, index) => <li key={`${file.name}-${index}`}><FileCheck2 size={17} aria-hidden="true" /><span>{file.name}<small>{Math.ceil(file.size / 1024)} KiB · saved with this application</small></span><button className="pf-text-button" type="button" disabled={reading} aria-label={`Remove evidence: ${file.name}`} onClick={() => change('evidence', form.evidence.filter((_, itemIndex) => itemIndex !== index))}>Remove</button></li>)}</ul>}
           {reading && <p className="pf-note" role="status">Reading supporting evidence…</p>}
         </div>
-        <div className="pf-consent"><input id="pf-application-confirmation" type="checkbox" aria-label="I confirm these details and supporting files are mine to submit." checked={form.consent} aria-invalid={fieldErrors.consent ? true : undefined} aria-describedby={fieldErrors.consent ? "pf-consent-error" : undefined} required onChange={(event) => change('consent', event.target.checked)} /><label htmlFor="pf-application-confirmation">I confirm these details and supporting files are mine to submit.<span className="pf-required" aria-hidden="true">*</span></label><ProfileInfoButton label="Application Confirmation">This bounded form demonstrates the application flow. It is not an official eligibility policy. You can save a draft and continue using LabX without applying.</ProfileInfoButton></div>
+        <div className="pf-consent"><input id="pf-application-confirmation" type="checkbox" aria-label="I confirm these details and supporting files are mine to submit." checked={form.consent} aria-invalid={fieldErrors.consent ? true : undefined} aria-describedby={fieldErrors.consent ? "pf-consent-error" : undefined} required onChange={(event) => change('consent', event.target.checked)} /><label htmlFor="pf-application-confirmation">I confirm these details and supporting files are mine to submit.<span className="pf-required" aria-hidden="true">*</span></label><ProfileInfoButton label="Application Confirmation">You can save a draft and continue using LabX without applying.</ProfileInfoButton></div>
         {fieldErrors.consent && <p id="pf-consent-error" className="pf-field-error" role="alert">{fieldErrors.consent}</p>}
       </div>
       <footer className="pf-dialog-actions"><button type="button" className="pf-button" onClick={onClose}>Cancel</button><button type="button" className="pf-button" disabled={reading} onClick={() => persist(false)}>Save draft</button><button type="submit" className="pf-button pf-button--gold" disabled={reading}><Send size={15} aria-hidden="true" />{resubmit ? 'Resubmit application' : 'Submit application'}</button></footer>
@@ -209,9 +209,6 @@ export function PassportPanel({ user, profile, application, projects, onChanged 
   function closePreview() {
     setIsPassportHovered(false)
     setPreviewOpen(false)
-  }
-  function handlePreviewPointerEnter(event) {
-    if (event.pointerType !== 'touch') openPreview()
   }
   function handleExpandedCardPointerEnter(event) {
     if (event.pointerType !== 'touch') setIsPassportHovered(true)
@@ -296,7 +293,7 @@ export function PassportPanel({ user, profile, application, projects, onChanged 
   }
   return <div className="pf-passport-panel">
     <section className="pf-passport-hero" aria-labelledby="pf-passport-heading">
-      <div className="pf-passport-intro"><span className="pf-eyebrow"><Shield size={14} aria-hidden="true" />Optional founder recognition</span><h2 id="pf-passport-heading">Your Founder Passport</h2><p>A place for your founder story, supporting evidence, and application journey. Keep building with or without it.</p><span className={`pf-status${approved ? ' pf-status--gold' : ''}`} data-passport-status={application.status}><span />{STATUS_LABELS[application.status]}</span><div className="pf-inline-actions">{editable && <button className="pf-button pf-button--gold" type="button" onClick={() => setApplying(true)}>{actionLabel}<ArrowRight size={15} aria-hidden="true" /></button>}{renewal && <button className="pf-button pf-button--gold" type="button" onClick={beginRenewal}><RefreshCw size={15} aria-hidden="true" />Start renewal</button>}</div><p className="pf-note">Local application · no real verification, physical card, or partner access.</p></div>
+      <div className="pf-passport-intro"><span className="pf-eyebrow"><Shield size={14} aria-hidden="true" />Optional founder recognition</span><h2 id="pf-passport-heading">Your Founder Passport</h2><p>A place for your founder story, supporting evidence, and application journey. Keep building with or without it.</p><span className={`pf-status${approved ? ' pf-status--gold' : ''}`} data-passport-status={application.status}><span />{STATUS_LABELS[application.status]}</span><div className="pf-inline-actions">{editable && <button className="pf-button pf-button--gold" type="button" onClick={() => setApplying(true)}>{actionLabel}<ArrowRight size={15} aria-hidden="true" /></button>}{renewal && <button className="pf-button pf-button--gold" type="button" onClick={beginRenewal}><RefreshCw size={15} aria-hidden="true" />Start renewal</button>}</div></div>
       <div className="pf-passport-preview-area">
       <button
         ref={triggerRef}
@@ -306,7 +303,6 @@ export function PassportPanel({ user, profile, application, projects, onChanged 
           aria-haspopup="dialog"
           aria-expanded={previewOpen}
           aria-controls="pf-passport-preview-dialog"
-          onPointerEnter={handlePreviewPointerEnter}
           onClick={openPreview}
         >
           <span className="pf-passport-card__spin">

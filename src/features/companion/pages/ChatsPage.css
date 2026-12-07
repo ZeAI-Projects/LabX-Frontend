@@ -17,16 +17,13 @@
 .chats-history-list { min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;margin:14px -5px 0;padding:0 5px;scrollbar-width:thin;scrollbar-color:#34445c transparent; }
 .chats-history-group { margin-bottom:18px; }
 .chats-history-group h3 { padding:0 7px;margin:0 0 7px;color:#7e91ab;font-size:10px;font-weight:650;letter-spacing:.08em;text-transform:uppercase; }
-.chats-history-group > button { display:flex;align-items:flex-start;gap:9px;position:relative;width:100%;min-width:0;margin:3px 0;padding:11px 9px;text-align:left;border:1px solid transparent;border-radius:9px;background:transparent;color:#9aadc7;cursor:pointer;transition:background .16s,border-color .16s; }
+.chats-history-group > button { display:flex;align-items:flex-start;gap:9px;position:relative;width:100%;min-width:0;margin:3px 0;padding:11px 9px;text-align:left;border:1px solid transparent;border-radius:9px;background:transparent;color:#9aadc7;cursor:pointer; }
 .chats-history-group > button > svg { margin-top:2px;flex-shrink:0;opacity:.7; }
 .chats-history-group > button > span { display:block;min-width:0;flex:1; }
 .chats-history-group strong,.chats-history-group small { display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .chats-history-group strong { color:#becce0;font-size:12px;line-height:1.5;font-weight:550; }
 .chats-history-group small { margin-top:4px;color:#7c8ea7;font-size:11px;line-height:1.4; }
 .chats-history-group > button:hover { background:#23314a70; }
-.chats-history-group > button[aria-current] { border-color:#6bb7d039;background:linear-gradient(100deg,#30687831,#4c47852b); }
-.chats-history-group > button[aria-current]::before { content:"";position:absolute;top:13px;bottom:13px;left:-1px;width:2px;border-radius:4px;background:#87d9e7; }
-.chats-history-group > button[aria-current] > svg,.chats-history-group > button[aria-current] strong { color:#b9edf6;opacity:1; }
 .chats-history-empty { display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 8px;color:#718ba8; }
 .chats-history-empty strong { color:#b8c9dd;font-size:13px;font-weight:550; }
 .chats-history-empty p { color:#8198b4;font-size:12px;line-height:1.8;margin:0; }
@@ -81,7 +78,7 @@
 .chats-table tbody td { color:#9caec2;font-size:11px; }
 .chats-table tbody tr { background:#141f2e; }
 .chats-table tbody tr:nth-child(even) { background:#172333; }
-.chats-table tbody tr:hover,.chats-table tbody tr.is-active { background:#1c3040; }
+.chats-table tbody tr:hover { background:#1c3040; }
 .chats-table tbody tr:last-child th,.chats-table tbody tr:last-child td { border-bottom:0; }
 .chats-table__name { max-width:235px; }
 .chats-table__name > span { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
@@ -105,8 +102,15 @@
 .chats-table__title:is(:hover, :focus-visible) { color: #9cebf5; }
 .chats-table__delete { color:#d58d91; }
 .chats-table__delete:hover { background:#542e3a;color:#ffb7b7; }
-.chats-table__rename { display:flex;align-items:center;gap:2px;min-width:0; }
-.chats-table__rename input { min-width:0;width:100%;padding:7px 8px;border:1px solid #49617c;border-radius:7px;background:#101a28;color:#e2edf8;font-size:12px; }
+.chats-table tbody :is(tr, th, td) { transition: none; }
+dialog.projects-dialog.chat-rename-dialog { width: min(340px, calc(100vw - 32px)); height: fit-content; }
+.projects-dialog.chat-rename-dialog .projects-dialog__body { padding: 18px; }
+.chat-rename-dialog h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 17px; }
+.chat-rename-dialog h2 svg { color: #8bd4e4; }
+.chat-rename-dialog .projects-field { margin: 0; }
+.chat-rename-dialog .projects-field label { margin-bottom: 6px; font-size: 12px; }
+.chat-rename-dialog .projects-dialog__actions { margin-top: 16px; gap: 8px; }
+.chat-rename-dialog .projects-dialog__actions .projects-button { min-height: 34px; padding: 7px 12px; font-size: 12px; }
 .chats-table__confirm { white-space:nowrap; }
 .chats-table__confirm span { color:#d7c5c6;font-size:10px; }
 .chats-table__confirm button { min-height:30px;padding:0 8px;border:1px solid #45536a;border-radius:7px;background:#1b293a;color:#becde0;font-size:10px;cursor:pointer; }

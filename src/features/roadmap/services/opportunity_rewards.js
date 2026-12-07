@@ -100,4 +100,4 @@ export function getContributorAllocation(missionPoints, percentage, contributorC
 
 export const OPPORTUNITY_ROLES = ['Researcher', 'Designer', 'Product designer', 'Developer', 'Content writer', 'Marketing specialist', 'Data analyst', 'Business analyst', 'Community researcher', 'Tester'];
 
-export const formatOfferedPercentage = value => Number.isFinite(value) ? `${Number(Math.max(0, Math.min(100, value)).toFixed(2))}%` : 'Assigned after joining';
+export const formatOfferedPercentage = value => Number.isFinite(value) ? `${Number(Math.max(0, Math.min(100, value)).toFixed(2))}%` : '0%';

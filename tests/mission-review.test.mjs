@@ -10,6 +10,15 @@ const project = { id: 'review-project', owner_id: owner.id, name: 'Review startu
 const missionId = 'discover-l1-m2'
 const payload = (extra = {}) => ({ notes: 'We interviewed founders, summarized recurring problems, and compared the research findings with available alternatives before deciding our next steps.', url: 'https://example.com/research', file: null, ...extra })
 
+test('blank member drafts preserve the existing work', () => {
+  const app = fixture()
+  app.signIn(member)
+  app.call('saveMissionDraft', payload({ notes: 'Draft research notes' }))
+  const before = app.work()
+  assert.throws(() => app.call('saveMissionDraft', { notes: '  ', url: '', file: null }), /before saving a draft/)
+  assert.deepEqual(app.work(), before)
+})
+
 function fixture() {
   let user = owner
   let assigned = null

@@ -1,6 +1,17 @@
 .password-recovery-container .form-panel {
   min-width: 0;
+  justify-content: flex-start;
 }
+
+.password-recovery-container:not(.is-reset) .form-panel > form { margin-top: 22px; }
+.recovery-next-step { display: flex; align-items: flex-start; gap: 12px; margin-top: 28px; padding: 16px; border: 1px solid #345269; border-radius: 10px; background: #152637; color: #91d8e7; }
+.recovery-next-step > svg { flex-shrink: 0; margin-top: 2px; }
+.recovery-next-step strong { font-size: 13px; font-weight: 600; }
+.recovery-next-step p { margin: 6px 0 0; color: #9caec3; font-size: 12px; line-height: 1.6; }
+.password-recovery-container .gamified-card-shell { align-items: stretch; }
+.password-recovery-container .form-panel { min-height: 600px; }
+@media (max-width: 800px) { .password-recovery-container .form-panel { min-height: 650px; } }
+@media (max-width: 360px) { .password-recovery-container .form-panel { min-height: 690px; } }
 
 .password-recovery-container .recovery-exit-link {
   display: inline-flex;
@@ -117,6 +128,9 @@
 }
 
 .recovery-password-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
   border: 0;
   padding: 0;
   margin: 0;
@@ -163,8 +177,15 @@
 
 .password-recovery-container .recovery-password-hint {
   white-space: nowrap;
-  overflow-x: auto;
   max-width: 100%;
+}
+.password-recovery-container.is-reset .recovery-password-fields .gamified-field-group { min-width: 0; margin-bottom: 0; }
+.password-recovery-container .recovery-password-fields .gamified-field-label { white-space: nowrap; }
+.password-recovery-container.is-reset .recovery-password-hint { margin: 10px 0 20px; }
+@media (max-width: 600px) {
+  .password-recovery-container .recovery-password-fields { gap: 10px; }
+  .password-recovery-container .recovery-password-fields .gamified-field-label { font-size: clamp(10px, 2.7vw, 12px); }
+  .password-recovery-container .recovery-password-fields .gamified-input { padding-left: 10px; padding-right: 30px; font-size: 12px; }
 }
 
 .recovery-resend {

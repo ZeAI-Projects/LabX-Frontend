@@ -2,7 +2,7 @@ import { GridText } from '../../../components/common/GridText.jsx'
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Award, BadgeCheck, Briefcase, CheckCircle2, Coins, Compass, FileText, Flag, Folder, Globe, GraduationCap, LockKeyhole, MapPin, Mountain, Pencil, Plus, Route, Shield, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react'
+import { ArrowUpRight, Award, BadgeCheck, Briefcase, CheckCircle2, Coins, Compass, FileText, Flag, Folder, Globe, GraduationCap, MapPin, Mountain, Pencil, Route, Shield, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { getRoleLabel } from '../../../utils/roles.js'
 import { useProjects } from '../../projects/hooks/use_projects.js'
@@ -54,7 +54,8 @@ function ProfileCompletionAvatar({ profile, completion }) {
       type="button"
       className={`pf-completion-avatar${flipped ? ' pf-completion-avatar--flipped' : ''}`}
       aria-label={`Profile picture, ${completion}% complete. Tap or press Enter to ${flipped ? 'show the picture' : 'show completion'}.`}
-      aria-describedby="pf-completion-avatar-label"
+      title="Profile completion percentage"
+      data-tooltip-purpose="help"
       aria-pressed={flipped}
       data-completion={completion}
       onPointerEnter={handlePointerEnter}
@@ -78,7 +79,6 @@ function ProfileCompletionAvatar({ profile, completion }) {
         />
       </svg>
     </button>
-    <span id="pf-completion-avatar-label" className="pf-completion-avatar__label" role="tooltip">Profile Completion Percentage</span>
   </span>
 }
 
@@ -128,12 +128,12 @@ function ProfileAbout({ profile }) {
 }
 
 function ProjectSection({ projects, publicView = false }) {
-  const recentProjects = mostRecent(projects, 'createdAt')
-  return <section className="pf-panel pf-overview-tile--progression" aria-label="Project progression"><PanelHeading icon={Folder} title="Project progression">{!publicView && <Link className="pf-text-link" to="/roadmap">View all roadmaps<ArrowUpRight size={14} aria-hidden="true" /></Link>}</PanelHeading>{recentProjects.length ? <div className="pf-project-list" aria-label="Three most recently created roadmaps" tabIndex={0}>{recentProjects.map((project) => {
+  const recentProjects = mostRecent(projects, 'createdAt').slice(0, 2)
+  return <section className="pf-panel pf-overview-tile--progression" aria-label="Project progression"><PanelHeading icon={Folder} title="Project progression" />{recentProjects.length ? <div className="pf-project-list" aria-label="Two most recently created roadmaps" tabIndex={0}>{recentProjects.map((project) => {
     const progress = projectProgressPercent(project)
     const completed = project.roadmap?.completedCount ?? 0
-    return <article key={project.id} className="pf-project" data-created-at={project.createdAt ?? ''}><div className="pf-project-title"><span className="pf-project-icon"><Folder size={19} aria-hidden="true" /></span><div><h4><GridText>{project.name}</GridText></h4><p>{project.domain || 'Domain not set'}{project.stage && ` · ${project.stage} · Level ${project.level}`}</p></div>{!publicView && <Link className="pf-icon-button" to={project.href} aria-label={`Open project: ${project.name}`}><ArrowUpRight size={17} aria-hidden="true" /></Link>}</div><div className="pf-project-progress-label"><span>{project.roadmap ? `${completed} approved missions` : `${project.answeredCount} of ${project.totalQuestions} assessment answers`}</span><strong>{Math.round(progress)}% complete</strong></div><div className="pf-progress" role="progressbar" aria-label={`${project.name} progression`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>{project.roadmap?.creditedCount > 0 && <p className="pf-note">Coverage includes {project.roadmap.creditedCount} placement credits; credits are not completed missions.</p>}</article>
-  })}</div> : <div className="pf-panel-content" aria-label="Project progression content" tabIndex={0}><div className="pf-empty"><Folder size={28} aria-hidden="true" /><h4>{publicView ? 'No public projects shared' : 'No projects to display'}</h4>{!publicView && <><p>Your saved projects and their actual roadmap progress will appear here.</p><Link className="pf-button" to="/roadmap/new"><Plus size={15} aria-hidden="true" />Create a project</Link></>}</div></div>}</section>
+    return <article key={project.id} className="pf-project" data-created-at={project.createdAt ?? ''}><div className="pf-project-title"><span className="pf-project-icon"><Folder size={19} aria-hidden="true" /></span><div><h4><GridText>{project.name}</GridText></h4><p>{project.domain || 'Domain not set'}{project.stage && ` · ${project.stage} · Level ${project.level}`}</p></div></div><div className="pf-project-progress-label"><span>{project.roadmap ? `${completed} approved missions` : `${project.answeredCount} of ${project.totalQuestions} assessment answers`}</span><strong>{Math.round(progress)}% complete</strong></div><div className="pf-progress" role="progressbar" aria-label={`${project.name} progression`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>{project.roadmap?.creditedCount > 0 && <p className="pf-note">Coverage includes {project.roadmap.creditedCount} placement credits; credits are not completed missions.</p>}</article>
+  })}</div> : <div className="pf-panel-content" aria-label="Project progression content" tabIndex={0}><div className="pf-empty"><Folder size={28} aria-hidden="true" /><h4>{publicView ? 'No public projects shared' : 'No projects to display'}</h4>{!publicView && <p>Your saved projects and their actual roadmap progress will appear here.</p>}</div></div>}</section>
 }
 
 function BadgeSection({ achievements, publicView = false }) {
@@ -224,7 +224,7 @@ function ProfileContent({ user, refreshUser }) {
         <div className="pf-overview-main"><section className="pf-panel"><PanelHeading icon={Briefcase} title={`${getRoleLabel(user.role)} preferences`} />{snapshot.profile.details.some((item) => item.value) ? <dl className="pf-dossier-facts">{snapshot.profile.details.filter((item) => item.value).map((item) => <div key={item.key}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl> : <p className="pf-note">Your role preferences have not been added yet.</p>}<Link className="pf-text-link" to={user.role === 'mentor' ? '/onboarding/mentor' : '/onboarding/investor'}>Edit role preferences<ArrowUpRight size={14} aria-hidden="true" /></Link></section></div>
       </div>}
     </>}
-    <p className="pf-page-note"><LockKeyhole size={12} aria-hidden="true" />Your profile details and uploads stay on this browser</p>
+
     {editor && <ProfileEditor user={user} profile={profile} initialPanel={editor} onClose={() => setEditor(null)} onSaved={saved} />}
   </div>
 }

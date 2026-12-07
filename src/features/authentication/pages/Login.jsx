@@ -105,7 +105,6 @@ export const Login = () => {
           </button>
         </div>
       </form>
-      {/* TODO: Remove the demo login helper when authentication is connected to the backend. */}
       <div className="auth-review-demo">
         <button type="button" className="forgot-pass-link" disabled={loading} onClick={() => {
           setEmail(REVIEW_DEMO_CREDENTIALS.email);

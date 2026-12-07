@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { joinRoadmapSearch } from '../../features/roadmap/services/join_roadmap_navigation.js'
 import { useAuth } from '../../hooks/use_auth.js'
@@ -30,6 +30,10 @@ export function AppShell({ children }) {
   const { user, logout } = useAuth()
   const { projects } = useProjects()
   const { pathname, search } = useLocation()
+  const pageRef = useRef(null)
+  useLayoutEffect(() => {
+    pageRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname])
   const navigate = useNavigate()
   const section = pathname.split('/')[1] || 'dashboard'
   const projectId = pathname.match(/^\/roadmap\/([^/]+)\/?$/)?.[1]
@@ -57,7 +61,7 @@ export function AppShell({ children }) {
           title={title}
           onSignOut={signOut}
         />
-        <div id="app-page-content" className="app-shell__page" tabIndex={-1}>{children}</div>
+        <div ref={pageRef} id="app-page-content" className="app-shell__page" tabIndex={-1}>{children}</div>
         <Footer />
       </main>
       <ProgressCelebration key={user.id}/>

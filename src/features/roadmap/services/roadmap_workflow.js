@@ -1,4 +1,5 @@
 import { getMissionRewardSnapshot } from './opportunity_rewards.js'
+import { requireMissionDraftContent } from './mission_draft.js'
 import { createSafeStorage, localStore } from '../../../services/storage/local_storage.js'
 import { createMockRoadmap } from './mock_roadmap.js'
 import { createMissionReviewActions, normalizeMissionWorkflows, normalizeAssignmentWorkflows, visibleAssignmentWorkflows, visibleMissionWorkflows } from './mission_review.js'
@@ -378,6 +379,7 @@ export function createRoadmapStore({ storage = localStore, auth, getAccess, now 
     },
     saveFounderMissionDraft(projectId, ownerId, missionId, payload, expectedUserId = auth?.getUser?.()?.id) {
       const granted = access(projectId, ownerId, expectedUserId)
+      requireMissionDraftContent(payload)
       const key = roadmapWorkflowKey(ownerId, projectId)
       const before = local.readJSON(key)
       const record = normalizeRecord(granted.project, before, catalogFor(granted.project))

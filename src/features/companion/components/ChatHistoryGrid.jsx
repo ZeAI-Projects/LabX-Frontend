@@ -1,4 +1,5 @@
 import { GridText } from '../../../components/common/GridText.jsx'
+import { ConfirmationDialog } from '../../../components/common/ConfirmationDialog.jsx'
 import { BackControl } from '../../../components/common/BackControl.jsx'
 import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
 import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
@@ -7,8 +8,9 @@ import { dateFilterRange } from '../../../components/common/dateFilterRange.js'
 import { ProjectsPagination } from '../../projects/components/ProjectsCollectionControls.jsx'
 import { PROJECTS_PER_PAGE as PAGE_SIZE } from '../../projects/services/project_list.js'
 import '../../projects/components/Projects.css'
-import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, MessageCircle, Pencil, Search, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowDown, ArrowUp, ArrowUpDown, MessageCircle, Pencil, Search, Trash2 } from 'lucide-react'
 
 const EMPTY_DATES = { start: '', end: '' }
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
@@ -49,7 +51,30 @@ function SortableHeader({ field, sort, direction, onSort, children }) {
   return <th scope="col" aria-sort={ariaSort}><button className="chats-table-sort" type="button" aria-pressed={sort === field} onClick={() => onSort(field)}><span className="grid-sort-label" title={String(children)}>{children}</span><SortIcon size={14} aria-hidden="true"/></button></th>
 }
 
-function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
+function RenameChatDialog({ title, setTitle, busy, onSave, onCancel }) {
+  const ref = useRef(null)
+  const id = useId()
+  useEffect(() => {
+    const trigger = document.activeElement
+    const dialog = ref.current
+    dialog.showModal()
+    const input = dialog.querySelector('input')
+    input.focus()
+    input.setSelectionRange(input.value.length, input.value.length)
+    return () => { dialog.close(); if (trigger?.isConnected) trigger.focus({ preventScroll: true }) }
+  }, [])
+  return createPortal(<dialog ref={ref} className="projects-dialog chat-rename-dialog" aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); if (!busy) onCancel() }}>
+    <div className="projects-dialog__body">
+      <h2 id={`${id}-title`}><Pencil size={16} aria-hidden="true" />Rename chat</h2>
+      <form onSubmit={onSave}>
+        <div className="projects-field"><label htmlFor={`${id}-name`}>Chat name</label><input id={`${id}-name`} value={title} maxLength={70} onChange={event => setTitle(event.target.value)} disabled={busy} autoComplete="off" required /></div>
+        <div className="projects-dialog__actions"><button type="button" className="projects-button" disabled={busy} onClick={onCancel}>Cancel</button><button type="submit" className="projects-button projects-button--primary" disabled={busy || !title.trim()}>Rename chat</button></div>
+      </form>
+    </div>
+  </dialog>, document.body)
+}
+
+function ChatRow({ session, busy, onOpen, onRename, onDelete }) {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [title, setTitle] = useState(session.title)
@@ -69,34 +94,27 @@ function ChatRow({ session, activeId, busy, onOpen, onRename, onDelete }) {
   }
 
   const canOpen = !busy && !editing && !deleting
-  return <tr className={session.id === activeId ? 'is-active' : undefined}
+  return <tr
     data-clickable={canOpen || undefined} onClick={event => {
       if (canOpen && !event.target.closest('button, input, form')) onOpen(session.id)
     }}>
     <th scope="row" data-label="Chat" className="chats-table__name">
-      {editing
-        ? <form className="chats-table__rename" onSubmit={saveTitle}>
-          <label className="chats-sr-only" htmlFor={`chat-title-${session.id}`}>Chat name</label>
-          <input id={`chat-title-${session.id}`} aria-label="Chat name" value={title} maxLength={70} onChange={event => setTitle(event.target.value)} autoFocus/>
-          <button className="sharp-icon-button" type="submit" aria-label="Save chat name" disabled={busy || !title.trim()}><Check size={16}/></button>
-          <button className="sharp-icon-button" type="button" aria-label="Cancel rename" onClick={() => { setTitle(session.title); setEditing(false) }}><X size={16}/></button>
-        </form>
-        : <button type="button" className="chats-table__title" disabled={!canOpen} onClick={() => onOpen(session.id)}><GridText>{session.title}</GridText></button>}
+      <button type="button" className="chats-table__title" disabled={!canOpen} onClick={() => onOpen(session.id)}><GridText>{session.title}</GridText></button>
     </th>
     <td className="chats-table__description" data-label="Description" title={description}><GridText>{description}</GridText></td>
     <td className="chats-table__date" data-label="Created at"><time dateTime={session.createdAt} title={createdLabel(session.createdAt)}>{createdLabel(session.createdAt)}</time></td>
     <td className="chats-table__actions" data-label="Actions">
-      {deleting
-        ? <div className="chats-table__confirm"><span>Delete?</span><button type="button" className="chats-table__confirm-delete" onClick={confirmDelete} disabled={busy}>Delete</button><button type="button" onClick={() => setDeleting(false)} disabled={busy}>Cancel</button></div>
-        : <div className="chats-table__action-group">
-          <button type="button" className="sharp-icon-button" title="Edit chat" aria-label={`Edit chat: ${session.title}`} onClick={() => { setTitle(session.title); setEditing(true) }} disabled={busy}><Pencil size={15}/></button>
+      {deleting && <ConfirmationDialog title="Delete this chat?" confirmLabel="Delete chat" busy={busy} onCancel={() => setDeleting(false)} onConfirm={confirmDelete}>This will permanently delete “{session.title}” and its messages.</ConfirmationDialog>}
+      {editing && <RenameChatDialog title={title} setTitle={setTitle} busy={busy} onSave={saveTitle} onCancel={() => setEditing(false)} />}
+      <div className="chats-table__action-group">
+          <button type="button" className="sharp-icon-button" title="Edit chat" aria-label={`Edit chat: ${session.title}`} onClick={event => { event.preventDefault(); event.stopPropagation(); setTitle(session.title); setEditing(true) }} disabled={busy}><Pencil size={15}/></button>
           <button type="button" className="sharp-icon-button chats-table__delete" title="Delete chat" aria-label={`Delete chat: ${session.title}`} onClick={() => setDeleting(true)} disabled={busy}><Trash2 size={15}/></button>
-        </div>}
+        </div>
     </td>
   </tr>
 }
 
-export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRename, onDelete }) {
+export function ChatHistoryGrid({ sessions, busy, onBack, onOpen, onRename, onDelete }) {
   const [query, setQuery] = useState('')
   const [dates, setDates] = useState(EMPTY_DATES)
   const [sort, setSort] = useState('createdAt')
@@ -160,7 +178,7 @@ export function ChatHistoryGrid({ sessions, activeId, busy, onBack, onOpen, onRe
               <SortableHeader field="createdAt" sort={sort} direction={direction} onSort={changeSort}>Created at</SortableHeader>
               <th scope="col">Actions</th>
             </tr></thead>
-            <tbody>{visibleSessions.map(session => <ChatRow key={session.id} session={session} activeId={activeId} busy={busy} onOpen={onOpen} onRename={onRename} onDelete={onDelete}/>)}</tbody>
+            <tbody>{visibleSessions.map(session => <ChatRow key={session.id} session={session} busy={busy} onOpen={onOpen} onRename={onRename} onDelete={onDelete}/>)}</tbody>
           </table>
         </div>
         <ProjectsPagination total={filteredSessions.length} from={from} to={to} page={currentPage} pages={pages}

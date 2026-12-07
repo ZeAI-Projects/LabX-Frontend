@@ -39,7 +39,7 @@ function RequestReview({ request, user, onClose, received }) {
     dialog.showModal();
     return () => {
       if (dialog.open) dialog.close();
-      if (trigger?.isConnected) trigger.focus();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);
   const opportunity = {
@@ -72,7 +72,7 @@ function RequestRow({ request, received, onReview }) {
       <th scope="row" data-label="Mission"><div className="mission-request-cell"><button type="button" className="project-row__title-link" onClick={event => { event.stopPropagation(); onReview(request.id); }}><GridText>{missionName(request)}</GridText></button></div></th>
       {!received && <td data-label="Owner"><span className="project-row__creator"><PersonLink userId={request.ownerId || request.project.owner_id} name={request.project.created_by || 'Roadmap owner'}><GridText>{request.project.created_by || 'Roadmap owner'}</GridText></PersonLink></span></td>}
       <td data-label="Requested role"><div className="mission-request-cell"><GridText>{requestedRole(request)}</GridText></div></td>
-      <td data-label="Percentage allocated"><span className="mission-reward">{formatOfferedPercentage(request.opportunity?.allocationPercentage)}</span></td>
+      <td data-label="Allocation(%)"><span className="mission-reward">{formatOfferedPercentage(request.opportunity?.allocationPercentage)}</span></td>
       <td data-label="Status"><RequestStatus status={request.status} acceptedLabel="Accepted" /></td>
   </tr>;
 }
@@ -125,7 +125,7 @@ export function RoadmapInvitations({ sent = false }) {
       {items.length ? <><div className="projects-list"><table className={`projects-table mission-requests-table${sent ? ' mission-requests-table--sent' : ''}`}><caption className="projects-sr-only">{view === 'received' ? 'Received Requests' : 'Sent Requests'}</caption>
         {sent && <colgroup>{['project', 'mission', 'owner', 'role', 'allocation', 'status'].map(field => <col key={field} className={`requests-column--${field}`} />)}</colgroup>}
         <thead><tr>
-        {[...(sent ? [] : [['from', 'From']]), ['project', 'Project / roadmap'], ['mission', 'Mission'], ...(sent ? [['owner', 'Owner']] : []), ['role', 'Requested role'], ['allocation', 'Percentage allocated'], ['status', 'Status']].map(([field, label]) => <SortColumn key={field} field={field} label={label} accessory={field === 'allocation' ? <PercentageAllocated iconOnly /> : undefined} sort={sort} onSort={value => { setSort(value); updatePage(1); }} />)}
+        {[...(sent ? [] : [['from', 'From']]), ['project', 'Project / roadmap'], ['mission', 'Mission'], ...(sent ? [['owner', 'Owner']] : []), ['role', 'Requested role'], ['allocation', 'Allocation(%)'], ['status', 'Status']].map(([field, label]) => <SortColumn key={field} field={field} label={label} accessory={field === 'allocation' ? <PercentageAllocated iconOnly /> : undefined} sort={sort} onSort={value => { setSort(value); updatePage(1); }} />)}
       </tr></thead><tbody>{items.slice(from - 1, to).map((request) => <RequestRow key={`${user.id}:${request.id}`} request={request} received={view === 'received'} onReview={setReviewId} />)}</tbody></table></div>
         <ProjectsPagination itemLabel={sent ? "requests" : "invitations"} total={items.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} />
       </> : !snapshot.error && <div className="roadmap-collaboration-empty">{needle || Object.values(filters).some(Boolean) ? 'No requests match your search or filters.' : view === 'received' ? 'No received requests yet. Publish a mission opportunity to invite applicants to your roadmap.' : <>No sent requests yet. <Link to="/roadmap?view=available">Browse Opportunities<ArrowRight size={14} aria-hidden="true" /></Link></>}</div>}

@@ -34,7 +34,7 @@ export function MissionEmailInvite({ project, mission, userId, onCancel }) {
     const trigger = document.activeElement;
     dialog.showModal();
     titleRef.current?.focus({ preventScroll: true });
-    return () => { dialog.close(); if (trigger?.isConnected) trigger.focus(); };
+    return () => { dialog.close(); if (trigger?.isConnected) trigger.focus({ preventScroll: true }); };
   }, []);
   function submit(event) {
     event.preventDefault();
@@ -68,7 +68,7 @@ export function MissionEmailInvite({ project, mission, userId, onCancel }) {
       <label htmlFor={id + '-role'}>Role</label>
       <select ref={roleRef} id={id + '-role'} value={role} aria-invalid={Boolean(fields.role)} aria-describedby={fields.role ? id + '-role-error' : undefined} onChange={event => { change('role', setRole)(event); setEmail(''); setActiveEmail(-1); setSuggesting(false); }}><option value="">Select a role</option>{OPPORTUNITY_ROLES.map(item => <option key={item}>{item}</option>)}</select>
       {fields.role && <p className="mission-invite-error" id={id + '-role-error'} role="alert">{fields.role}</p>}
-      <div className="mission-allocation-label"><label htmlFor={id + '-percentage'}>Percentage allocation (%)</label><PercentageAllocated iconOnly missionPoints={mission.labxPoints ?? 100} percentage={percentage.trim() && validPoolPercentage(Number(percentage)) ? Number(percentage) : undefined} /></div>
+      <div className="mission-allocation-label"><label htmlFor={id + '-percentage'}>Allocation(%)</label><PercentageAllocated iconOnly missionPoints={mission.labxPoints ?? 100} percentage={percentage.trim() && validPoolPercentage(Number(percentage)) ? Number(percentage) : undefined} /></div>
       <input ref={allocationRef} id={id + '-percentage'} type="number" min="0" max="100" step="0.01" required value={percentage} onChange={change('percentage', setPercentage)} aria-invalid={Boolean(fields.percentage)} />
       <p className="mission-pool-summary" aria-live="polite">{remaining}% remaining</p>
       {fields.percentage && <p className="mission-invite-error" role="alert">{fields.percentage}</p>}

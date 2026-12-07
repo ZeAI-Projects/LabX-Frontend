@@ -177,7 +177,7 @@ try {
   const leaveConfirmation = page.getByRole('dialog', { name: 'Leave this mission?', exact: true });
   await leaveConfirmation.waitFor();
   assert.equal(await leaveConfirmation.locator('button').count(), 2);
-  await leaveConfirmation.getByRole('button', { name: 'Close leave confirmation', exact: true }).click();
+  await leaveConfirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Leave this mission', exact: true }).click();
   await leaveConfirmation.getByRole('button', { name: 'Yes, leave', exact: true }).click();
   await page.waitForURL('**/roadmap?view=joined');
@@ -189,7 +189,7 @@ try {
   const sample = page.locator('.projects-table--assignments tbody tr:not(.is-left)').first();
   const sampleName = await sample.locator('[data-label="Project"]').innerText();
   await sample.locator('.projects-assignment-exit button').click();
-  await leaveConfirmation.getByRole('button', { name: 'Close leave confirmation', exact: true }).click();
+  await leaveConfirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(await sample.locator('[data-label="Project"]').innerText(), sampleName);
   await sample.locator('.projects-assignment-exit button').click();
   await shot('leave-confirmation');

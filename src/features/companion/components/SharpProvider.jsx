@@ -171,7 +171,7 @@ export function SharpProvider({ children }) {
     if (!file) return
     if (file.size > 5 * 1024 * 1024) { setNotice('Choose a file up to 5 MB.'); return }
     if (!/\.(txt|md|pdf|docx|png|jpe?g|webp)$/i.test(file.name)) { setNotice('Use TXT, Markdown, PDF, DOCX, PNG, JPG or WebP.'); return }
-    if (state.documents.length >= 10) { setNotice('Remove a document before adding another. This preview stores up to 10.'); return }
+    if (state.documents.length >= 10) { setNotice('Remove a document before adding another. You can keep up to 10 documents.'); return }
     let excerpt = ''
     try { excerpt = /\.(txt|md)$/i.test(file.name) ? (await file.text()).slice(0, 10000) : '' }
     catch { setNotice('This file could not be read. Please choose it again.'); return }

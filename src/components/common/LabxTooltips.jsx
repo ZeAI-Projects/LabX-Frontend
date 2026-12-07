@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './GridText.css'
+import { TOOLTIP_DELAY } from './useDelayedTooltip.js'
 
 // Adapt native title hints at the app boundary so old and new screens share one style.
 export function LabxTooltips() {
@@ -30,11 +31,15 @@ export function LabxTooltips() {
       clearTimeout(timer.current)
       if (bubble.current?.contains(event.target)) return
       const target = event.target instanceof Element ? event.target.closest('[data-labx-tooltip]') : null
-      if (!target || event.target.closest('.grid-text[aria-describedby]')) { setActive(null); return }
+      // GridText owns its overflow hint. Other text only needs a hint when clipped;
+      // explicit help and icon-only controls can still explain their purpose.
+      const clipped = target && (target.scrollWidth > target.clientWidth + 1 || target.scrollHeight > target.clientHeight + 1)
+      const helpful = target?.dataset.tooltipPurpose === 'help' || (target?.matches('button, a') && !target.textContent.trim() && target.querySelector('svg'))
+      if (!target || target.querySelector('.grid-text') || event.target.closest('.grid-text') || (!clipped && !helpful)) { setActive(null); return }
       timer.current = setTimeout(() => {
         window.dispatchEvent(new CustomEvent('labx-tooltip-open', { detail: id }))
         setActive({ target, text: target.dataset.labxTooltip })
-      }, 150)
+      }, TOOLTIP_DELAY)
     }
     const hide = event => {
       if (event?.relatedTarget instanceof Element && event.relatedTarget.closest('.grid-text-tooltip')) return

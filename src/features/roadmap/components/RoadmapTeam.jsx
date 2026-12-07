@@ -62,7 +62,7 @@ function TeamDialog({ project, roadmap, user, onClose, onChange }) {
     ? 'Team management is unavailable for this local interactive prototype.'
     : err.message; }
   const missionCatalog = (roadmap?.stages || createMockRoadmap(project.assessment_result).stages).flatMap((stage) => stage.levels.flatMap((level) => level.milestones));
-  useEffect(() => { const trigger = document.activeElement; const dialog = dialogRef.current; dialog.showModal(); return () => { dialog.close(); if (trigger?.isConnected) trigger.focus(); }; }, []);
+  useEffect(() => { const trigger = document.activeElement; const dialog = dialogRef.current; dialog.showModal(); return () => { dialog.close(); if (trigger?.isConnected) trigger.focus({ preventScroll: true }); }; }, []);
   function changed() { refresh(); onChange?.(); }
   return <dialog ref={dialogRef} className="roadmap-team-dialog roadmap-team-panel" aria-labelledby="roadmap-team-title" onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <header className="roadmap-team-heading">

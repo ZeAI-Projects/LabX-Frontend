@@ -43,7 +43,7 @@ function AchievementDialog({ labelledBy, title, onClose, children }) {
     const dialog = ref.current
     const trigger = document.activeElement
     dialog.showModal()
-    return () => { dialog.close(); queueMicrotask(() => { if (trigger?.isConnected) trigger.focus() }) }
+    return () => { dialog.close(); queueMicrotask(() => { if (trigger?.isConnected) trigger.focus({ preventScroll: true }) }) }
   }, [])
   return (
     <dialog ref={ref} className="achievements-dialog" aria-labelledby={labelledBy} onCancel={event => { event.preventDefault(); event.stopPropagation() }}>
@@ -164,8 +164,10 @@ export function AchievementsPage() {
                 <div className="achievement-card__criteria"><span>{badge.isEarned ? 'Achievement completed' : 'How to earn'}</span><p><GridText>{badge.criteria}</GridText></p></div>
                 <div className="achievements-progress__track" role="progressbar" aria-label={`${badge.name} progress`} aria-valuenow={badge.current} aria-valuemin={0} aria-valuemax={badge.target}><span style={{ width: `${badge.progress}%` }} /></div>
                 <div className="achievement-card__progress"><span><GridText>{progressText(badge)}</GridText></span><strong>{badge.progress}%</strong></div>
-                <div className="achievement-card__footer">{badge.earnedAt ? <time dateTime={badge.earnedAt}>Earned {formatDate(badge.earnedAt)}</time> : <span className="achievement-card__locked-note">{badge.availabilityNote ? 'Coming with Social' : 'View achievement'}</span>}<ArrowRight size={14} aria-hidden="true" /></div>
-                <button type="button" className="achievement-card__open" aria-label={`View ${badge.name} badge`} onClick={() => selectBadge(badge)}>View details</button>
+                <div className="achievement-card__footer">
+                  {badge.earnedAt ? <time dateTime={badge.earnedAt}><GridText>Earned {formatDate(badge.earnedAt)}</GridText></time> : <span className="achievement-card__locked-note"><GridText>{badge.availabilityNote ? 'Coming with Social' : 'Not earned yet'}</GridText></span>}
+                  <button type="button" className="achievement-card__open" aria-label={`View ${badge.name} badge`} onClick={() => selectBadge(badge)}>View details<ArrowRight size={13} aria-hidden="true" /></button>
+                </div>
               </article>
             ))}
           </div>
@@ -174,7 +176,7 @@ export function AchievementsPage() {
       )}
 
       {selectedBadge && <AchievementDialog key={selectedBadge.id} labelledBy="achievement-badge-title" title={selectedBadge.name} onClose={() => selectBadge(null)}>
-        <div className="achievement-description"><h3>Description</h3><p><GridText>{selectedBadge.description}</GridText></p></div>
+        <div className="achievement-description"><h3>Description</h3><p>{selectedBadge.description}</p></div>
         <dl className="achievements-badge-facts">{selectedBadge.category && <div><dt>Category</dt><dd>{selectedBadge.category}</dd></div>}<div><dt>Status</dt><dd>{selectedBadge.isEarned ? 'Earned' : 'Unearned'}</dd></div><div><dt>Earned date</dt><dd>{selectedBadge.earnedAt ? formatDate(selectedBadge.earnedAt) : 'Not earned yet'}</dd></div><div><dt>How to earn</dt><dd><GridText>{selectedBadge.criteria}</GridText></dd></div></dl>
         <div className="achievements-progress__track" role="progressbar" aria-label={`${selectedBadge.name} progress`} aria-valuenow={selectedBadge.current} aria-valuemin={0} aria-valuemax={selectedBadge.target}><span style={{ width: `${selectedBadge.progress}%` }} /></div>
         <p>{progressText(selectedBadge)} · {selectedBadge.progress}% complete</p>

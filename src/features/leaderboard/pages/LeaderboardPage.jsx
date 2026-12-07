@@ -272,7 +272,6 @@ export function LeaderboardPage() {
   const tableHeading = useRef(null)
   const ownRow = useRef(null)
   const [pinVisible, setPinVisible] = useState(true)
-  const [pinRequired, setPinRequired] = useState(false)
   const snapshot = useMemo(() => getLeaderboardSnapshot({
     user,
     projects,
@@ -320,7 +319,7 @@ export function LeaderboardPage() {
   }
 
   const sortedRankings = (() => {
-    const rows = [...displayRankings].filter(founder => !showPodium || !podiumIds.has(founder.id))
+    const rows = [...displayRankings].filter(founder => founder.is_current_user || !showPodium || !podiumIds.has(founder.id))
     rows.sort((left, right) => {
       const direction = scope === 'domain' && sortDirection === 'desc' ? -1 : 1
       const result = compareValues(getSortValue(left, sortColumn), getSortValue(right, sortColumn)) * direction
@@ -343,41 +342,31 @@ export function LeaderboardPage() {
     setHighlightedId(id)
   }
   const pageRows = useMemo(() => [...sortedRankings], [sortedRankings])
-  const pinCandidate = pageRows.findIndex(founder => founder.is_current_user) > 0 && sortColumn === 'rank' && sortDirection === 'asc' ? pageRows.find(founder => founder.is_current_user) : null
-  const pinnedFounder = pinRequired ? pinCandidate : null
+  const pinnedFounder = pageRows.find(founder => founder.is_current_user) || null
   useLayoutEffect(() => {
-    const region = tableScroll.current
-    const original = ownRow.current
-    if (!region || !original || !pinCandidate) return
-    const measure = () => {
-      const header = region.querySelector('thead')
-      const body = region.querySelector('tbody')
-      const duplicate = region.querySelector('[data-personal-position="pinned"]')
-      const naturalOffset = original.getBoundingClientRect().top - body.getBoundingClientRect().top - (duplicate?.getBoundingClientRect().height || 0)
-      setPinRequired(naturalOffset + header.getBoundingClientRect().height >= region.clientHeight)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(region)
-    return () => observer.disconnect()
-  }, [pinCandidate, scope, mode])
-  useEffect(() => {
     const region = tableScroll.current
     if (!region || !pinnedFounder) return
     let frame
-    const update = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const original = ownRow.current
-        const header = region.querySelector('thead')
-        if (original && header) setPinVisible(original.getBoundingClientRect().top >= region.getBoundingClientRect().bottom - 1)
-      })
+    const measure = () => {
+      const original = ownRow.current
+      const header = region.querySelector('thead')
+      const duplicate = region.querySelector('[data-personal-position="pinned"]')
+      if (!original || !header) return
+      const offset = duplicate?.getBoundingClientRect().height || 0
+      const row = original.getBoundingClientRect()
+      const top = row.top - offset
+      const bottom = row.bottom - offset
+      const viewport = region.getBoundingClientRect()
+      const visibleTop = viewport.top + header.getBoundingClientRect().height
+      setPinVisible(bottom <= visibleTop + 1 || top >= viewport.bottom - 1)
     }
-    update()
+    const update = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure) }
+    measure()
     region.addEventListener('scroll', update)
-    window.addEventListener('resize', update)
-    return () => { cancelAnimationFrame(frame); region.removeEventListener('scroll', update); window.removeEventListener('resize', update) }
-  }, [pinnedFounder, scope, mode])
+    const observer = new ResizeObserver(update)
+    observer.observe(region)
+    return () => { cancelAnimationFrame(frame); region.removeEventListener('scroll', update); observer.disconnect() }
+  }, [pinnedFounder, scope, mode, sortColumn, sortDirection])
 
   useLayoutEffect(() => {
     const region = tableScroll.current
@@ -476,11 +465,10 @@ export function LeaderboardPage() {
         <div className="lb-empty-icon"><Compass size={31} /></div><span className="lb-eyebrow">Find your field</span><h2>No domain yet</h2><p>Complete a roadmap assessment to see the leaderboard for your domain.</p>
         <Link className="lb-primary" to="/roadmap">View your roadmaps<ArrowRight size={16} /></Link>
       </section> : <>
-        {mode === 'momentum' && <p className="lb-momentum-note"><Info size={14} />Pulse ranks using an equal-weight combination of LabX Points, current streak, and completed missions, normalized within this board. </p>}
-        <div className="lb-mode-toggle" data-active={mode} role="group" aria-label="Leaderboard ranking mode">
+        <div className="lb-mode-controls"><div className="lb-mode-toggle" data-active={mode} role="group" aria-label="Leaderboard ranking mode">
           <button type="button" aria-pressed={mode === 'labx'} onClick={() => changeMode('labx')}><Zap size={15} />LabX</button>
           <button type="button" aria-pressed={mode === 'momentum'} onClick={() => changeMode('momentum')}><Target size={15} />LabX Pulse</button>
-        </div>
+        </div>{mode === 'momentum' && <button type="button" className="lb-pulse-help" aria-label="About LabX Pulse" data-tooltip-purpose="help" title="LabX Pulse balances approved LabX Points, your current streak, and completed missions equally. Scores are normalized within this leaderboard."><Info size={17} aria-hidden="true" /></button>}</div>
 
         {scope === 'global' && podium.length > 0 && <section key={`hall-${scope}-${mode}-${selectedDomainIds.join('-')}`} className={`lb-hall lb-result-enter${showPodium ? '' : ' lb-hall--reserved'}`} aria-labelledby="lb-hall-title" aria-hidden={!showPodium}>
           <div className="lb-section-heading"><div><span className="lb-eyebrow">{mode === 'labx' ? 'Setting the pace' : 'Consistency in motion'}</span><h2 id="lb-hall-title">Hall of Fame</h2></div><span className="lb-hall-label"><Trophy size={14} aria-hidden="true" />Global leaders</span></div>
@@ -521,7 +509,7 @@ export function LeaderboardPage() {
               </div>
             </div>
             <div className="lb-ranking-subheading">
-              <p>{mode === 'labx' ? `${scopeLabel} · Ranked by approved LabX Points` : 'Ranked by an equal-weight combination of LabX Points, current streak, and completed missions.'}<span className={!isFiltering ? 'lb-filter-note--hidden' : undefined} aria-hidden={!isFiltering}> · Ranks reflect the current filtered results.</span></p>
+              <p>{mode === 'labx' ? `${scopeLabel} · Ranked by approved LabX Points` : `${scopeLabel} · LabX Pulse`}<span className={!isFiltering ? 'lb-filter-note--hidden' : undefined} aria-hidden={!isFiltering}> · Ranks reflect the current filtered results.</span></p>
               <span className="lb-rows-caption"><Users size={14} />A community in motion</span>
             </div>
           </div>

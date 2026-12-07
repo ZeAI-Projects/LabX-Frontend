@@ -64,7 +64,7 @@
 .project-row--navigable:focus-visible { outline:2px solid #8ceaf4;outline-offset:-2px; }
 
 /* Align every roadmap collection, including its responsive card layout. */
-.app-shell .founder-world--roadmap .projects-page .projects-table { --roadmap-text-align:center; --roadmap-content-align:center; }
+.app-shell .founder-world--roadmap .projects-page .projects-table { --roadmap-text-align:left; --roadmap-content-align:start; }
 .app-shell .founder-world--roadmap .projects-page .projects-table :is(th, td):is(
   [data-label="Project"], [data-label="Project / roadmap"], [data-label="Domain"], [data-label="Founder"], [data-label="Owner"], [data-label="Mission"], [data-label="Applicant"], [data-label="From"],
   :has(> .project-row__identity),
@@ -74,21 +74,21 @@
 .app-shell .founder-world--roadmap .projects-page .projects-table :is(.projects-table__sort, .project-row__title-link, .projects-assignment-mission) { text-align:var(--roadmap-text-align); }
 .app-shell .founder-world--roadmap .projects-page .projects-table :is(.projects-table__heading-tools, .project-row__identity, .project-row__actions, .project-progress__summary, .mission-request-row-actions, .mission-role-tags) { justify-content:var(--roadmap-content-align); }
 .app-shell .founder-world--roadmap .projects-page .projects-table :is(.mission-request-cell, .projects-assignment-mission) { justify-items:var(--roadmap-content-align); }
-.app-shell .founder-world--roadmap .projects-page .projects-table .project-progress__trigger { justify-self:center; }
+.app-shell .founder-world--roadmap .projects-page .projects-table .project-progress__trigger { justify-self:start; }
 .app-shell .founder-world--roadmap .projects-page .projects-table .project-row__title-link { margin-inline:0; }
 @container (max-width:960px) {
-  .app-shell .founder-world--roadmap .projects-page .projects-table thead tr { justify-content:center; }
+  .app-shell .founder-world--roadmap .projects-page .projects-table thead tr { justify-content:flex-start; }
 }
 
 /* Sent requests use steady column widths and natural row heights. */
 .app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent { table-layout:fixed; }
-.app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent :is(th, td):is([data-label="Mission"], :has(.projects-table__sort[aria-label="Sort by Mission"])) { --roadmap-text-align:center; --roadmap-content-align:center; }
+.app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent :is(th, td):is([data-label="Mission"], :has(.projects-table__sort[aria-label="Sort by Mission"])) { --roadmap-text-align:left; --roadmap-content-align:start; }
 .mission-requests-table--sent .requests-column--project { width:20%; }
-.mission-requests-table--sent .requests-column--mission { width:23%; }
-.mission-requests-table--sent .requests-column--owner { width:16%; }
-.mission-requests-table--sent .requests-column--role { width:15%; }
+.mission-requests-table--sent .requests-column--mission { width:21%; }
+.mission-requests-table--sent .requests-column--owner { width:15%; }
+.mission-requests-table--sent .requests-column--role { width:17%; }
 .mission-requests-table--sent .requests-column--allocation { width:16%; }
-.mission-requests-table--sent .requests-column--status { width:10%; }
+.mission-requests-table--sent .requests-column--status { width:11%; }
 .app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent .project-row { height:auto; }
 .app-shell .founder-world--roadmap .projects-page .mission-requests-table--sent :is(.mission-request-cell, .project-row__title-link, .project-row__creator) { overflow-wrap:anywhere; }
 @container (max-width:960px) {

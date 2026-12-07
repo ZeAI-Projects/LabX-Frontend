@@ -142,3 +142,28 @@ html body .achievements-badge-facts dt { margin-bottom: 4px; font-size: 12px; }
 html body .achievements-badge-facts dd { font-size: 13px; }
 html body .achievements-dialog > p { font-size: 12px; margin: 8px 0; }
 html body .achievements-dialog__action { margin-top: 16px; padding: 10px 12px; font-size: 13px; }
+
+/* Keep the same rhythm from identity to description, progress, and action. */
+html body .achievements-page .achievement-card { padding: 16px; }
+html body .achievements-page .achievement-card__medal { margin: 10px auto 8px; }
+html body .achievements-page .achievement-card h3 { margin: 0 0 10px; line-height: 1.5; }
+html body .achievements-page .achievement-card .achievement-card__description { margin: 0; padding-bottom: 12px; text-align: left; }
+html body .achievements-page .achievement-description-label { margin-bottom: 5px; text-align: left; }
+html body .achievements-page .achievement-card__criteria { padding-top: 12px; }
+html body .achievements-page .achievement-card__criteria > span { margin-bottom: 5px; }
+html body .achievements-page .achievement-card .achievements-progress__track { margin: 14px 0 8px; }
+html body .achievements-page .achievement-card__progress { align-items: center; gap: 10px; }
+html body .achievements-page .achievement-card__footer { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #34485e66; }
+html body .achievements-page .achievement-card__footer > :first-child { flex: 1; min-width: 0; font-size: 10px; }
+html body .achievements-page .achievement-card__open { display: inline-flex; align-items: center; justify-content: center; gap: 5px; position: static; flex: 0 0 auto; width: auto; min-height: 32px; margin: 0; padding: 6px 8px; font-size: 11px; }
+html body .achievements-page .achievements-dialog { padding: 24px; }
+html body .achievements-dialog .ui-dialog-heading { margin-bottom: 18px; padding-bottom: 16px; }
+html body .achievements-dialog .achievement-description { min-width: 0; max-width: 100%; padding: 14px; }
+html body .achievements-dialog .achievement-description p { white-space: normal; overflow-wrap: anywhere; height: auto; }
+html body .achievements-dialog .achievements-badge-facts { gap: 16px; margin: 18px 0; }
+html body .achievements-dialog .achievements-badge-facts:has(> div:nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+html body .achievements-dialog .achievements-badge-facts > div { padding: 0; }
+html body .achievements-dialog .achievements-badge-facts > div:last-child { padding-top: 14px; border-top: 1px solid #34485e66; }
+html body .achievements-dialog .achievements-progress__track { margin: 18px 0 10px; }
+html body .achievements-dialog .achievements-dialog__action { margin-top: 20px; min-height: 38px; }
+@media (max-width: 600px) { html body .achievements-page .achievements-dialog { padding: 20px; } }

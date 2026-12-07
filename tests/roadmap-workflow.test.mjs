@@ -492,3 +492,13 @@ test('manual submissions remove evidence requirements while preserving existing 
   assert.equal(empty.completedCount, 3);
   assert.throws(() => app.submit('discover-l2-m2', { submissionMode: 'manual' }), /active/);
 });
+
+test('empty founder drafts cannot overwrite saved work', () => {
+  const app = fixture()
+  const save = payload => app.store.saveFounderMissionDraft(project.id, owner.id, firstId, payload, owner.id)
+  save({ notes: 'Interview notes to continue tomorrow', url: '', submissionMode: 'manual' })
+  const before = app.read()
+  for (const notes of ['', '   ', '\n\t', '...']) assert.throws(() => save({ notes, url: '' }), /before saving a draft/)
+  assert.deepEqual(app.read(), before)
+  assert.equal(save({ notes: '', url: 'https://example.com/research' }).founderWorkByMissionId[firstId].draft.url, 'https://example.com/research')
+})

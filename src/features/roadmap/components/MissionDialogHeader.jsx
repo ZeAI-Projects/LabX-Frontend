@@ -5,10 +5,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { MissionEmailInvite } from './MissionEmailInvite.jsx';
 import { Mail, Send, Sparkles } from 'lucide-react';
 import './MissionReferenceDialog.css';
+import { useDelayedTooltip } from '../../../components/common/useDelayedTooltip.js';
 
 function MissionIconAction({ label, children, className, disabled, hidden, onClick, expanded, to }) {
   const tooltipId = useId();
-  const [visible, setVisible] = useState(false);
+  const [requested, setVisible] = useState(false);
+  const visible = useDelayedTooltip(requested);
   const keyboardFocus = useRef(false);
   useEffect(() => {
     const keyboard = event => { if (event.key === 'Tab') keyboardFocus.current = true; };
@@ -47,12 +49,14 @@ export function MissionDialogHeader({ project, userId, mission, allocation, titl
       <span className="mission-pill-core">CORE MISSION</span>
       <MissionPoints mission={mission} project={project} allocation={allocation} showMissionTotal />
       <span className={`mission-pill-state${requestLabel ? requestLabel === 'ACCEPTED' ? ' is-complete' : '' : completed ? ' is-complete' : ''}`}><Sparkles size={13} />{requestLabel || (completed ? 'COMPLETED' : submitted ? 'IN REVIEW' : 'AVAILABLE')}</span>
+    </div>
+    <div className="mission-dialog-title-row">
+      <h2 id={titleId}>{mission.name}</h2>
       <div className="mission-dialog-actions">
         {canPublish && !completed && <MissionIconAction className="mission-publish-pill" label="Publish Opportunities" hidden={publishing} disabled={saving} onClick={() => { setInviting(false); onPublish(); }}><Send size={15} aria-hidden="true" /></MissionIconAction>}
         {canPublish && !completed && project && <MissionIconAction className="mission-publish-pill" label="Invite Member" disabled={saving} expanded={inviting} onClick={() => setInviting(!inviting)}><Mail size={15} aria-hidden="true" /></MissionIconAction>}
       </div>
     </div>
-    <h2 id={titleId}>{mission.name}</h2>
     {inviting && canPublish && !completed && <MissionEmailInvite project={project} mission={mission} userId={userId} onCancel={() => setInviting(false)} />}
   </header>;
 }

@@ -78,7 +78,7 @@ export function DirectInvitationForm({ project, user, onChange }) {
   }
   function invite() {
     if (!selected || restriction) return;
-    send.run(() => collaborationStore.inviteMember(project.id, selected.id, { memberRole, message }, user.id), 'Pending Member Response. The invitation is available to this member in this browser.', () => { onChange?.(); });
+    send.run(() => collaborationStore.inviteMember(project.id, selected.id, { memberRole, message }, user.id), 'Pending Member Response. The invitation is available to this member.', () => { onChange?.(); });
   }
   return <section className="collab-form" aria-label="Direct Member Invitation">
     <div className="collab-panel-heading"><UserRoundPlus size={21} /><div><h3>Invite a specific member</h3><p>Founder sends · Member accepts or declines.</p></div></div>

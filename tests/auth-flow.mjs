@@ -457,7 +457,7 @@ try {
   await checkLayout('reset', [320, 390, 768, 1024, 1440])
   assert.equal(await page.locator('#reset-password-requirements').evaluate(element => {
     const range = document.createRange()
-    range.selectNodeContents(element)
+    range.selectNodeContents(element.querySelector('.grid-text') || element)
     return range.getClientRects().length === 1 && element.scrollWidth <= element.clientWidth
   }), true, 'Desktop password requirements fit on a single line')
   await submit()

@@ -37,7 +37,7 @@ export function MissionOpportunityDetails({ opportunity }) {
       <div><dt>Project</dt><dd>{opportunity.project?.name}</dd></div>
       <div><dt>Roadmap</dt><dd>{roadmapName(opportunity)}</dd></div>
       <div><dt>Founder / owner</dt><dd><PersonLink userId={opportunity.ownerId} name={ownerName(opportunity)} /></dd></div>
-      <div><dt><PercentageAllocated label="Percentage allocated" percentage={opportunity.allocationPercentage} missionPoints={opportunity.actualMissionPoints ?? opportunity.mission?.labxPoints ?? 100} /></dt><dd className="mission-reward"><Coins size={16} aria-hidden="true" />{formatOfferedPercentage(opportunity.allocationPercentage)}</dd></div>
+      <div><dt><PercentageAllocated label="Allocation(%)" percentage={opportunity.allocationPercentage} missionPoints={opportunity.actualMissionPoints ?? opportunity.mission?.labxPoints ?? 100} /></dt><dd className="mission-reward"><Coins size={16} aria-hidden="true" />{formatOfferedPercentage(opportunity.allocationPercentage)}</dd></div>
       {opportunity.rewardModel === 'equal-share' && opportunity.contributorCount > 0 && Number.isFinite(opportunity.rewardPoints) && <div><dt>Contributor points</dt><dd>{opportunity.rewardPoints} LabX points</dd></div>}
       {opportunity.contributorCapacity && <div><dt>Contributor places</dt><dd>{opportunity.filledPlaces || 0} / {opportunity.contributorCapacity}</dd></div>}
       <div><dt>Role</dt><dd>{opportunity.roles[0]}{opportunity.availableRoles && !opportunity.availableRoles.includes(opportunity.roles[0]) ? ' · Filled' : ''}</dd></div>
@@ -69,7 +69,7 @@ export function MissionOpportunityPreview({ opportunity, user, onClose, onChange
     dialog.showModal();
     return () => {
       if (dialog.open) dialog.close();
-      if (trigger?.isConnected) trigger.focus();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);
 
@@ -145,13 +145,13 @@ export function AvailableRoadmaps() {
     </div>
     {snapshot.error && <p className="roadmap-team-error" role="alert">{snapshot.error}</p>}
     {items.length ? <><div className="projects-list" role="region" aria-label="Mission opportunities list" tabIndex={0}><table className="projects-table mission-requests-table mission-opportunities-table"><caption className="projects-sr-only">Mission opportunities</caption>
-      <thead><tr>{[['mission', 'Mission'], ['project', 'Project'], ['founder', 'Founder'], ['role', 'Role'], ['allocation', 'Percentage allocated']].map(([field, label]) => <SortColumn key={field} field={field} label={label} accessory={field === 'allocation' ? <PercentageAllocated iconOnly /> : undefined} sort={sort} onSort={value => { setSort(value); updatePage(1); }} />)}</tr></thead>
+      <thead><tr>{[['mission', 'Mission'], ['project', 'Project'], ['founder', 'Founder'], ['role', 'Role'], ['allocation', 'Allocation(%)']].map(([field, label]) => <SortColumn key={field} field={field} label={label} accessory={field === 'allocation' ? <PercentageAllocated iconOnly /> : undefined} sort={sort} onSort={value => { setSort(value); updatePage(1); }} />)}</tr></thead>
       <tbody>{items.slice(from - 1, to).map(opportunity => <tr className="project-row mission-opportunity-row mission-clickable-row" key={opportunity.listingKey} tabIndex={0} aria-label={`Open ${missionName(opportunity)} in ${opportunity.project?.name}`} onClick={() => setSelectedId(opportunity.listingKey)} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); setSelectedId(opportunity.listingKey); } }}>
         <th scope="row" data-label="Mission"><button className="project-row__title-link" type="button" onClick={() => setSelectedId(opportunity.listingKey)}><GridText>{missionName(opportunity)}</GridText></button></th>
         <td data-label="Project"><div className="mission-request-cell"><strong><GridText>{opportunity.project?.name}</GridText></strong><small><GridText>{roadmapName(opportunity)}</GridText></small></div></td>
         <td data-label="Founder"><PersonLink userId={opportunity.ownerId} name={ownerName(opportunity)}><GridText>{ownerName(opportunity)}</GridText></PersonLink></td>
         <td data-label="Role"><div className="mission-role-tags"><span><GridText>{opportunity.roles[0]}</GridText></span></div></td>
-        <td data-label="Percentage allocated"><span className="mission-reward">{formatOfferedPercentage(opportunity.allocationPercentage)}</span></td>
+        <td data-label="Allocation(%)"><span className="mission-reward">{formatOfferedPercentage(opportunity.allocationPercentage)}</span></td>
       </tr>)}</tbody></table></div><ProjectsPagination itemLabel="missions" total={items.length} from={from} to={to} page={page} pages={pages} onPageChange={updatePage} /></> : !snapshot.error && <div className="roadmap-collaboration-empty">{needle || Object.values(filters).some(Boolean) ? 'No missions match your search or filters.' : 'No mission opportunities have been published yet. Roadmap owners can publish opportunities from a mission popup.'}</div>}
     {selected && <MissionOpportunityPreview key={`${user.id}:${selected.id}`} opportunity={selected} user={user} onClose={() => setSelectedId(null)} />}
   </section>;

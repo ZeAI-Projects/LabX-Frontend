@@ -114,3 +114,12 @@ dialog.mission-email-invite { line-height:1.6; }
 .mission-email-invite .mission-pool-summary { margin:0;line-height:1.6; }
 .mission-email-invite form > div:last-child { margin-top:16px;gap:10px; }
 .mission-email-invite .rm-button { line-height:1.5; }
+
+.mission-dialog-title-row { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.mission-reference-dialog .mission-dialog-title-row h2 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.mission-reference-head .mission-dialog-title-row .mission-dialog-actions { align-self: center; gap: 8px; }
+@media (max-width: 560px) {
+  .mission-dialog-title-row { gap: 10px; }
+  .mission-reference-dialog .mission-dialog-title-row h2 { font-size: 19px; }
+  .mission-reference-head .mission-dialog-title-row .mission-publish-pill { width: 30px; height: 30px; }
+}

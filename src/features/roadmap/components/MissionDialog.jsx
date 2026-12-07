@@ -1,4 +1,6 @@
 import { MissionAttachmentList } from './MissionAttachmentList.jsx';
+import { DraftSavedNotice } from './DraftSavedNotice.jsx';
+import { hasMissionDraftContent } from '../services/mission_draft.js';
 import { useSearchParams } from 'react-router-dom';
 import { MissionContributionTabs } from './MissionContributionTabs.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -44,13 +46,14 @@ function OwnerMissionDialog({ project, ownerId, userId, mission, roadmap, onClos
   useEffect(() => openRoadmapDialog(dialogRef.current), []);
   function saveDraft() {
     if (completed) return true;
+    if (!hasMissionDraftContent({ notes, url })) return false;
     try {
       const next = roadmapStore.saveFounderMissionDraft(project.id, ownerId, mission.id, { notes, url, submissionMode: 'manual' }, userId);
-      onChange(next); setError(''); setNotice('Your draft is saved.'); return true;
+      onChange(next); setError(''); setNotice(Date.now()); return true;
     } catch (err) { setError(err.message || 'Unable to save your draft.'); return false; }
   }
   function switchContribution(view) {
-    if (view === 'founder' || saveDraft()) onContributionChange(view);
+    if (view === 'founder' || !hasMissionDraftContent({ notes, url }) || saveDraft()) onContributionChange(view);
   }
   function submit(event) {
     event.preventDefault();
@@ -72,8 +75,8 @@ function OwnerMissionDialog({ project, ownerId, userId, mission, roadmap, onClos
       {showContributionTabs && <p className="mission-founder-notice">Your work is saved separately from each member's submission.</p>}
       <MissionBrief project={project} mission={mission} ownerId={ownerId} userId={userId} editable={isOwner && !missionCompleted} />
       {completed ? previous && <section className="rm-submitted-work"><h3>Submitted work</h3><p>{previous.notes}</p>{previous.url && <a href={previous.url} target="_blank" rel="noopener noreferrer">Open artifact</a>}{previous.file && <MissionAttachmentList files={[previous.file]} />}</section>
-        : <MissionDeliverablesForm id="mission" notes={notes} url={url} onNotes={setNotes} onUrl={setUrl} onSubmit={submit} saving={saving} error={error}><button className="rm-button" type="button" disabled={saving} onClick={saveDraft}>Save draft</button></MissionDeliverablesForm>}
-      {notice && !completed && <p className="mission-founder-notice" role="status">{notice}</p>}
+        : <MissionDeliverablesForm id="mission" notes={notes} url={url} onNotes={setNotes} onUrl={setUrl} onSubmit={submit} saving={saving} error={error}><button className="rm-button" type="button" disabled={saving || !hasMissionDraftContent({ notes, url })} onClick={saveDraft}>Save draft</button></MissionDeliverablesForm>}
+      <DraftSavedNotice savedAt={notice} />
     </div>
     {success && <MissionSuccess {...success} onReturn={onClose} />}
   </dialog>, document.body);

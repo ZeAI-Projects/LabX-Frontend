@@ -19,7 +19,7 @@ export function CollaborationWorkflow() {
         <span><b>Founder</b> Publishes, invites, assigns, reviews and uploads.</span>
         <span><b>Member</b> Joins, completes work and revises.</span>
         <span><b>System</b> Validates, saves and prevents duplicates.</span>
-        <span><b>AI evaluation</b> Checks the approved version; simulated here.</span>
+        <span><b>AI evaluation</b> Checks the approved version.</span>
       </div>
       <h2>1. Join a startup team</h2>
       <div className="cw-branches">
@@ -73,16 +73,16 @@ export function CollaborationWorkflow() {
             <Step actor="Founder" title="Founder Approved">Approval belongs to this version only.</Step>
             <Connector>Awaiting AI Upload</Connector>
             <Step id="workflow-approved-upload" actor="Founder" title="Founder Uploads Approved Mission Submission">Confirm the project, mission, member and approved evidence. Select Upload Approved Submission for AI Evaluation.</Step>
-            <div className="cw-outcome cw-outcome--accept cw-upload-gate"><CheckCircle2 size={17} /><span><b>Confirmed upload ↓</b>Continue to simulated AI evaluation below. Changes Requested returns to review and cannot enter this path.</span></div>
+            <div className="cw-outcome cw-outcome--accept cw-upload-gate"><CheckCircle2 size={17} /><span><b>Confirmed upload ↓</b>Continue to AI evaluation below. Changes Requested returns to review and cannot enter this path.</span></div>
           </section>
         </div>
         <section aria-label="AI evaluation and retry workflow">
             <Connector>After the founder explicitly uploads the approved snapshot</Connector>
             <Step actor="System" title="Uploading">Prepare the immutable approved version.</Step>
             <Connector>Upload succeeds</Connector>
-            <Step actor="AI evaluation · simulated" title="Queued for Evaluation">The job is tied to the uploaded submission version.</Step>
+            <Step actor="AI evaluation" title="Queued for Evaluation">The job is tied to the uploaded submission version.</Step>
             <Connector>Start evaluation</Connector>
-            <Step id="workflow-evaluating" actor="AI evaluation · simulated" title="Evaluating">Check the exact approved evidence snapshot.</Step>
+            <Step id="workflow-evaluating" actor="AI evaluation" title="Evaluating">Check the exact approved evidence snapshot.</Step>
             <div className="cw-evaluation-outcomes">
               <div className="cw-outcome cw-outcome--accept"><CheckCircle2 size={17} /><span><b>Success → Evaluation Completed</b>Show the outcome, feedback, evaluation date and version. Meets requirements follows the existing mission completion rules.</span></div>
               <a className="cw-return" href="#workflow-founder-review"><RotateCcw size={16} /><span><b>Needs improvement → Member Revises Mission</b>New version → founder review → approval → new upload.</span></a>
@@ -92,7 +92,7 @@ export function CollaborationWorkflow() {
             </div>
         </section>
       </div>
-      <p className="cw-footnote">This preview saves activity in this browser. Invitations are not delivered externally, files are represented by metadata, and AI evaluation is simulated.</p>
+
     </div>
   </details>;
 }

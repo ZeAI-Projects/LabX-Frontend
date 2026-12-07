@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './GridText.css'
+import { useDelayedTooltip } from './useDelayedTooltip.js'
 
 export function GridText({ children, lines = 1 }) {
   const id = useId()
@@ -9,7 +10,8 @@ export function GridText({ children, lines = 1 }) {
   const closeTimer = useRef(null)
   const focused = useRef(false)
   const [truncated, setTruncated] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [requested, setOpen] = useState(false)
+  const open = useDelayedTooltip(requested)
   const [position, setPosition] = useState(null)
 
   useLayoutEffect(() => {
@@ -72,6 +74,7 @@ export function GridText({ children, lines = 1 }) {
   }
   const hide = () => {
     window.clearTimeout(closeTimer.current)
+    if (!open) { setOpen(false); return }
     closeTimer.current = window.setTimeout(() => { if (!focused.current) setOpen(false) }, 120)
   }
 
