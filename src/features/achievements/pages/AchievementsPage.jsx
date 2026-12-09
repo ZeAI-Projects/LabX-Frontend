@@ -5,33 +5,18 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Award, BookOpen, Bookmark, Calendar, CheckCircle2, Coins, Compass, Flag, FolderPlus, HeartHandshake, Lock, MessageSquare, Mountain, Rocket, Route, Search, Shield, Sparkles, Target, Trophy, UserRound, Users, X, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
-import { ACHIEVEMENTS_CHANGE_EVENT, getAchievementsSnapshot } from '../services/mock_achievements.js'
+import { ACHIEVEMENTS_CHANGE_EVENT, getAchievementPresentation } from '../services/mock_achievements.js'
+import { ACHIEVEMENT_CATEGORIES, toAchievementView } from '../services/achievement_contract.js'
+import { mockAchievementsApi } from '../services/mock_achievements_api.js'
 import '../components/AchievementsPage.css'
 import { Medal } from '../../../components/common/Medal.jsx'
 import { Pagination } from '../../../components/common/Pagination.jsx'
 import { FilterPopover } from '../../../components/common/FilterPopover.jsx'
 
 const PAGE_SIZE = 10
-const defaultControls = tab => ({ category: 'all', sort: tab === 'earned' ? 'recent' : 'progress' })
-const sortOptions = {
-  locked: [['progress', 'Highest progress'], ['progress-low', 'Lowest progress'], ['name', 'Name A to Z'], ['name-desc', 'Name Z to A']],
-  earned: [['recent', 'Recently earned'], ['oldest', 'Oldest earned'], ['name', 'Name A to Z'], ['name-desc', 'Name Z to A']],
-}
-
-function compareBadges(a, b, sort) {
-  const nameOrder = a.name.localeCompare(b.name)
-  if (sort === 'name') return nameOrder
-  if (sort === 'name-desc') return -nameOrder
-  if (sort === 'recent' || sort === 'oldest') {
-    const left = Date.parse(a.earnedAt)
-    const right = Date.parse(b.earnedAt)
-    if (!Number.isFinite(left) || !Number.isFinite(right)) {
-      return Number.isFinite(left) ? -1 : Number.isFinite(right) ? 1 : nameOrder
-    }
-    return (sort === 'recent' ? right - left : left - right) || nameOrder
-  }
-  return (sort === 'progress-low' ? a.progress - b.progress : b.progress - a.progress) || nameOrder
-}
+const defaultControls = tab => ({ category: 'all', sort: tab === 'earned' ? 'recently_earned' : 'highest_progress' })
+const sortOptions = [['highest_progress', 'Highest progress'], ['name_asc', 'Name A to Z'], ['recently_earned', 'Recently earned'], ['name_desc', 'Name Z to A']]
+const badgeView = resource => toAchievementView(resource, getAchievementPresentation(resource.achievement_uuid))
 const badgeIcons = { flag: Flag, compass: Compass, mountain: Mountain, route: Route, zap: Zap, trophy: Trophy, users: Users, shield: Shield, rocket: Rocket, calendar: Calendar, profile: UserRound, user: UserRound, folder: FolderPlus, project: FolderPlus, book: BookOpen, target: Target, sparkles: Sparkles, handshake: HeartHandshake, message: MessageSquare, award: Award, bookmark: Bookmark }
 const formatDate = (date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(date))
 const progressLabel = (badge) => badge.progressLabel || (badge.metric === 'quests' ? 'approved missions' : 'completed levels')
@@ -71,25 +56,25 @@ export function AchievementsPage() {
   const searchInput = useRef(null)
   const [, refresh] = useReducer((value) => value + 1, 0)
   useEffect(() => {
-    const events = ['storage', 'focus', ACHIEVEMENTS_CHANGE_EVENT, 'labx:events-change', 'labx:profile-change', 'labx:roadmap-change']
+    const events = ['storage', 'focus', 'labx:points-change', ACHIEVEMENTS_CHANGE_EVENT, 'labx:events-change', 'labx:profile-change', 'labx:roadmap-change']
     for (const event of events) window.addEventListener(event, refresh)
     return () => { for (const event of events) window.removeEventListener(event, refresh) }
   }, [])
-  const snapshot = getAchievementsSnapshot(user)
-  const { badges, earnedBadgeCount, pointsBalance } = snapshot
-  const selectedBadge = badges.find((badge) => badge.id === searchParams.get('badge')) ?? null
-  const search = query.trim().toLocaleLowerCase()
-  const matching = badges.filter((badge) => [badge.name, badge.description, badge.criteria, badge.category].filter(Boolean).join(' ').toLocaleLowerCase().includes(search))
-  const matchingEarned = matching.filter((badge) => badge.isEarned).length
-  const categories = [...new Set(badges.filter(badge => filter === 'earned' ? badge.isEarned : !badge.isEarned).map(badge => badge.category || 'General'))].sort()
-  const filtered = matching.filter((badge) => (filter === 'earned' ? badge.isEarned : !badge.isEarned)
-    && (controls.category === 'all' || (badge.category || 'General') === controls.category))
-    .sort((a, b) => compareBadges(a, b, controls.sort))
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const search = query.trim()
+  const parameters = { status: filter === 'earned' ? 'Earned' : 'Unearned', search, sort: controls.sort, page, limit: PAGE_SIZE,
+    ...(controls.category === 'all' ? {} : { category: controls.category }) }
+  let response = mockAchievementsApi.list(user, parameters)
+  const pageCount = Math.max(1, response.data?.pagination.total_pages || 0)
   const currentPage = Math.min(page, pageCount)
-  const pageStart = (currentPage - 1) * PAGE_SIZE
-  const visible = filtered.slice(pageStart, pageStart + PAGE_SIZE)
-  const filters = [['earned', 'Earned', matchingEarned], ['locked', 'Unearned', matching.length - matchingEarned]]
+  if (currentPage !== page && response.status === 200) response = mockAchievementsApi.list(user, { ...parameters, page: currentPage })
+  const selectedId = searchParams.get('badge')
+  // Preserve existing dashboard/profile links while newly opened details use UUIDs.
+  const selectedResponse = selectedId ? mockAchievementsApi.detail(user, getAchievementPresentation(selectedId).uuid || selectedId) : null
+  const selectedBadge = selectedResponse?.status === 200 ? badgeView(selectedResponse.data) : null
+  if (response.status !== 200) return <div className="achievements-page"><div className="achievements-status" role="alert"><Trophy size={32} /><h3>{isFounder ? 'Unable to load achievements' : 'Founder achievements'}</h3><p>{isFounder ? response.error : 'Achievements are available for Founder accounts.'}</p>{isFounder && <button type="button" className="achievements-link-button" onClick={refresh}>Try again</button>}</div></div>
+  const { kpi, pagination } = response.data
+  const visible = response.data.achievements.map(badgeView)
+  const filters = [['earned', 'Earned', kpi.total_earned_badges], ['locked', 'Unearned', kpi.total_unearned_badges]]
 
   function changeQuery(value) {
     setQuery(value)
@@ -125,9 +110,9 @@ export function AchievementsPage() {
   return (
     <div className="achievements-page">
       <section className="achievements-summary" aria-label="Achievement summary">
-        <div><Coins size={20} /><span>LabX Points</span><strong>{pointsBalance.toLocaleString()}</strong></div>
-        <div><Trophy size={20} /><span>Total earned badges</span><strong>{earnedBadgeCount}</strong></div>
-        <div><Lock size={20} /><span>Unearned badges</span><strong>{badges.length - earnedBadgeCount}</strong></div>
+        <div><Coins size={20} /><span>LabX Points</span><strong>{kpi.labx_points.toLocaleString()}</strong></div>
+        <div><Trophy size={20} /><span>Total earned badges</span><strong>{kpi.total_earned_badges}</strong></div>
+        <div><Lock size={20} /><span>Unearned badges</span><strong>{kpi.total_unearned_badges}</strong></div>
       </section>
 
       <div className="achievements-section-heading achievements-collection-heading" ref={collectionToolbar} tabIndex={-1} role="group" aria-label="Achievement controls">
@@ -143,14 +128,14 @@ export function AchievementsPage() {
           onOpen={() => setDraftControls(controls)}
           onClear={() => { const next = defaultControls(filter); setControls(next); setDraftControls(next); setPage(1) }}
           onApply={() => { setControls(draftControls); setPage(1) }}>
-          <label>Category<select aria-label="Achievement category" value={draftControls.category} onChange={event => setDraftControls(current => ({ ...current, category: event.target.value }))}><option value="all">All categories</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
-          <label>Sort by<select aria-label="Sort achievements" value={draftControls.sort} onChange={event => setDraftControls(current => ({ ...current, sort: event.target.value }))}>{sortOptions[filter].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Category<select aria-label="Achievement category" value={draftControls.category} onChange={event => setDraftControls(current => ({ ...current, category: event.target.value }))}><option value="all">All categories</option>{ACHIEVEMENT_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></label>
+          <label>Sort by<select aria-label="Sort achievements" value={draftControls.sort} onChange={event => setDraftControls(current => ({ ...current, sort: event.target.value }))}>{sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         </FilterPopover></div>
       </div>
       {visible.length === 0 ? (
         <div className="achievements-status" role="status">
           <Trophy size={32} /><h3>{controls.category !== 'all' ? 'No achievements match this category' : search ? `No ${filter === 'earned' ? 'earned' : 'unearned'} achievements match your search` : filter === 'earned' ? 'Your first achievement is ahead' : 'Your collection is complete'}</h3>
-          <p>{search ? 'Try a different name, category, or unlock condition.' : filter === 'earned' ? 'Explore the collection to find your next step on LabX.' : 'You have earned every achievement. Revisit the moments that brought you here.'}</p>
+          <p>{search ? 'Try a different achievement name or description.' : controls.category !== 'all' ? 'Choose another category or clear your filters.' : filter === 'earned' ? 'Explore the collection to find your next step on LabX.' : 'You have earned every achievement. Revisit the moments that brought you here.'}</p>
           {search ? <button className="achievements-link-button" type="button" onClick={clearSearch}>Clear search <X size={16} /></button> : <button className="achievements-link-button" type="button" onClick={() => changeFilter(filter === 'earned' ? 'locked' : 'earned')}>{filter === 'earned' ? 'Explore achievements' : 'View earned achievements'} <ArrowRight size={16} /></button>}
         </div>
       ) : (
@@ -171,10 +156,11 @@ export function AchievementsPage() {
               </article>
             ))}
           </div>
-          <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} itemLabel="achievements" onPageChange={changePage} label="Achievement pages" className="achievements-pagination" />
+          <Pagination page={pagination.page} pageSize={pagination.limit} total={pagination.total_count} itemLabel="achievements" onPageChange={changePage} label="Achievement pages" className="achievements-pagination" />
         </>
       )}
 
+      {selectedResponse && selectedResponse.status !== 200 && <AchievementDialog labelledBy="achievement-error-title" title="Achievement unavailable" onClose={() => selectBadge(null)}><p role="alert">{selectedResponse.error}</p></AchievementDialog>}
       {selectedBadge && <AchievementDialog key={selectedBadge.id} labelledBy="achievement-badge-title" title={selectedBadge.name} onClose={() => selectBadge(null)}>
         <div className="achievement-description"><h3>Description</h3><p>{selectedBadge.description}</p></div>
         <dl className="achievements-badge-facts">{selectedBadge.category && <div><dt>Category</dt><dd>{selectedBadge.category}</dd></div>}<div><dt>Status</dt><dd>{selectedBadge.isEarned ? 'Earned' : 'Unearned'}</dd></div><div><dt>Earned date</dt><dd>{selectedBadge.earnedAt ? formatDate(selectedBadge.earnedAt) : 'Not earned yet'}</dd></div><div><dt>How to earn</dt><dd><GridText>{selectedBadge.criteria}</GridText></dd></div></dl>

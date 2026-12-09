@@ -71,7 +71,7 @@ try {
   const verifySignup = async () => {
     await at('/verify-email')
     await page.getByRole('heading', { name: 'Enter OTP', exact: true }).waitFor()
-    const code = (await page.getByTestId('demo-signup-code').innerText()).trim()
+    const code = '123456'
     assert.match(code, /^\d{6}$/)
     await page.getByLabel('Digit 1 of 6', { exact: true }).fill(code)
     await page.getByRole('button', { name: 'Verify email', exact: true }).click()
@@ -221,7 +221,7 @@ try {
   await checkLayout('register')
   await submit()
   await at('/verify-email')
-  let signupCode = (await page.getByTestId('demo-signup-code').innerText()).trim()
+  const signupCode = '123456'
   assert.match(signupCode, /^\d{6}$/)
   assert.equal(await page.evaluate((key) => {
     const saved = JSON.parse(localStorage.getItem(key) || '[]')
@@ -229,7 +229,8 @@ try {
   }, AUTH_STORAGE_KEYS.profiles), false, 'Pending signup has no account yet')
   assert.equal(await page.evaluate((key) => localStorage.getItem(key) || sessionStorage.getItem(key), AUTH_STORAGE_KEYS.session), null)
   await page.reload()
-  assert.equal((await page.getByTestId('demo-signup-code').innerText()).trim(), signupCode, 'Signup verification survives refresh')
+  await page.getByRole('button', { name: 'Verify email', exact: true }).waitFor()
+  assert.equal(await page.locator('.verification-demo-notice').count(), 0, 'Signup does not display the OTP card')
   assert.equal(await page.locator('.verification-digit').count(), 6, 'Sign-up uses six code boxes')
   assert.equal(await page.getByLabel('Enter your 6-digit verification code', { exact: true }).count(), 1)
   await page.getByLabel('Digit 1 of 6', { exact: true }).pressSequentially('0')
@@ -243,10 +244,7 @@ try {
   await page.getByRole('alert').waitFor()
   await at('/verify-email')
   await page.getByRole('button', { name: 'Resend code', exact: true }).click()
-  await page.waitForFunction((oldCode) => document.querySelector('[data-testid="demo-signup-code"]')?.textContent.trim() !== oldCode, signupCode)
-  await page.getByLabel('Digit 1 of 6', { exact: true }).fill(signupCode)
-  await submit()
-  await page.getByRole('alert').waitFor()
+  await page.getByRole('status').filter({ hasText: 'Verification renewed' }).waitFor()
   await checkLayout('verify-email', [320, 390, 1440])
   await verifySignup()
   await at('/roadmap/new')

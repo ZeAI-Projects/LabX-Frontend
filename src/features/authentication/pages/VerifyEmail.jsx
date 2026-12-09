@@ -79,7 +79,7 @@ export function VerifyEmail() {
       if (!isMounted()) return;
       setVerification(nextVerification);
       setCode('');
-      setStatus('A new verification code is ready. Your previous code no longer works.');
+      setStatus('Verification renewed. You can try again.');
     } catch (resendError) {
       if (isMounted()) setError(resendError.message || 'We couldn’t send the verification code. Please try again.');
     } finally {
@@ -95,9 +95,6 @@ export function VerifyEmail() {
       ) : (
         <>
           <div className="verification-account"><Mail size={17} aria-hidden="true" /><span>{verification.email}</span></div>
-          <div className="auth-demo-notice verification-demo-notice">
-            <output className="verification-demo-code" data-testid="demo-signup-code" aria-label="Verification code">{verification.demoCode}</output>
-          </div>
           {error && <div id="verify-email-error" className="auth-error-banner" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div>}
           {status && <p className="verification-status" role="status">{status}</p>}
           <form onSubmit={handleSubmit} aria-busy={busy} noValidate>
@@ -107,7 +104,7 @@ export function VerifyEmail() {
                 value={code} disabled={busy} invalid={Boolean(error)}
                 describedBy={`verification-hint${error ? ' verify-email-error' : ''}`}
                 onChange={(value) => { setCode(value); setError(''); }} />
-              <p className="verification-hint" id="verification-hint">Codes expire after 10 minutes. Use your latest code.</p>
+              <p className="verification-hint" id="verification-hint">Verification expires after 10 minutes.</p>
             </div>
             <div className="compact-auth-actions">
               <button type="button" className="login-link verification-resend" disabled={busy} onClick={handleResend}>

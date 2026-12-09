@@ -3,7 +3,7 @@ import { GridText } from '../../../components/common/GridText.jsx'
 import { PopupCloseButton } from '../../../components/common/PopupCloseButton.jsx'
 import { showFloatingOptions } from '../../../components/common/floating_options.js'
 import { EnterSearchInput } from '../../../components/common/EnterSearchInput.jsx'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowDownUp, ArrowRight, ArrowUp, Compass, Crown, Globe2, Info, Medal, Search, Target, Trophy, Users, Zap } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
@@ -272,7 +272,13 @@ export function LeaderboardPage() {
   const tableHeading = useRef(null)
   const ownRow = useRef(null)
   const [pinVisible, setPinVisible] = useState(true)
-  const snapshot = useMemo(() => getLeaderboardSnapshot({
+  const [, refreshPoints] = useReducer(value => value + 1, 0)
+  useEffect(() => {
+    const events = ['storage', 'focus', 'labx:points-change', 'labx:achievements-change']
+    events.forEach(event => window.addEventListener(event, refreshPoints))
+    return () => events.forEach(event => window.removeEventListener(event, refreshPoints))
+  }, [])
+  const snapshot = getLeaderboardSnapshot({
     user,
     projects,
     scope: scope || 'global',
@@ -282,7 +288,7 @@ export function LeaderboardPage() {
     filterDomainIds: scope === 'global' ? filterDomainIds : [],
     stage: stageFilter,
     level: levelFilter,
-  }), [user, projects, scope, selectedDomainIds, search, mode, filterDomainIds, stageFilter, levelFilter])
+  })
   const { domains, rankings, podium, userStanding, globalUserStanding, requiresDomain, totalFounders, matchedCount, metrics } = snapshot
   const availableDomains = domains.filter(domain => roadmapDomainIds.includes(domain.id))
   const scopeLabel = scope === 'global' ? 'Global' : 'Domain'
@@ -341,7 +347,7 @@ export function LeaderboardPage() {
     target.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
     setHighlightedId(id)
   }
-  const pageRows = useMemo(() => [...sortedRankings], [sortedRankings])
+  const pageRows = sortedRankings
   const pinnedFounder = pageRows.find(founder => founder.is_current_user) || null
   useLayoutEffect(() => {
     const region = tableScroll.current

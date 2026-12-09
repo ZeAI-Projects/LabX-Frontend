@@ -1,3 +1,4 @@
+import { missionPointAward, saveWithMissionPoints } from '../../achievements/services/mock_points.js'
 import { getMissionRewardSnapshot } from './opportunity_rewards.js'
 import { requireMissionDraftContent } from './mission_draft.js'
 import { createSafeStorage, localStore } from '../../../services/storage/local_storage.js'
@@ -433,7 +434,10 @@ export function createRoadmapStore({ storage = localStore, auth, getAccess, now 
       if (JSON.stringify(local.readJSON(key)) !== JSON.stringify(before)) {
         throw new Error('Roadmap progress changed. Refresh before submitting again.')
       }
-      local.writeJSON(key, record)
+      saveWithMissionPoints(local, key, record, evaluation.approved ? [missionPointAward({
+        userId: expectedUserId, ownerId, projectId, missionId, amount: contribution.labxPointsAwarded,
+        date: contribution.submittedAt, activity: mission.name,
+      })] : [])
       announce(ownerId, projectId)
       const returnAccess = access(projectId, ownerId, expectedUserId)
       // Recognition follows a persisted, authorized approval. Reads and rejected

@@ -97,7 +97,7 @@ export function ForgotPassword() {
 
   return (
     <PasswordRecoveryShell title="Forgot Password" subtitle="Enter the email address registered with your LabX account.">
-      <form onSubmit={handleSubmit} aria-busy={loading} noValidate>
+      <form onSubmit={handleSubmit} aria-busy={loading} autoComplete="off" noValidate>
         <div className="gamified-field-group">
           <label className="gamified-field-label" htmlFor="recovery-email">Email Address<span className="required-mark" aria-hidden="true" /></label>
           <input
@@ -105,7 +105,7 @@ export function ForgotPassword() {
             id="recovery-email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="off" data-1p-ignore data-lpignore="true"
             autoCapitalize="none"
             spellCheck={false}
             className="gamified-input"

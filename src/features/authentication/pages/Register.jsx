@@ -86,11 +86,11 @@ export const Register = () => {
 
   return (
     <AuthShell mode="signup" title="Create Your LabX Account" subtitle="Start building your future today." busy={loading}>
-      <form ref={form} onSubmit={handleSubmit} aria-busy={loading} noValidate>
+      <form ref={form} onSubmit={handleSubmit} aria-busy={loading} autoComplete="off" noValidate>
         <div className="compact-auth-fields compact-signup-fields">
           <div className="gamified-field-group">
             <label className="gamified-field-label" htmlFor="register-name">Full Name<span className="required-mark" aria-hidden="true" /></label>
-            <input type="text" id="register-name" name="fullName" autoComplete="name"
+            <input type="text" id="register-name" name="fullName" autoComplete="off" data-1p-ignore data-lpignore="true"
               className="gamified-input" required value={fullName} {...fieldError('fullName')}
               onChange={(event) => { setFullName(event.target.value); clearError(); }}
               placeholder="Enter your full name" disabled={loading} />
@@ -110,7 +110,7 @@ export const Register = () => {
           </div>
           <div className="gamified-field-group compact-signup-email">
             <label className="gamified-field-label" htmlFor="register-email">Email Address<span className="required-mark" aria-hidden="true" /></label>
-            <input type="email" id="register-email" name="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+            <input type="email" id="register-email" name="email" autoComplete="off" data-1p-ignore data-lpignore="true" autoCapitalize="none" spellCheck={false}
               className="gamified-input" required value={email} {...fieldError('email')}
               onChange={(event) => { setEmail(event.target.value); clearError(); }}
               placeholder="Enter your email address" disabled={loading} />
@@ -120,7 +120,7 @@ export const Register = () => {
             <label className="gamified-field-label" htmlFor="register-password">Password<span className="required-mark" aria-hidden="true" /></label>
             <div className="gamified-input-wrap">
               <input type={showPassword ? 'text' : 'password'} id="register-password" name="password"
-                autoComplete="new-password" aria-invalid={error?.field === 'password'}
+                autoComplete="new-password" data-1p-ignore data-lpignore="true" aria-invalid={error?.field === 'password'}
                 aria-describedby={`password-requirements${error?.field === 'password' ? ' register-password-error' : ''}`}
                 className="gamified-input" required minLength={9} maxLength={20} value={password}
                 onChange={(event) => { setPassword(event.target.value); clearError(); }}
@@ -137,7 +137,7 @@ export const Register = () => {
             <label className="gamified-field-label" htmlFor="register-confirm-password">Confirm Password<span className="required-mark" aria-hidden="true" /></label>
             <div className="gamified-input-wrap">
               <input type={showConfirmPassword ? 'text' : 'password'} id="register-confirm-password"
-                name="confirmPassword" autoComplete="new-password" className="gamified-input"
+                name="confirmPassword" autoComplete="new-password" data-1p-ignore data-lpignore="true" className="gamified-input"
                 required minLength={9} maxLength={20} value={confirmPassword} {...fieldError('confirmPassword')}
                 onChange={(event) => { setConfirmPassword(event.target.value); clearError(); }}
                 placeholder="Confirm your password" disabled={loading} />

@@ -1,9 +1,10 @@
 import { createConversation } from './sharp_preview.js'
+import { recordingStorage } from '../../../services/storage/recording_storage.js'
 
 export function createDraftState(state, projectId = '', projectOwnerId = '') {
-  const draft = state.sessions.find(session => !session.messages.length && session.projectId === projectId && (session.projectOwnerId || '') === projectOwnerId)
+  const draft = state.sessions.find(session => !session.deletedAt && !session.messages.length && session.projectId === projectId && (session.projectOwnerId || '') === projectOwnerId)
     || createConversation(projectId, projectOwnerId)
-  const sessions = [...state.sessions.filter(session => session.messages.length || session.id === draft.id), ...(state.sessions.includes(draft) ? [] : [draft])]
+  const sessions = [...state.sessions.filter(session => session.deletedAt || session.messages.length || session.id === draft.id), ...(state.sessions.includes(draft) ? [] : [draft])]
   // A deep link can be observed again before the router commits its replacement
   // URL. Reusing that draft must not schedule another urgent state update.
   if (state.activeId === draft.id && state.projectId === projectId && sessions.length === state.sessions.length && sessions.every((session, index) => session === state.sessions[index])) return state
@@ -39,7 +40,7 @@ export function deleteConversation(state, id) {
 
 // The shared storage adapter can fall back to memory. Verify the durable copy so
 // the chat screen can explain when a browser refresh would lose recent changes.
-export function persistConversationState(storage, key, state, getBacking = () => globalThis.localStorage) {
+export function persistConversationState(storage, key, state, getBacking = recordingStorage.local) {
   try {
     const serialized = JSON.stringify(state)
     storage.writeJSON(key, state)

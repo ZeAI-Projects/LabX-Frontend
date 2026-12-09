@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useAuth } from '../../../hooks/use_auth.js';
-import { demoDataKey, DEMO_DATA_PASSWORD, loadCollaborationDemo } from '../services/collaboration_demo.js';
+import { demoDataKey, loadCollaborationDemo } from '../services/collaboration_demo.js';
+import { localStore } from '../../../services/storage/local_storage.js';
 
 export function CollaborationDemoData() {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(demoDataKey(user.id))); } catch { return null; }
+    return localStore.readJSON(demoDataKey(user.id));
   });
   async function load() {
     setBusy(true); setError('');
@@ -22,8 +23,6 @@ export function CollaborationDemoData() {
     {error && <p role="alert">{error}</p>}
     {loaded && <div><p role="status">Demo data loaded. Open Joined as Member for CareBridge, Browse Opportunities to join a mission, Invitations to review requests, and Sent Requests for pending, approved, and declined examples.</p>
       <p>Your Community Care - Demo roadmap has incoming requests. SkillNest has a direct team invitation waiting for you.</p>
-      <p>To review the other side, sign out and sign in with one of these demo accounts. Password: <code>{DEMO_DATA_PASSWORD}</code></p>
-      <ul>{loaded.accounts.map(account => <li key={account.email}>{account.name}: <code>{account.email}</code></li>)}</ul>
     </div>}
   </details>;
 }

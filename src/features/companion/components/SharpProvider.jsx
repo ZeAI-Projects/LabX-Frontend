@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { useProjects } from '../../projects/hooks/use_projects.js'
@@ -9,8 +9,10 @@ import { roadmapStore } from '../../roadmap/services/roadmap_store.js'
 import { SharpContext } from '../context/sharp_context.js'
 import { getCompanionProjectContext } from '../services/companion_context.js'
 import { getCompanionUrl } from '../services/companion_navigation.js'
-import { appendConversationMessage, createDraftState, deleteConversation, persistConversationState, renameConversation } from '../services/companion_history.js'
-import { newId, normalizeState, PREVIEW_LIMIT, sampleReply, sharpKey } from '../services/sharp_preview.js'
+import { appendConversationMessage, createDraftState, persistConversationState } from '../services/companion_history.js'
+import { newId, normalizeState, sampleReply, sharpKey } from '../services/sharp_preview.js'
+import { chatUuid, conversationRequest, summaryToView } from '../services/chat_contract.js'
+import { createMockChatsApi } from '../services/mock_chats_api.js'
 import '../components/Sharp.css'
 
 export function SharpProvider({ children }) {
@@ -55,8 +57,8 @@ export function SharpProvider({ children }) {
   const inChats = /^\/chats\/?$/.test(pathname)
   const routeParams = new URLSearchParams(search)
   const requestedId = inChats ? routeParams.get('chat') : null
-  const requestedSession = requestedId ? state.sessions.find(item => item.id === requestedId) : null
-  const session = state.sessions.find(s => s.id === state.activeId) || state.sessions[0]
+  const requestedSession = requestedId ? state.sessions.find(item => !item.deletedAt && (item.id === requestedId || chatUuid(item.id) === requestedId)) : null
+  const session = state.sessions.find(s => !s.deletedAt && s.id === state.activeId) || state.sessions.find(s => !s.deletedAt)
   const routeReady = !inChats || Boolean(requestedSession && requestedSession.id === session.id)
   const summaries = getDashboardSnapshot({ user, projects }).projects
   const { project, projects: contextProjects, projectLocked } = getCompanionProjectContext({
@@ -71,36 +73,42 @@ export function SharpProvider({ children }) {
     if (!inChats || !accountId) return
     const params = new URLSearchParams(search)
     const requested = params.get('chat')
-    const saved = requested ? state.sessions.find(item => item.id === requested) : null
+    const saved = requested ? state.sessions.find(item => !item.deletedAt && (item.id === requested || chatUuid(item.id) === requested)) : null
     let next = state
     if (saved) {
       if (state.activeId !== saved.id || state.projectId !== saved.projectId) next = { ...state, activeId: saved.id, projectId: saved.projectId || '' }
     } else if (requested || params.has('project') || params.has('owner')) {
       next = createDraftState(state, requested ? '' : params.get('project') || '', requested ? '' : params.get('owner') || '')
       if (requested) {
-        // URL navigation can select a missing or different account's conversation.
+        // Recover stale links with an empty draft in the current account.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setNotice('That chat is not available in this account. A new chat is ready.')
+        setNotice('')
         params.delete('prompt')
       }
     } else if (!session.messages.length && !session.projectId && contextProjectId) {
       next = createDraftState(state, contextProjectId, contextOwnerId)
     }
-    if (next !== state) setState(next)
     params.set('chat', next.activeId)
     params.delete('project')
     params.delete('owner')
     params.delete('companion')
     params.delete('tab')
-    if (params.toString() !== search.replace(/^\?/, '')) navigate({ pathname: '/chats', search: params.toString() }, { replace: true })
+    startTransition(() => {
+      if (next !== state) setState(next)
+      if (params.toString() !== search.replace(/^\?/, '')) navigate({ pathname: '/chats', search: params.toString() }, { replace: true })
+    })
   }, [accountId, inChats, search, state, session.messages.length, session.projectId, contextProjectId, contextOwnerId, navigate])
-  const today = new Date().toISOString().slice(0, 10)
-  const usage = state.usage.day === today ? state.usage.count : 0
+  const chatApi = createMockChatsApi({ state, user, onChange: setState })
+  const suggestions = user?.role === 'founder' ? chatApi.suggestions().data?.suggestions || [] : []
 
-  function send(prompt) {
+  function listChats(query) {
+    const response = chatApi.list(query)
+    return { ...response, sessions: response.data?.chats.map(summaryToView) || [] }
+  }
+
+  function send(prompt, suggestion) {
     const input = prompt.trim().slice(0, 2000)
-    if (!input || pending.current || !routeReady) return
-    if (usage >= PREVIEW_LIMIT) { setNotice('You have used today\'s 20 replies. You can still review your chats and roadmap.'); return }
+    if (!input || pending.current || !routeReady) return false
     const projectId = inChats ? session.projectId || '' : project?.id || ''
     const projectOwnerId = inChats ? session.projectOwnerId || '' : contextOwnerId
     const base = session.projectId === projectId && (session.projectOwnerId || '') === projectOwnerId ? state : createDraftState(state, projectId, projectOwnerId)
@@ -111,12 +119,27 @@ export function SharpProvider({ children }) {
     if (/^\/(companion|chats)(\?|$)/.test(reply.action?.href || '')) {
       reply.action = { ...reply.action, href: getCompanionUrl({ pathname, search, chatId: sessionId, tab: new URLSearchParams(reply.action.href.split('?')[1]).get('tab') }) }
     }
-    setState(appendConversationMessage({ ...base, usage: { day: today, count: usage + 1 } }, sessionId, message))
+    if (user?.role === 'founder') {
+      const selected = base.sessions.find(item => item.id === sessionId)
+      const messages = [...selected.messages, message]
+      const response = createMockChatsApi({ state: base, user, onChange: setState }).save(conversationRequest(selected, messages, suggestion), { draftId: sessionId, presentationMessages: messages })
+      if (response.status >= 400) { pending.current = false; setBusy(false); setNotice(response.error); return false }
+    } else setState(appendConversationMessage(base, sessionId, message))
     timer.current = setTimeout(() => {
       if (accountRef.current !== accountId) return
-      setState(prev => appendConversationMessage(prev, sessionId, { id: newId(), role: 'assistant', ...reply, time: new Date().toISOString() }))
+      const responseMessage = { id: newId(), role: 'assistant', ...reply, time: new Date().toISOString() }
+      setState(prev => {
+        if (user?.role !== 'founder') return appendConversationMessage(prev, sessionId, responseMessage)
+        const selected = prev.sessions.find(item => item.id === sessionId && !item.deletedAt)
+        if (!selected) return prev
+        const messages = [...selected.messages, responseMessage]
+        let next = prev
+        createMockChatsApi({ state: prev, user, onChange: updated => { next = updated } }).save(conversationRequest(selected, messages), { presentationMessages: messages })
+        return next
+      })
       pending.current = false; setBusy(false)
     }, 550)
+    return true
   }
   function showSession(id, { replace = false, chatTab = false, preserveView = false } = {}) {
     const params = new URLSearchParams(inChats ? search : '')
@@ -129,38 +152,53 @@ export function SharpProvider({ children }) {
   function newChat(projectId = project?.id || '', projectOwnerId = contextOwnerId) {
     if (pending.current) return
     const next = createDraftState(state, projectId, projectOwnerId)
-    setState(next)
-    setNotice('')
-    if (inChats) showSession(next.activeId, { chatTab: true })
+    // The router transitions its URL updates; commit the selected chat with them.
+    startTransition(() => {
+      setState(next)
+      setNotice('')
+      if (inChats) showSession(next.activeId, { chatTab: true })
+    })
   }
   function selectProject(id) {
     if (projectLocked || pending.current || (project?.id || '') === id || (id && !summaries.some(p => p.id === id))) return
     const next = createDraftState(state, id)
-    setState(next)
-    setNotice('')
-    if (inChats) showSession(next.activeId)
+    startTransition(() => {
+      setState(next)
+      setNotice('')
+      if (inChats) showSession(next.activeId)
+    })
   }
   function openSession(id) {
     if (pending.current) return
-    const selected = state.sessions.find(item => item.id === id)
-    if (!selected) { setNotice('That chat is no longer available.'); return }
-    setState(prev => ({ ...prev, activeId: id, projectId: selected.projectId || '' }))
-    setNotice('')
-    showSession(id, { chatTab: true })
+    const response = chatApi.get(chatUuid(id))
+    if (response.status >= 400) { setNotice(response.error); return }
+    const selected = state.sessions.find(item => chatUuid(item.id) === response.data.chats.chat_uuid)
+    startTransition(() => {
+      setState(prev => ({ ...prev, activeId: selected.id, projectId: selected.projectId || '' }))
+      setNotice('')
+      showSession(selected.id, { chatTab: true })
+    })
   }
   function renameSession(id, title) {
     if (pending.current) return false
-    const next = renameConversation(state, id, title)
-    if (next === state) return false
-    setState(next)
+    const response = chatApi.rename(chatUuid(id), { chat_name: title.trim() })
+    if (response.status >= 400) { setNotice(response.error); return false }
+    setNotice('')
     return true
   }
   function deleteSession(id) {
     if (pending.current) return
-    const next = deleteConversation(state, id)
-    setState(next)
+    let next = state
+    const response = createMockChatsApi({ state, user, onChange: updated => { next = updated } }).remove(chatUuid(id))
+    if (response.status >= 400) { setNotice(response.error); return false }
     setNotice('')
-    if (inChats && next.activeId !== state.activeId) showSession(next.activeId, { replace: true, preserveView: true })
+    if (inChats && next.activeId !== state.activeId) {
+      startTransition(() => {
+        setState(next)
+        showSession(next.activeId, { replace: true, preserveView: true })
+      })
+    } else setState(next)
+    return true
   }
   function saveMemory(memory) {
     if (!memory.title.trim() || !memory.content.trim()) return false
@@ -181,11 +219,10 @@ export function SharpProvider({ children }) {
     setNotice(`${file.name} added. ${excerpt ? 'A local text excerpt is available.' : 'File details only; analysis needs an AI connection.'}`)
   }
   const value = {
-    state, context, projects: contextProjects, projectLocked, session, busy, notice, storageNotice, routeReady, usage, open, setOpen, send, newChat, selectProject, openSession, renameSession, deleteSession, saveMemory, addDocument,
+    state, context, projects: contextProjects, projectLocked, session, busy, notice, storageNotice, routeReady, suggestions, listChats, open, setOpen, send, newChat, selectProject, openSession, renameSession, deleteSession, saveMemory, addDocument,
     setNotice, updateSettings: updates => setState(prev => ({ ...prev, settings: { ...prev.settings, ...updates } })),
     removeMemory: id => setState(prev => ({ ...prev, memories: prev.memories.filter(m => m.id !== id) })),
     removeDocument: id => setState(prev => ({ ...prev, documents: prev.documents.filter(d => d.id !== id) })),
-    clearMessages: () => { if (!pending.current) setState(prev => ({ ...prev, sessions: prev.sessions.map(s => s.id === prev.activeId ? { ...s, title: 'New conversation', messages: [], updatedAt: new Date().toISOString() } : s) })) },
   }
   return <SharpContext.Provider value={value}>{children}</SharpContext.Provider>
 }

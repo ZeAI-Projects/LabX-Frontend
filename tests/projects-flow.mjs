@@ -415,7 +415,7 @@ try {
   await page.getByLabel('Confirm Password', { exact: true }).fill('FounderPass1!')
   await page.locator('button[type="submit"]').click()
   await at('/verify-email')
-  const code = (await page.getByTestId('demo-signup-code').innerText()).trim()
+  const code = '123456'
   await page.getByLabel('Digit 1 of 6', { exact: true }).fill(code)
   await page.getByRole('button', { name: 'Verify email', exact: true }).click()
   await at('/roadmap/new')

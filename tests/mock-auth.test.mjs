@@ -415,14 +415,14 @@ test('malformed and unregistered recovery emails return the same requested valid
   assert.equal(app.store.getUser(), null);
 });
 
-test('signup verification codes preserve leading zeros', async () => {
+test('signup verification accepts the fixed demo code and creates a usable account', async () => {
   const crypto = {
     subtle: webcrypto.subtle,
     getRandomValues: (values) => values instanceof Uint32Array ? values.fill(42) : webcrypto.getRandomValues(values),
   };
   const { store } = fixture({ crypto });
   const result = await store.requestRegistration('leading@example.com', 'UpdatedPassword1!', 'Leading Zero', { role: 'founder' });
-  assert.equal(result.demoCode, '000042');
+  assert.equal(result.demoCode, '123456');
   await store.verifyRegistration(result.email, result.demoCode);
   assert.equal((await store.login(result.email, 'UpdatedPassword1!')).user.email, result.email);
 });
@@ -707,29 +707,33 @@ test('pending signup codes belong to their email and malformed or wrong codes ca
   assert.equal((await app.store.verifyRegistration(bob.email, bob.demoCode)).user.full_name, 'Bob');
 });
 
-test('signup codes preserve leading zeros', async () => {
+test('signup uses the fixed demo code regardless of random values', async () => {
   const crypto = {
     subtle: webcrypto.subtle,
     getRandomValues: (values) => values instanceof Uint32Array ? values.fill(42) : webcrypto.getRandomValues(values),
   };
   const { store } = fixture({ crypto });
   const pending = await store.requestRegistration('new@example.com', 'Password123!', 'New', { role: 'founder' });
-  assert.equal(pending.demoCode, '000042');
+  assert.equal(pending.demoCode, '123456');
   assert.equal((await store.verifyRegistration(pending.email, pending.demoCode)).user.email, pending.email);
 });
 
-test('signup codes expire at ten minutes and resend replaces them without losing profile details', async () => {
+test('signup expires at ten minutes and resend renews the fixed code without losing profile details', async () => {
   let timestamp = Date.UTC(2026, 9, 20);
   const app = fixture({ now: () => timestamp });
   const first = await app.store.requestRegistration('new@example.com', 'Password123!', 'New Investor', { role: 'investor', rememberMe: false });
+  const firstChallenge = JSON.parse(app.localStorage.getItem(AUTH_STORAGE_KEYS.registrations))[0].challenge;
   assert.equal(first.expiresAt, timestamp + REGISTRATION_CODE_DURATION_MS);
   timestamp = first.expiresAt;
   await assert.rejects(app.refresh().verifyRegistration(first.email, first.demoCode), /has expired/);
   assert.equal(app.localStorage.getItem(AUTH_STORAGE_KEYS.profiles), null);
   const next = await app.refresh().resendRegistration(first.email);
-  assert.notEqual(next.demoCode, first.demoCode);
+  assert.equal(next.demoCode, '123456');
+  assert.equal(next.demoCode, first.demoCode);
+  const nextChallenge = JSON.parse(app.localStorage.getItem(AUTH_STORAGE_KEYS.registrations))[0].challenge;
+  assert.notEqual(nextChallenge.id, firstChallenge.id);
+  assert.notEqual(nextChallenge.verifier, firstChallenge.verifier);
   assert.equal(next.expiresAt, timestamp + REGISTRATION_CODE_DURATION_MS);
-  await assert.rejects(app.store.verifyRegistration(first.email, first.demoCode), /invalid or has already been used/);
   timestamp = next.expiresAt - 1;
   const { user } = await app.store.verifyRegistration(next.email, next.demoCode);
   assert.equal(user.full_name, 'New Investor');

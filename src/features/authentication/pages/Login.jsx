@@ -5,7 +5,6 @@ import { useAuth } from '../../../hooks/use_auth.js';
 import { getLoginDestination } from '../../../utils/onboarding.js';
 import { AuthShell } from '../components/AuthShell';
 import { useAuthEffects } from '../components/gamified/useAuthEffects';
-import { REVIEW_DEMO_CREDENTIALS } from '../services/review_demo_config.js';
 
 export const Login = () => {
   const location = useLocation();
@@ -58,11 +57,11 @@ export const Login = () => {
   return (
     <AuthShell mode="signin" title="Sign in" subtitle="Welcome back. Continue your LabX journey." busy={loading}>
       {passwordResetNotice && <div className="auth-success-banner" role="status"><Check size={18} aria-hidden="true" /><p>Your password has been reset successfully. Please sign in with your new password.</p></div>}
-      <form onSubmit={handleSubmit} aria-busy={loading} noValidate>
+      <form onSubmit={handleSubmit} aria-busy={loading} autoComplete="off" noValidate>
         <div className="compact-auth-fields">
           <div className="gamified-field-group">
             <label className="gamified-field-label" htmlFor="login-email">Email Address<span className="required-mark" aria-hidden="true" /></label>
-            <input ref={emailInput} type="email" id="login-email" name="email" autoComplete="email"
+            <input ref={emailInput} type="email" id="login-email" name="email" autoComplete="off" data-1p-ignore data-lpignore="true"
               autoCapitalize="none" spellCheck={false} className="gamified-input" required disabled={loading}
               aria-invalid={error?.field === 'email'} aria-describedby={error?.field === 'email' ? 'login-email-error' : undefined}
               value={email} onChange={(event) => { setEmail(event.target.value); setError(null); }}
@@ -77,7 +76,7 @@ export const Login = () => {
             </div>
             <div className="gamified-input-wrap">
               <input ref={passwordInput} type={showPassword ? 'text' : 'password'} id="login-password" name="password"
-                autoComplete="current-password" className="gamified-input" required disabled={loading}
+                autoComplete="new-password" data-1p-ignore data-lpignore="true" className="gamified-input" required disabled={loading}
                 aria-invalid={Boolean(error && error.field !== 'email')} aria-describedby={error && error.field !== 'email' ? 'login-password-error' : undefined}
                 value={password} onChange={(event) => { setPassword(event.target.value); setError(null); }}
                 placeholder="Enter your password" />
@@ -105,14 +104,6 @@ export const Login = () => {
           </button>
         </div>
       </form>
-      <div className="auth-review-demo">
-        <button type="button" className="forgot-pass-link" disabled={loading} onClick={() => {
-          setEmail(REVIEW_DEMO_CREDENTIALS.email);
-          setPassword(REVIEW_DEMO_CREDENTIALS.password);
-          setError(null);
-          setPasswordResetNotice(false);
-        }}>Fill demo login</button>
-      </div>
     </AuthShell>
   );
 };

@@ -6,6 +6,7 @@ import {
 import { validatePassword } from '../validation/auth_validation.js';
 import { ILLUSTRATIVE_PLACEMENT } from '../../assessment/services/mock_assessment.js';
 import { REVIEW_DEMO_CREDENTIALS, REVIEW_DEMO_ID } from './review_demo_config.js';
+import { createRecordingStorage, recordingStorage } from '../../../services/storage/recording_storage.js';
 
 // These are public demo credentials. This frontend does not provide real authentication.
 export const DEMO_CREDENTIALS = Object.freeze({
@@ -23,6 +24,7 @@ export const REMEMBER_ME_DURATION_MS = 10 * 24 * 60 * 60 * 1000;
 export const RESET_CODE_DURATION_MS = 10 * 60 * 1000;
 export const RESET_CODE_MAX_ATTEMPTS = 5;
 export const DEMO_RESET_CODE = '123456';
+export const DEMO_REGISTRATION_CODE = '123456';
 export const REGISTRATION_CODE_DURATION_MS = 10 * 60 * 1000;
 export const REGISTRATION_CODE_MAX_ATTEMPTS = 5;
 const DUPLICATE_EMAIL_MESSAGE = 'An account with this email address already exists. Please sign in.';
@@ -57,6 +59,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 const normalizeEmail = (email) => String(email ?? '').trim().toLowerCase();
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const isRecordingName = name => String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === 'maya dev';
 
 function normalizeAssessmentResult(result) {
   if (result?.isMock === true && (result.version ?? 1) < 3) {
@@ -89,9 +92,18 @@ export function createMockAuthStore({
   sessionStorage = sessionStore,
   crypto = globalThis.crypto,
   now = Date.now,
+  storageScope = localStorage === localStore && sessionStorage === sessionStore
+    ? recordingStorage : createRecordingStorage({ localStorage, sessionStorage }),
 } = {}) {
-  const local = localStorage?.readJSON ? localStorage : createSafeStorage(localStorage);
-  const session = sessionStorage?.readJSON ? sessionStorage : createSafeStorage(sessionStorage);
+  const local = storageScope === recordingStorage ? localStore : createSafeStorage(storageScope.local);
+  const session = storageScope === recordingStorage ? sessionStore : createSafeStorage(storageScope.session);
+
+  function stopRecording() {
+    if (!storageScope.isActive()) return;
+    storageScope.stop();
+    local.resetCache();
+    session.resetCache();
+  }
 
   function readAccounts() {
     const saved = local.readJSON(AUTH_STORAGE_KEYS.profiles, []);
@@ -157,7 +169,21 @@ export function createMockAuthStore({
     if (!['founder', 'mentor', 'investor'].includes(role)) throw new Error('Choose Founder, Mentor, or Investor as your role.');
     const passwordError = validatePassword(password);
     if (passwordError) throw new Error(passwordError);
-    if (readAccounts().has(email)) throw new Error(DUPLICATE_EMAIL_MESSAGE);
+    const recording = isRecordingName(fullName);
+    if (!recording) stopRecording();
+    const existing = readAccounts().get(email);
+    if (existing && !(recording && isRecordingName(existing.user.full_name))) throw new Error(DUPLICATE_EMAIL_MESSAGE);
+    if (recording) {
+      storageScope.start();
+      local.resetCache();
+      session.resetCache();
+      // A previous recording with this name must not block another take.
+      const accounts = readAccounts();
+      for (const [key, account] of accounts) if (isRecordingName(account.user.full_name)) accounts.delete(key);
+      writeAccounts(accounts);
+      local.removeItem(AUTH_STORAGE_KEYS.session);
+      session.removeItem(AUTH_STORAGE_KEYS.session);
+    }
     return { email, fullName, role };
   }
 
@@ -202,6 +228,7 @@ export function createMockAuthStore({
   }
 
   function saveSession(account, rememberMe) {
+    if (storageScope.isActive()) rememberMe = false;
     local.removeItem(AUTH_STORAGE_KEYS.session);
     session.removeItem(AUTH_STORAGE_KEYS.session);
     (rememberMe ? local : session).writeJSON(AUTH_STORAGE_KEYS.session, {
@@ -217,24 +244,15 @@ export function createMockAuthStore({
       throw new Error('Use a modern browser on localhost or HTTPS to create and check accounts.');
     }
     // Salted digests avoid saving plaintext passwords. They are demo data, not server credentials.
+    const recordingTake = storageScope.token();
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${password}`));
+    if (recordingTake && recordingTake !== storageScope.token()) throw new Error('This recording ended. Sign up again to start another take.');
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
   }
 
   function randomId() {
     if (!crypto?.getRandomValues) throw new Error('Secure browser randomness is unavailable.');
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-
-  function randomVerificationCode() {
-    if (!crypto?.getRandomValues) throw new Error('Secure browser randomness is unavailable.');
-    const values = new Uint32Array(1);
-    // Reject the incomplete range instead of biasing a six-digit value with modulo.
-    const limit = Math.floor(0x100000000 / 1000000) * 1000000;
-    do {
-      crypto.getRandomValues(values);
-    } while (values[0] >= limit);
-    return String(values[0] % 1000000).padStart(6, '0');
   }
 
   function verificationChallenge(challenge, expectedId, maxAttempts = RESET_CODE_MAX_ATTEMPTS) {
@@ -250,11 +268,8 @@ export function createMockAuthStore({
     return challenge;
   }
 
-  async function createVerificationCode(id, previous) {
-    let demoCode;
-    do {
-      demoCode = randomVerificationCode();
-    } while (previous?.verifier && await passwordVerifier(demoCode, previous.id) === previous.verifier);
+  async function createVerificationCode(id) {
+    const demoCode = DEMO_REGISTRATION_CODE;
     return { demoCode, verifier: await passwordVerifier(demoCode, id) };
   }
 
@@ -409,7 +424,6 @@ export function createMockAuthStore({
     async requestRegistration(emailInput, password, nameInput, { role, rememberMe = true } = {}) {
       const { email, fullName } = registrationDetails(emailInput, password, nameInput, role);
       const registrations = readRegistrations();
-      const previous = registrations.get(email)?.challenge;
       const id = randomId();
       const salt = randomId();
       const expiresAt = now() + REGISTRATION_CODE_DURATION_MS;
@@ -422,7 +436,7 @@ export function createMockAuthStore({
       writeRegistrations(registrations);
       const [verifier, code] = await Promise.all([
         passwordVerifier(password, salt),
-        createVerificationCode(id, previous),
+        createVerificationCode(id),
       ]);
       if (readAccounts().has(email)) {
         clearRegistration(email);
@@ -447,7 +461,7 @@ export function createMockAuthStore({
       const registrations = readRegistrations();
       registrations.set(email, { ...pending, challenge });
       writeRegistrations(registrations);
-      const { demoCode, verifier } = await createVerificationCode(id, pending.challenge);
+      const { demoCode, verifier } = await createVerificationCode(id);
       if (readAccounts().has(email)) {
         clearRegistration(email);
         throw new Error(DUPLICATE_EMAIL_MESSAGE);
@@ -500,6 +514,7 @@ export function createMockAuthStore({
     async login(emailInput, password, { rememberMe = true } = {}) {
       const email = normalizeEmail(emailInput);
       if (!isEmail(email) || typeof password !== 'string' || !password) throw new Error(INVALID_CREDENTIALS_MESSAGE);
+      if (storageScope.isActive() && !isRecordingName(readAccounts().get(email)?.user.full_name)) stopRecording();
       const account = readAccounts().get(email);
       if (!account || await passwordVerifier(password, account.password_salt) !== account.password_verifier) {
         throw new Error(INVALID_CREDENTIALS_MESSAGE);
@@ -519,6 +534,7 @@ export function createMockAuthStore({
     logout() {
       local.removeItem(AUTH_STORAGE_KEYS.session);
       session.removeItem(AUTH_STORAGE_KEYS.session);
+      stopRecording();
       activeUserId = null;
     },
 

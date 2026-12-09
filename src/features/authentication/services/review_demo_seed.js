@@ -217,14 +217,14 @@ export function seedReviewDemo(storage, user, clock = Date.now()) {
   const topics = ['GreenLoop pilot plan', 'Customer interview questions', 'Pitch deck review', 'Pricing experiments', 'Finding a co-founder', 'Prototype feedback', 'Preparing for fundraising', 'CarePath discovery', 'FarmWise research', 'Learning product strategy', 'Weekly progress review', 'Next month priorities']
   chat.settings.setupComplete = true
   chat.sessions = topics.map((title, index) => ({
-    id: `review-chat-${index + 1}`, title, projectId: projects[index % 6].id, projectOwnerId: user.id,
+    id: `review-chat-${index + 1}`, title, description: `Planning and experiments: ${title.toLowerCase()}.`, projectId: projects[index % 6].id, projectOwnerId: user.id,
     createdAt: date(index + 1), updatedAt: date(index + 1), messages: [
       { id: `review-question-${index}`, role: 'user', content: `Help me plan ${title.toLowerCase()} for ${projects[index % 6].name}.`, time: date(index + 1) },
       { id: `review-answer-${index}`, role: 'assistant', content: `Here is a sample working plan for ${title.toLowerCase()}:\n\n1. Define one measurable outcome.\n2. Gather feedback from five target users.\n3. Test the smallest useful version.\n4. Record what changed and choose the next experiment.\n\nWhich assumption would you test first?`, time: date(index + 1) },
     ],
   }))
   const domainSessions = projects.filter(project => addedProjectIds.has(project.id)).map((project, index) => ({
-    id: `review-chat-domain-${project.id}`, title: `${project.name.split(' ')[0]} research plan`,
+    id: `review-chat-domain-${project.id}`, title: `${project.name.split(' ')[0]} research plan`, description: `Customer discovery and prototype research for ${project.assessment_result.domain}.`,
     projectId: project.id, projectOwnerId: user.id, createdAt: date(index + 1), updatedAt: date(index + 1),
     messages: [
       { id: `${project.id}-question`, role: 'user', content: `Help me plan the next experiment for ${project.name} in ${project.assessment_result.domain}.`, time: date(index + 1) },
@@ -238,6 +238,8 @@ export function seedReviewDemo(storage, user, clock = Date.now()) {
   chat.documents = [{ id: 'review-document', name: 'GreenLoop-pilot-notes.txt', size: 140, excerpt: 'Demo pilot: recruit five businesses, list reusable materials, coordinate collections, and measure repeat usage.', addedAt: date(2) }]
   if (previousSeed && storage.getItem(sharpKey(user.id)) !== null) {
     const existing = storage.readJSON(sharpKey(user.id))
+    const descriptions = new Map(chat.sessions.map(session => [session.id, session.description]))
+    existing.sessions = existing.sessions.map(session => session.description === undefined && descriptions.has(session.id) ? { ...session, description: descriptions.get(session.id) } : session)
     existing.sessions = [...existing.sessions, ...domainSessions.filter(session => !existing.sessions.some(item => item.id === session.id))]
     storage.writeJSON(sharpKey(user.id), existing)
   } else if (!previousSeed) writeNew(sharpKey(user.id), chat)

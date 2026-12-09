@@ -2,16 +2,16 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowUp, Plus, Sparkles } from 'lucide-react'
 import { useSharp } from '../context/sharp_context.js'
-import { nextMove, QUICK_PROMPTS, PREVIEW_LIMIT } from '../services/sharp_preview.js'
+import { nextMove } from '../services/sharp_preview.js'
 import { SharpRobot } from './SharpRobot.jsx'
 import { getCompanionUrl } from '../services/companion_navigation.js'
+import { missionActionToView } from '../services/chat_contract.js'
 
-const NEW_CHAT_PROMPTS = QUICK_PROMPTS.filter(prompt => prompt !== 'Next Move')
 const COMPACT_FOUNDER_PROMPTS = ['What should I work on today?', 'Explain this mission']
 const COMPACT_GUEST_PROMPTS = ['Help me get started', 'How do I reset my password?']
 const COMPACT_MEMBER_PROMPTS = ['Help me get started', 'Explore events']
 
-function WelcomePanel({ context, busy, compact, workspace, usage, send }) {
+function WelcomePanel({ context, busy, compact, workspace, suggestions, send }) {
   const founderWorkspace = !context.role || context.role === 'founder'
   const suggestionPrompts = context.role === 'guest' ? COMPACT_GUEST_PROMPTS : founderWorkspace ? COMPACT_FOUNDER_PROMPTS : COMPACT_MEMBER_PROMPTS
   const guidance = context.project
@@ -31,26 +31,29 @@ function WelcomePanel({ context, busy, compact, workspace, usage, send }) {
       <small>Build on your existing LabX journey <ArrowUp size={13}/></small>
     </button>}
     {!compact && <div className="sharp-prompt-cards" aria-label="Suggested prompts">
-      {NEW_CHAT_PROMPTS.map(prompt => <button className="sharp-recommendation sharp-prompt-card" key={prompt} type="button" disabled={busy || usage >= PREVIEW_LIMIT} onClick={() => send(prompt)}>
+      {suggestions.map(suggestion => <button className="sharp-recommendation sharp-prompt-card" key={suggestion.suggestion_uuid} type="button" disabled={busy} onClick={() => send(suggestion.chat_name, suggestion)}>
         <span><Sparkles size={15}/> Suggested prompt</span>
-        <strong>{prompt}</strong>
+        <strong>{suggestion.chat_name}</strong>
         <small>Start a conversation <ArrowUp size={12}/></small>
       </button>)}
     </div>}
     {compact && <div className="sharp-starters">
-      {suggestionPrompts.map(prompt => <button key={prompt} disabled={busy || usage >= PREVIEW_LIMIT} onClick={() => send(prompt)} type="button">{prompt}</button>)}
+      {suggestionPrompts.map(prompt => <button key={prompt} disabled={busy} onClick={() => send(prompt)} type="button">{prompt}</button>)}
     </div>}
   </div>
 }
 
-const ChatMessage = memo(function ChatMessage({ message, sessionId, projectId }) {
+const ChatMessage = memo(function ChatMessage({ message, sessionId, projectId, projectOwnerId }) {
   const location = useLocation()
   const actionUrl = href => {
     if (!/^\/(companion|chats)(?:\?|$)/.test(href)) return href
     const legacy = new URLSearchParams(href.split('?')[1] || '')
     return getCompanionUrl({ ...location, chatId: sessionId, projectId, tab: legacy.get('tab') || 'chat', prompt: legacy.get('prompt') || '' })
   }
-  const showAction = message.action && !/^\/(?:companion|chats)\?[^#]*tab=(?:memory|insights|settings)(?:&|$)/.test(message.action.href)
+  const actions = message.actions?.length
+    ? message.actions.map((action, index) => index === 0 && message.action ? message.action : missionActionToView(action, projectOwnerId))
+    : message.action ? [message.action] : []
+  const visibleActions = actions.filter(action => !/^\/(?:companion|chats)\?[^#]*tab=(?:memory|insights|settings)(?:&|$)/.test(action.href))
   const sender = message.role === 'assistant' ? 'Zenith' : 'You'
 
   return <article className={`sharp-message sharp-message--${message.role}`}>
@@ -59,21 +62,21 @@ const ChatMessage = memo(function ChatMessage({ message, sessionId, projectId })
       <span className="sharp-message__name">{sender}{message.time && <time className="sharp-message__time" dateTime={message.time}>{new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>}</span>
       <div className="sharp-message__bubble">
         <p>{message.content}</p>
-        {showAction && <Link className="sharp-message__action" to={actionUrl(message.action.href)}>{message.action.label}<ArrowUp size={14}/></Link>}
+        {visibleActions.map((action, index) => <Link key={`${action.href}-${index}`} className="sharp-message__action" to={actionUrl(action.href)}>{action.label}<ArrowUp size={14}/></Link>)}
       </div>
     </div>
   </article>
 })
 
-function ChatMessageList({ messages, busy, context, session, compact, workspace, usage, send, messageContainer }) {
+function ChatMessageList({ messages, busy, context, session, compact, workspace, suggestions, send, messageContainer }) {
   return <div className={`sharp-messages${messages.length ? '' : ' sharp-messages--welcome'}`} ref={messageContainer} role="log" aria-label="Conversation messages" aria-live="polite" aria-relevant="additions text">
-    {!messages.length && <WelcomePanel context={context} busy={busy} compact={compact} workspace={workspace} usage={usage} send={send}/>}
-    {messages.map(message => <ChatMessage key={message.id} message={message} sessionId={session.id} projectId={context.project?.id}/>)}
+    {!messages.length && <WelcomePanel context={context} busy={busy} compact={compact} workspace={workspace} suggestions={suggestions} send={send}/>}
+    {messages.map(message => <ChatMessage key={message.id} message={message} sessionId={session.id} projectId={context.project?.id} projectOwnerId={session.projectOwnerId}/>)}
     {busy && <div className="sharp-thinking" role="status"><span/><span/><span/> Preparing a reply</div>}
   </div>
 }
 
-function ChatComposer({ compact, workspace, founderWorkspace, busy, usage, notice, projects, projectLocked, context, selectProject, send }) {
+function ChatComposer({ compact, workspace, founderWorkspace, busy, notice, projects, projectLocked, context, selectProject, send }) {
   const [draft, setDraft] = useState('')
   const input = useRef(null)
 
@@ -85,8 +88,8 @@ function ChatComposer({ compact, workspace, founderWorkspace, busy, usage, notic
 
   function submit(event) {
     event.preventDefault()
-    if (!draft.trim() || busy || usage >= PREVIEW_LIMIT) return
-    send(draft)
+    if (!draft.trim() || busy) return
+    if (!send(draft)) return
     setDraft('')
     input.current?.focus()
   }
@@ -106,13 +109,13 @@ function ChatComposer({ compact, workspace, founderWorkspace, busy, usage, notic
           }
         }}/>
       </div>
-      <button className="sharp-send" type="submit" disabled={!draft.trim() || busy || usage >= PREVIEW_LIMIT} aria-label="Send message"><ArrowUp size={19}/></button>
+      <button className="sharp-send" type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><ArrowUp size={19}/></button>
     </form>
   </div>
 }
 
 export function SharpChat({ compact = false, workspace = false, active = true }) {
-  const { context, session, send, busy, notice, usage, newChat, projects, projectLocked, selectProject } = useSharp()
+  const { context, session, send, busy, notice, suggestions, newChat, projects, projectLocked, selectProject } = useSharp()
   const messageContainer = useRef(null)
   const founderWorkspace = !context.role || context.role === 'founder'
 
@@ -125,7 +128,7 @@ export function SharpChat({ compact = false, workspace = false, active = true })
       <span><span className="sharp-status-dot"/> Your private workspace</span>
       <button className="sharp-icon-button" type="button" onClick={() => newChat()} disabled={busy} aria-label="New conversation"><Plus size={18}/></button>
     </header>}
-    <ChatMessageList messages={session.messages} busy={busy} context={context} session={session} compact={compact} workspace={workspace} usage={usage} send={send} messageContainer={messageContainer}/>
-    <ChatComposer compact={compact} workspace={workspace} founderWorkspace={founderWorkspace} busy={busy} usage={usage} notice={notice} projects={projects} projectLocked={projectLocked} context={context} selectProject={selectProject} send={send}/>
+    <ChatMessageList messages={session.messages} busy={busy} context={context} session={session} compact={compact} workspace={workspace} suggestions={suggestions} send={send} messageContainer={messageContainer}/>
+    <ChatComposer compact={compact} workspace={workspace} founderWorkspace={founderWorkspace} busy={busy} notice={notice} projects={projects} projectLocked={projectLocked} context={context} selectProject={selectProject} send={send}/>
   </section>
 }

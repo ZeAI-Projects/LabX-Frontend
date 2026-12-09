@@ -180,12 +180,14 @@ export function OnboardingComplete() {
     window.addEventListener('storage', refresh)
     window.addEventListener(EVENT_CHANGE_EVENT, refresh)
     window.addEventListener(ACHIEVEMENTS_CHANGE_EVENT, refresh)
+    window.addEventListener('labx:points-change', refresh)
     return () => {
       window.clearInterval(timer)
       window.removeEventListener('focus', refresh)
       window.removeEventListener('storage', refresh)
       window.removeEventListener(EVENT_CHANGE_EVENT, refresh)
       window.removeEventListener(ACHIEVEMENTS_CHANGE_EVENT, refresh)
+      window.removeEventListener('labx:points-change', refresh)
     }
   }, [])
   const registrations = eventStore.read(user).registrations

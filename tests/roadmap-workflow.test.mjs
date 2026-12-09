@@ -437,16 +437,14 @@ test('saved progress can feed other views without changing achievements or leade
   assert.equal(demoBefore.pointsBalance, 450)
 })
 
-test('blocked browser storage retains progress in memory for the current store instance', () => {
+test('blocked browser storage cannot complete missions or award points', () => {
   const app = fixture({ storage: {
     getItem: () => { throw new Error('blocked') },
     setItem: () => { throw new Error('blocked') },
     removeItem: () => { throw new Error('blocked') },
   } })
-  app.submit(firstId)
-  assert.equal(app.read().completedCount, 1)
-  app.submit('discover-l1-m2')
-  assert.equal(app.read().completedCount, 2)
+  assert.throws(() => app.submit(firstId), /Unable to save/)
+  assert.equal(app.read().completedCount, 0)
 })
 
 test('successful saves notify dashboard consumers, while reads and denied submissions do not', () => {
@@ -468,9 +466,10 @@ test('successful saves notify dashboard consumers, while reads and denied submis
     assert.equal(events.length, 0)
     app.submit(firstId, valid({ notes: 'Too short' }))
     app.submit(firstId)
-    assert.equal(events.length, 2)
-    assert.ok(events.every((event) => event.type === 'labx:roadmap-change'))
-    assert.deepEqual(events[1].detail, { ownerId: owner.id, projectId: project.id })
+    assert.equal(events.filter(event => event.type === 'labx:points-change').length, 1)
+    const roadmapEvents = events.filter(event => event.type === 'labx:roadmap-change')
+    assert.equal(roadmapEvents.length, 2)
+    assert.deepEqual(roadmapEvents[1].detail, { ownerId: owner.id, projectId: project.id })
   } finally {
     if (previous) Object.defineProperty(globalThis, 'window', previous)
     else delete globalThis.window

@@ -118,7 +118,7 @@ try {
     await page.getByLabel('Confirm Password', { exact: true }).fill(password)
     await page.locator('button[type="submit"]').click()
     await page.waitForURL(`${origin}/verify-email`)
-    const code = (await page.getByTestId('demo-signup-code').innerText()).trim()
+    const code = '123456'
     await page.getByLabel('Digit 1 of 6', { exact: true }).fill(code)
     await button('Verify email').click()
     await page.waitForURL(`${origin}${role === 'founder' ? '/roadmap/new' : `/onboarding/${role}`}`)

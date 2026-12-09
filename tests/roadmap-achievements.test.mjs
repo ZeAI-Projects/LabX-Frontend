@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRoadmapStore, roadmapWorkflowKey } from '../src/features/roadmap/services/roadmap_workflow.js'
 import { createAchievementStore, getAchievementsSnapshot } from '../src/features/achievements/services/mock_achievements.js'
+import { createMockPointsStore } from '../src/features/achievements/services/mock_points.js'
 
 const owner = { id: 'recognition-owner', role: 'founder' }
 const member = { id: 'recognition-member', role: 'founder' }
@@ -73,7 +74,7 @@ function finalPlacement() {
     })),
   }
 }
-const recognition = (store, user) => getAchievementsSnapshot(user, store.read(user))
+const recognition = (store, user, pointsStore) => getAchievementsSnapshot(user, store.read(user), { pointsStore })
 
 test('approval callback runs only for a saved approval, never reads, rejected evidence or denied submissions', () => {
   const calls = []
@@ -131,30 +132,31 @@ test('storage failures and concurrent progress conflicts never invoke approval r
   assert.equal(calls.length, 0)
 })
 
-test('real local approvals unlock badges persistently and deduplicate without granting points', () => {
+test('real local approvals persist existing rewards and badges without duplicate credits', () => {
   const storage = memoryStorage()
   const achievements = createAchievementStore({ storage })
+  const points = createMockPointsStore({ storage })
   const app = fixture({ storage, onApproved: achievements.recordRoadmap })
   assert.equal(recognition(achievements, owner).earnedBadgeCount, 0)
   app.submit(firstId)
-  const first = recognition(achievements, owner)
+  const first = recognition(achievements, owner, points)
   assert.equal(first.completedQuests, 1)
   assert.equal(first.completedMilestones, 0)
   assert.equal(first.badges.find((badge) => badge.id === 'first-quest').isEarned, true)
-  assert.equal(first.pointsBalance, 0)
+  assert.equal(first.pointsBalance, 100)
   app.submit('discover-l1-m2')
   const third = app.submit('discover-l1-m3')
-  const result = recognition(achievements, owner)
+  const result = recognition(achievements, owner, points)
   assert.equal(result.completedQuests, 3)
   assert.equal(result.completedMilestones, 1)
   assert.equal(result.earnedBadgeCount, 1)
-  assert.equal(result.pointsBalance, 0)
+  assert.equal(result.pointsBalance, 300)
   const savedCount = achievements.read(owner).length
   achievements.recordRoadmap(owner, project, third)
   app.reload()
   app.read()
   assert.equal(achievements.read(owner).length, savedCount)
-  assert.deepEqual(recognition(createAchievementStore({ storage }), owner), result)
+  assert.deepEqual(recognition(createAchievementStore({ storage }), owner, createMockPointsStore({ storage })), result)
 })
 
 test('placement credits cannot count as approved quests or completed milestones', () => {
@@ -202,16 +204,18 @@ test('collaborator recognition belongs to the submitting founder and requires al
   assert.equal(recognition(achievements, owner).completedMilestones, 0)
 })
 
-test('existing demo points and approved ledger remain unchanged after new recognition', () => {
+test('new mission rewards extend the unchanged demo opening balance and ledger', () => {
   const demoUser = { id: 'demo-founder', role: 'founder' }
   const demoProject = { ...project, owner_id: demoUser.id }
-  const achievements = createAchievementStore({ storage: memoryStorage() })
-  const before = recognition(achievements, demoUser)
-  const app = fixture({ selectedProject: demoProject, onApproved: achievements.recordRoadmap })
+  const storage = memoryStorage()
+  const achievements = createAchievementStore({ storage })
+  const points = createMockPointsStore({ storage })
+  const before = recognition(achievements, demoUser, points)
+  const app = fixture({ storage, selectedProject: demoProject, onApproved: achievements.recordRoadmap })
   app.submit(firstId)
-  const after = recognition(achievements, demoUser)
-  assert.equal(after.pointsBalance, 450)
-  assert.equal(after.pointsBalance, before.pointsBalance)
+  const after = recognition(achievements, demoUser, points)
+  assert.equal(before.pointsBalance, 450)
+  assert.equal(after.pointsBalance, 550)
   assert.equal(after.completedQuests, before.completedQuests + 1)
-  assert.deepEqual(after.transactions, before.transactions)
+  assert.deepEqual(after.transactions.filter(item => item.metric !== 'points'), before.transactions)
 })

@@ -3,12 +3,13 @@ import { mockAuth, createMockAuthStore, AUTH_STORAGE_KEYS } from '../../authenti
 import { createProjectStore } from '../../projects/services/project_store.js';
 import { createCollaborationStore, ROADMAP_CHANGE_EVENT } from './roadmap_collaboration.js';
 import { createRoadmapStore } from './roadmap_workflow.js';
+import { recordingStorage } from '../../../services/storage/recording_storage.js';
 
 export const demoDataKey = id => `labx:collaboration-demo:v1:${id}`;
 export const DEMO_DATA_PASSWORD = 'RoadmapDemo123!';
 
 // Stage records in isolation: registration must never replace the viewer's session.
-export async function loadCollaborationDemo({ storage = window.localStorage, viewer = mockAuth.getUser(), getViewer = () => mockAuth.getUser() } = {}) {
+export async function loadCollaborationDemo({ storage = recordingStorage.local(), viewer = mockAuth.getUser(), getViewer = () => mockAuth.getUser() } = {}) {
   if (viewer?.role !== 'founder') throw new Error('Sign in as a Founder to load demo data.');
   const marker = demoDataKey(viewer.id);
   const existing = storage.getItem(marker);

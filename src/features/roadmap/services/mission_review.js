@@ -1,3 +1,4 @@
+import { missionPointAward, saveWithMissionPoints } from '../../achievements/services/mock_points.js'
 import { getMissionRewardSnapshot } from './opportunity_rewards.js'
 import { requireMissionDraftContent } from './mission_draft.js'
 // Browser-only collaboration workflow. Evidence is an immutable plain-data
@@ -153,8 +154,7 @@ export function createMissionReviewActions(deps) {
     const latestAssignment = latest.missionAssignments?.find((entry) => entry.missionId === missionId && entry.memberId === work.memberId && (!selectedAssignmentId || entry.id === selectedAssignmentId))
     if (latest.missionAssignments && (!latestAssignment || latestAssignment.memberId !== work.memberId)) throw new Error('This mission assignment changed. Reopen the mission.')
     if (JSON.stringify(before) !== JSON.stringify(local.readJSON(key))) throw new Error('Mission work changed. Reopen the latest version before trying again.')
-    if (local.writeJSONStrict) local.writeJSONStrict(key, record)
-    else local.writeJSON(key, record)
+    saveWithMissionPoints(local, key, record, outcome?.pointAwards || [])
     announce(ownerId, projectId)
     const finalAccess = access(projectId, ownerId, expectedUserId)
     if (outcome?.approved && typeof onApproved === 'function') {
@@ -312,9 +312,10 @@ export function createMissionReviewActions(deps) {
             gaps: meets ? [] : ['Add clearer findings and explain the next decision supported by the evidence.'],
             evaluatedAt: timestamp(), version: job.version, isSimulated: true,
           }
+          let rewardAllocation
           if (meets) {
             if (mission.state !== 'active' && mission.state !== 'completed') throw new Error('Roadmap progress changed. This mission is no longer eligible for completion.')
-            const rewardAllocation = record.submissionsByMilestone[missionId]?.rewardAllocation || getMissionRewardSnapshot(local, ownerId, projectId, missionId, mission.labxPoints)
+            rewardAllocation = record.submissionsByMilestone[missionId]?.rewardAllocation || getMissionRewardSnapshot(local, ownerId, projectId, missionId, mission.labxPoints)
             if (mission.state === 'active') record.submissionsByMilestone[missionId] = {
               rewardAllocation, labxPointsAwarded: rewardAllocation.contributorRewards[work.memberId] || 0,
               missionId, attempt: latest.version, status: 'approved', submittedAt: latest.submittedAt,
@@ -323,7 +324,11 @@ export function createMissionReviewActions(deps) {
             }
           }
           addHistory(work, 'completed', { outcome: job.result.outcome })
-          return { approved: meets && mission.state === 'active' }
+          return { approved: meets && mission.state === 'active', pointAwards: meets ? [missionPointAward({
+            userId: work.memberId, ownerId, projectId, missionId,
+            amount: rewardAllocation.contributorRewards[work.memberId] || 0,
+            date: job.result.evaluatedAt, activity: mission.name,
+          })] : [] }
         }
         addHistory(work, job.status)
       }, { assignmentId, jobId })

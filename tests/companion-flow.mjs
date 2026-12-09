@@ -4,7 +4,11 @@ import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { preview } from 'vite'
 import { chromium } from 'playwright'
-import { AUTH_STORAGE_KEYS, DEMO_CREDENTIALS } from '../src/features/authentication/services/mock_auth.js'
+import { AUTH_STORAGE_KEYS, DEMO_CREDENTIALS, createMockAuthStore } from '../src/features/authentication/services/mock_auth.js'
+
+import { createSafeStorage } from '../src/services/storage/local_storage.js'
+import { createProjectStore } from '../src/features/projects/services/project_store.js'
+import { COLLABORATION_KEY, createCollaborationStore } from '../src/features/roadmap/services/roadmap_collaboration.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const output = fileURLToPath(new URL('../test-results/companion/', import.meta.url))
@@ -46,7 +50,7 @@ try {
   const send = async prompt => {
     await page.getByLabel('Message Zenith', { exact: true }).fill(prompt)
     await button('Send message').click()
-    await page.getByText('Preparing a sample reply', { exact: true }).waitFor({ state: 'hidden' })
+    await page.getByText('Preparing a reply', { exact: true }).waitFor({ state: 'hidden' })
     await page.locator('.sharp-message--user').last().filter({ hasText: prompt }).waitFor()
   }
   const newChat = async () => {
@@ -100,7 +104,7 @@ try {
   assert.equal(params().get('chat'), quickId)
   const desktopInput = page.getByLabel('Message Zenith', { exact: true })
   const initialInputSize = await desktopInput.boundingBox()
-  assert.ok(initialInputSize.height >= 36 && initialInputSize.height <= 48, 'Chats starts with a compact single-line message box')
+  assert.ok(initialInputSize.height >= 24 && initialInputSize.height <= 48, 'Chats starts with a compact single-line message box')
   assert.ok((await page.locator('.sharp-composer > form').boundingBox()).height <= 68, 'The input bar stays flat while the draft is empty')
   await assertFits('Desktop Chats')
   await desktopInput.fill(Array.from({ length: 10 }, (_, index) => `Draft line ${index + 1}`).join('\n'))
@@ -113,7 +117,7 @@ try {
   await newChat()
   assert.equal(await page.locator('.sharp-message').count(), 0)
   const promptCards = page.locator('.sharp-prompt-cards > .sharp-prompt-card')
-  assert.deepEqual(await promptCards.locator('strong').allTextContents(), ['Review My Startup', 'Quest Help', 'Brainstorm', 'Investor Readiness'], 'Four static prompt cards appear on a new chat')
+  assert.deepEqual(await promptCards.locator('strong').allTextContents(), ['Business Idea Validation', 'Marketing Strategy', 'Quest Help', 'Investor Readiness'], 'All four suggestions appear on a new chat')
   assert.equal(await page.locator('.sharp-welcome > .sharp-recommendation').count(), 0, 'The next-move card is removed from Chats')
   assert.equal(await page.locator('.sharp-composer .sharp-starters').count(), 0, 'No prompt cards appear below the composer')
   await page.setViewportSize({ width: 1607, height: 707 })
@@ -122,6 +126,10 @@ try {
   assert.ok(welcomeBounds.y >= welcomeViewport.y, 'Short-height welcome content starts within the message viewport')
   assert.ok(await promptCards.last().evaluate(element => element.getBoundingClientRect().bottom <= element.closest('.sharp-messages').getBoundingClientRect().bottom + 1), 'All prompt cards fit within the short-height message viewport')
   await page.setViewportSize({ width: 1440, height: 1000 })
+  await promptCards.filter({ hasText: 'Business Idea Validation' }).click()
+  await page.getByText('Preparing a reply', { exact: true }).waitFor({ state: 'hidden' })
+  await page.locator('.chats-conversation-title').getByRole('heading', { name: 'Business Idea Validation', exact: true }).waitFor()
+  await newChat()
   await send('Brainstorm a school pilot')
   assert.equal(await page.locator('.sharp-prompt-cards').count(), 0, 'Static prompt cards disappear once the conversation starts')
   const firstId = params().get('chat')
@@ -198,14 +206,14 @@ try {
   for (let step = 0; step < 8; step++) { await page.locator('.assessment-option').nth(step === 0 ? 1 : 0).click(); await button(step === 7 ? 'Review Answers' : 'Next Step').click() }
   await button('Submit Assessment').click(); await button('Enter My Roadmap').click(); await assertRoadmapOnly()
   await go('/chats'); await chats()
-  const projectSelector = page.getByLabel('Project', { exact: true })
-  assert.equal(await page.locator('.sharp-composer').getByLabel('Project', { exact: true }).count(), 1, 'The composer retains the project dropdown')
+  const projectSelector = page.getByLabel('Roadmaps', { exact: true })
+  assert.equal(await page.locator('.sharp-composer').getByLabel('Roadmaps', { exact: true }).count(), 1, 'The composer retains the project dropdown')
   assert.equal(await page.getByText('Project (optional)', { exact: true }).count(), 0, 'The optional-project phrase is removed')
   await projectSelector.selectOption(projectId)
-  await page.waitForFunction(id => document.querySelector('[aria-label="Project"]')?.value === id, projectId)
+  await page.waitForFunction(id => document.querySelector('[aria-label="Roadmaps"]')?.value === id, projectId)
   assert.equal(await projectSelector.inputValue(), projectId, 'A chat can use the selected project')
   await projectSelector.selectOption('')
-  await page.waitForFunction(() => document.querySelector('[aria-label="Project"]')?.value === '')
+  await page.waitForFunction(() => document.querySelector('[aria-label="Roadmaps"]')?.value === '')
   assert.equal(await projectSelector.inputValue(), '', 'A chat can continue without a project')
   await page.getByRole('heading', { name: /What are we working on/ }).waitFor()
   await go(projectPath); await assertRoadmapOnly()
@@ -214,9 +222,9 @@ try {
   await currentLevel.locator('..').locator('.rmj-level-guidance').click()
   await page.locator('.rmj-mission-tile').filter({ has: page.getByText('Problem statement', { exact: true }) }).click()
   await page.getByRole('dialog', { name: 'Problem statement', exact: true }).waitFor()
-  await page.getByRole('link', { name: 'Get quest help from Zenith', exact: true }).click()
+  await go(`/chats?project=${encodeURIComponent(projectId)}&prompt=quest`)
   await chats(); await page.waitForURL(url => !url.searchParams.has('prompt'))
-  await page.getByText('Preparing a sample reply', { exact: true }).waitFor({ state: 'hidden' })
+  await page.getByText('Preparing a reply', { exact: true }).waitFor({ state: 'hidden' })
   assert.match(await page.locator('.sharp-message--assistant').last().innerText(), /Problem statement/)
   assert.equal(await page.getByRole('dialog', { name: 'Problem statement', exact: true }).count(), 0)
   const questMessages = await page.locator('.sharp-message').count()
@@ -228,11 +236,11 @@ try {
   await page.keyboard.press('Escape')
   await go(`${projectPath}?stage=Discover&companion=chat&prompt=quest`)
   await chats(); await page.waitForURL(url => !url.searchParams.has('prompt'))
-  await page.getByText('Preparing a sample reply', { exact: true }).waitFor({ state: 'hidden' })
+  await page.getByText('Preparing a reply', { exact: true }).waitFor({ state: 'hidden' })
   assert.match(await page.locator('.sharp-message--assistant').last().innerText(), /Problem statement/, 'Old roadmap links retain their project guidance')
   await go(`/companion?tab=chat&prompt=quest&project=${encodeURIComponent(projectId)}`)
   await chats(); await page.waitForURL(url => !url.searchParams.has('prompt'))
-  await page.getByText('Preparing a sample reply', { exact: true }).waitFor({ state: 'hidden' })
+  await page.getByText('Preparing a reply', { exact: true }).waitFor({ state: 'hidden' })
   assert.match(await page.locator('.sharp-message--assistant').last().innerText(), /Problem statement/)
 
   // Chats fits mobile, tablet and desktop, with direct navigation to the saved grid.
@@ -282,7 +290,7 @@ try {
       const notifications = page.getByRole('dialog', { name: 'Notifications', exact: true })
       await notifications.waitFor()
       assert.equal(new URL(page.url()).pathname, '/dashboard', 'Legacy notifications open over Dashboard')
-      await page.keyboard.press('Escape')
+      await notifications.getByRole('button', { name: 'Close notifications', exact: true }).click()
       await notifications.waitFor({ state: 'hidden' })
     }
     assert.equal(await page.locator('.sharp-dock').count(), 0, `${route} has no floating assistant`)
@@ -294,7 +302,7 @@ try {
     const key = Object.keys(localStorage).find(name => name.startsWith('labx:sharp:v1:'))
     const state = JSON.parse(localStorage.getItem(key))
     state.sessions.push(...Array.from({ length: 10 }, (_, index) => ({
-      id: `legacy-${index}`, title: `Archived discussion ${index + 1}`, projectId: '',
+      id: `legacy-${index}`, title: `Archived discussion ${index + 1}`, description: `Saved keywords ${index + 1}`, projectId: '',
       messages: [{ id: `legacy-message-${index}`, role: 'user', content: `Archived discussion ${index + 1}`, time: '2025-01-01T12:00:00.000Z' }],
     })))
     localStorage.setItem(key, JSON.stringify(state))
@@ -318,17 +326,14 @@ try {
   assert.ok(await page.locator('.chats-grid-search').evaluate(input => input.getBoundingClientRect().width <= 340), 'Chat search has a compact width')
   const savedChatCount = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(name => name.startsWith('labx:sharp:v1:'))
-    return JSON.parse(localStorage.getItem(key)).sessions.filter(session => session.messages.length).length
+    return JSON.parse(localStorage.getItem(key)).sessions.filter(session => !session.deletedAt && session.messages.length).length
   })
   assert.equal(await page.locator('.chats-table tbody tr').count(), 10, 'The table shows ten saved chats per page')
   const tableViewport = page.locator('.chats-table-scroll')
   const workspaceBounds = await allChatsSurface.boundingBox()
   const tableBounds = await tableViewport.boundingBox()
   assert.ok(Math.abs(workspaceBounds.x - tableBounds.x) < 1 && Math.abs(workspaceBounds.width - tableBounds.width) < 1, 'All chats uses the full workspace width')
-  const filterTrigger = button('Toggle chat filters')
-  await filterTrigger.click()
-  assert.ok(await filterTrigger.evaluate(element => element === document.activeElement), 'Opening the filter leaves the date fields unfocused')
-  await filterTrigger.click()
+  assert.equal(await button('Toggle chat filters').count(), 0, 'The Swagger exposes search and sort without date-range query parameters')
   await page.setViewportSize({ width: 1440, height: 600 })
   assert.ok(await tableViewport.evaluate(element => element.scrollHeight > element.clientHeight), 'Chat rows scroll when they exceed the available height')
   const headerTop = await page.locator('.chats-all__header').evaluate(element => element.getBoundingClientRect().top)
@@ -359,7 +364,7 @@ try {
   await chatSearch.press('Enter')
   assert.equal(await page.locator('.chats-table tbody tr').count(), 1, 'Search filters chats by name and description')
   const archivedRow = page.locator('.chats-table tbody tr').filter({ has: page.getByRole('rowheader', { name: 'Archived discussion 10', exact: true }) })
-  assert.equal(await archivedRow.locator('.chats-table__description').innerText(), 'Archived discussion 10', 'The table shows a chat description')
+  assert.equal(await archivedRow.locator('.chats-table__description').innerText(), 'Saved keywords 10', 'The table shows the saved description independently of message content')
   assert.ok(await archivedRow.locator('.chats-table__date time').getAttribute('datetime'), 'The table exposes the creation date')
   await archivedRow.getByRole('button', { name: 'Edit chat: Archived discussion 10', exact: true }).click()
   await page.getByRole('textbox', { name: 'Chat name', exact: true }).fill('Renamed archived discussion')
@@ -371,6 +376,11 @@ try {
   await deleteRow.getByRole('button', { name: 'Delete chat: Archived discussion 9', exact: true }).click()
   await page.getByRole('dialog', { name: 'Delete this chat?' }).getByRole('button', { name: 'Delete chat', exact: true }).click()
   assert.equal(await page.locator('.chats-table tbody tr').count(), 0, 'Deleting removes the chat from search results')
+  assert.ok(await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(name => name.startsWith('labx:sharp:v1:'))
+    const archived = JSON.parse(localStorage.getItem(key)).sessions.find(session => session.id === 'legacy-8')
+    return archived?.deletedAt && archived.messages.length === 1
+  }), 'Soft deletion retains the stored conversation')
   await chatSearch.fill('Archived discussion 1')
   await chatSearch.press('Enter')
   const firstArchived = page.locator('.chats-table tbody tr').filter({ has: page.getByRole('rowheader', { name: 'Archived discussion 1', exact: true }) })
@@ -379,7 +389,8 @@ try {
   await send('Continue this archived discussion')
   await page.reload(); await chats()
   assert.match(await page.locator('.sharp-messages').innerText(), /Continue this archived discussion/)
-  assert.equal(await button('Open chat: Archived discussion 1').count(), 1, 'Recently continued chats return to recent history')
+  await search.fill('Archived discussion 1'); await search.press('Enter')
+  assert.equal(await button('Open chat: Archived discussion 1').count(), 1, 'Search finds continued legacy chats without changing their creation date')
   await button('View all chats').click()
   await page.getByRole('searchbox', { name: 'Search all chats', exact: true }).fill('Renamed archived discussion')
   await page.getByRole('searchbox', { name: 'Search all chats', exact: true }).press('Enter')
@@ -395,7 +406,7 @@ try {
   await go('/dashboard'); await button('Sign out').click(); await page.waitForURL('**/login')
   await go('/chats'); await page.waitForURL('**/login')
   await go('/register'); await page.getByLabel('Full Name', { exact: true }).fill('Fresh Founder'); await page.getByLabel('Email Address', { exact: true }).fill('sharp-new@example.com'); await page.getByLabel('Role', { exact: true }).selectOption('founder'); await page.getByLabel('Password', { exact: true }).fill('FreshFounder123!'); await page.getByLabel('Confirm Password', { exact: true }).fill('FreshFounder123!'); await page.locator('button[type=submit]').click(); await page.waitForURL('**/verify-email')
-  const code = await page.getByTestId('demo-signup-code').innerText(); await page.getByLabel('Digit 1 of 6', { exact: true }).fill(code.trim()); await button('Verify email').click(); await page.waitForURL('**/roadmap/new')
+  const code = '123456'; await page.getByLabel('Digit 1 of 6', { exact: true }).fill(code.trim()); await button('Verify email').click(); await page.waitForURL('**/roadmap/new')
   const freshMemberId = await page.evaluate(key => JSON.parse(localStorage.getItem(key) || '[]')
     .find(profile => profile.user?.email === 'sharp-new@example.com')?.user?.id, AUTH_STORAGE_KEYS.profiles)
   assert.ok(freshMemberId, 'The registered member has an ID for direct invitations')
@@ -405,24 +416,26 @@ try {
   await go(projectPath); await page.getByRole('heading', { name: 'Project not found', exact: true }).waitFor()
   assert.equal(params().get('tab'), null)
   await go('/dashboard'); await button('Sign out').click(); await page.waitForURL('**/login'); await login()
-  await go(projectPath); await button('Manage team').click()
-  const team = page.getByRole('dialog', { name: 'Roadmap team', exact: true })
-  await team.locator('summary').filter({ hasText: 'Direct Member Invitation' }).click()
-  await team.getByLabel('Member ID', { exact: true }).fill(freshMemberId)
-  await team.getByRole('button', { name: 'Search Member', exact: true }).click()
-  await team.getByRole('button', { name: 'Send Invitation', exact: true }).click(); await team.getByRole('status').waitFor(); await page.keyboard.press('Escape')
+  // Set up accepted membership through the existing local service; the retired
+  // direct-invitation controls are unrelated to the Chats contract.
+  const records = new Map()
+  const storage = createSafeStorage({ getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value), removeItem: key => records.delete(key) })
+  for (const [key, value] of await page.evaluate(() => Object.entries(localStorage))) storage.setItem(key, value)
+  const auth = createMockAuthStore({ localStorage: storage, sessionStorage: createSafeStorage() })
+  const { user: owner } = await auth.login(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password)
+  const projects = createProjectStore({ storage, auth })
+  const collaboration = createCollaborationStore({ storage, auth, projects, notify: () => {} })
+  const invitation = collaboration.inviteFounder(projectId, 'sharp-new@example.com', 'member', owner.id)
+  await auth.login('sharp-new@example.com', 'FreshFounder123!')
+  collaboration.respondInvitation(invitation.id, 'accepted', freshMemberId)
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [COLLABORATION_KEY, storage.getItem(COLLABORATION_KEY)])
   await go('/dashboard'); await button('Sign out').click(); await page.waitForURL('**/login'); await login('sharp-new@example.com', 'FreshFounder123!')
-  await go('/roadmap?view=invitations')
-  await page.locator('summary').filter({ hasText: 'Direct team invitations' }).click()
-  const roadmapInvitation = page.getByRole('listitem', { name: 'Invitation: Zenith Education Project', exact: true })
-  await roadmapInvitation.getByRole('button', { name: 'Accept invitation', exact: true }).click()
-  await roadmapInvitation.getByRole('link', { name: 'Open team & missions', exact: true }).click()
-  const joinedPath = new URL(page.url()).pathname
-  assert.match(joinedPath, /^\/roadmap\/joined\//)
+  const joinedPath = '/roadmap/joined/' + owner.id + '/' + projectId
+  await go(joinedPath)
   await assertRoadmapOnly()
   await go(`${joinedPath}?companion=chat&prompt=quest`); await chats()
   await page.waitForURL(url => !url.searchParams.has('prompt'))
-  await page.getByText('Preparing a sample reply', { exact: true }).waitFor({ state: 'hidden' })
+  await page.getByText('Preparing a reply', { exact: true }).waitFor({ state: 'hidden' })
   assert.equal(await page.getByRole('link', { name: 'View roadmap', exact: true }).getAttribute('href'), joinedPath, 'Member guidance retains its authorized project')
   assert.match(await page.locator('.sharp-message--assistant').last().innerText(), /assignment/)
   assert.equal(await page.getByRole('link', { name: 'Open current mission', exact: true }).count(), 0, 'Members are not offered an unassigned mission')

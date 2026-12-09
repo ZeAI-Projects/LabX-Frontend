@@ -33,7 +33,8 @@
 .chats-main { display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(ellipse at 70% 0,#365f7b0d,transparent 65%),#101a29; }
 .chats-workspace.chats-workspace--all { grid-template-columns:minmax(0,1fr);border:0;border-radius:0;background:transparent;box-shadow:none; }
 .chats-workspace--all .chats-main { background:transparent; }
-.chats-workspace--all .chats-grid-pane { display:flex;overflow:hidden; }
+.chats-workspace--all .chats-grid-pane { display:flex;flex-direction:column;overflow:hidden; }
+.chats-workspace--all .chats-grid-pane > .sharp-notice { flex-shrink:0; }
 .chats-chat-pane { display:flex;flex:1;min-width:0;min-height:0; }
 .chats-grid-pane { flex:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none; }
 .chats-grid-pane::-webkit-scrollbar { display:none; }

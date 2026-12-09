@@ -1,3 +1,4 @@
+import { missionPointAward, saveWithMissionPoints } from '../../achievements/services/mock_points.js';
 import { getMissionRewardSnapshot } from './opportunity_rewards.js';
 import { localStore } from '../../../services/storage/local_storage.js';
 import { createMockRoadmap, ROADMAP_MOCK_MISSION_IDS, ROADMAP_STAGE_NAMES } from './mock_roadmap.js';
@@ -228,7 +229,10 @@ export function createRoadmapProgressionMockStore(storage = localStore) {
     const founderWorkByMissionId = founderWork
       ? { ...progress.founderWorkByMissionId, [missionId]: savedWork }
       : progress.founderWorkByMissionId;
-    storage.writeJSONStrict(key, { ...progress, completedMissionIds, submissionsByMissionId, founderWorkByMissionId });
+    saveWithMissionPoints(storage, key, { ...progress, completedMissionIds, submissionsByMissionId, founderWorkByMissionId }, status === 'completed' && !reviewingMember ? [missionPointAward({
+      userId, ownerId: project.owner_id || userId, projectId: project.id, missionId,
+      amount: savedWork.labxPointsAwarded, date: savedWork.savedAt, activity: mission.name,
+    })] : []);
     return read(project, userId);
   }
 

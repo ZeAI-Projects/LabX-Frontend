@@ -2,7 +2,8 @@ import { createSafeStorage, localStore } from '../../../services/storage/local_s
 import { createMockRoadmap } from '../../roadmap/services/mock_roadmap.js'
 import { readAchievementActivities } from './achievement_sources.js'
 import { roadmapAchievementProgress, streakAchievementProgress } from './achievement_progress.js'
-import { REVIEW_DEMO_ID, REVIEW_DEMO_POINTS } from '../../authentication/services/review_demo_config.js'
+import { mockPointsStore } from './mock_points.js'
+import { ACHIEVEMENT_UUIDS } from './achievement_contract.js'
 
 export const ACHIEVEMENTS_CHANGE_EVENT = 'labx:achievements-change'
 
@@ -19,7 +20,7 @@ const freeze = (value) => {
 const BADGES = freeze([
   { id: 'first-quest', name: 'First Step', category: 'Missions', icon: 'flag', description: 'Start your journey with your first approved mission. Turn an idea into a practical result, submit your work for review, and celebrate the first milestone in your founder journey.', criteria: 'Complete 1 mission', metric: 'quests', target: 1 },
   { id: 'mission-master', name: 'Mission Master', category: 'Missions', icon: 'trophy', description: 'Build a record of 100 approved missions across your roadmaps.', criteria: 'Complete 100 missions', metric: 'quests', target: 100 },
-  { id: 'event-attendance-explorer', name: 'Event Explorer', category: 'Events', icon: 'compass', description: 'Learn and connect through recorded event participation. Explore workshops, meet other founders, and bring useful ideas back to your project as you participate in ten different events.', criteria: 'Attend 10 events', metric: 'eventParticipation', target: 10 },
+  { id: 'event-attendance-explorer', name: 'Event Explorer', category: 'Events', icon: 'compass', description: 'Learn and connect through recorded event participation.', criteria: 'Attend 10 events', metric: 'eventParticipation', target: 10 },
   { id: 'event-champion', name: 'Event Champion', category: 'Events', icon: 'award', description: 'Celebrate your participation in 25 different events.', criteria: 'Attend 25 events', metric: 'eventParticipation', target: 25 },
   { id: 'roadmap-builder', name: 'Roadmap Builder', category: 'Roadmap', icon: 'route', description: 'Complete half of one roadmap through your own approved missions.', criteria: 'Reach 50% progress in an individual roadmap', metric: 'roadmapProgress', target: 50 },
   { id: 'roadmap-champion', name: 'Roadmap Champion', category: 'Roadmap', icon: 'mountain', description: 'Complete every mission in one roadmap with your own approved work. Follow your project from early discovery through validation, building, launch, and growth, with each completed mission contributing to your progress.', criteria: 'Reach 100% progress in an individual roadmap', metric: 'roadmapProgress', target: 100 },
@@ -47,7 +48,14 @@ const BADGES = freeze([
   { id: 'collaboration-post', name: 'Open for Collaboration', icon: 'users', description: 'Invite the community to help build your venture.', criteria: 'Publish a collaboration opportunity for one of your projects.', metric: 'collaborationPosts', target: 1 },
   { id: 'roadmap-teammate', name: 'Better Together', icon: 'handshake', description: 'Join another founder on their roadmap.', criteria: 'Join a project team through an accepted invitation or join request.', metric: 'joinedRoadmaps', target: 1 },
   { id: 'profile-link', name: 'Stay Connected', icon: 'user', description: 'Help the community discover more of your work.', criteria: 'Save a website, portfolio or LinkedIn link on your profile.', metric: 'profileLink', target: 1 },
-].map((badge) => ({ ...badge, ...badgePresentation(badge.metric) })))
+].map((badge) => ({ category: 'General', ...badge, uuid: ACHIEVEMENT_UUIDS[badge.id], ...badgePresentation(badge.metric) })))
+
+export function getAchievementPresentation(identifier) {
+  const badge = BADGES.find(item => item.uuid === identifier || item.id === identifier)
+  if (!badge) return {}
+  const { uuid, icon, tone, metric, actionPath, actionLabel, availabilityNote } = badge
+  return { uuid, icon, tone, metric, actionPath, actionLabel, availabilityNote }
+}
 
 function badgePresentation(metric) {
   if (metric === 'roadmapProgress') return { progressLabel: '% roadmap progress', actionPath: '/roadmap', actionLabel: 'Open roadmaps', tone: 'violet' }
@@ -194,25 +202,13 @@ export function createAchievementStore({ storage = localStore } = {}) {
 
 export const achievementStore = createAchievementStore()
 
-const DEMO_TRANSACTIONS = freeze([
-  { id: 'DEMO-001', date: '2026-10-05T10:00:00Z', type: 'Quest approval', activity: 'Define your problem', metric: 'quests', amount: 100, status: 'Approved' },
-  { id: 'DEMO-002', date: '2026-10-08T11:00:00Z', type: 'Quest approval', activity: 'Explore your audience', metric: 'quests', amount: 100, status: 'Approved' },
-  { id: 'DEMO-003', date: '2026-10-10T09:30:00Z', type: 'Quest approval', activity: 'Write your value proposition', metric: 'quests', amount: 100, status: 'Approved' },
-  { id: 'DEMO-004', date: '2026-10-11T12:00:00Z', type: 'Milestone completion', activity: 'Problem discovery', metric: 'milestones', amount: 150, status: 'Approved' },
-  { id: 'DEMO-005', date: '2026-10-12T10:00:00Z', type: 'Quest submission', activity: 'Plan customer interviews', metric: 'quests', amount: 100, status: 'Pending' },
-])
-
-function transactionsFor(user) {
-  if (user?.id === REVIEW_DEMO_ID && user?.role === 'founder') return REVIEW_DEMO_POINTS
-  return user?.id === 'demo-founder' && user?.role === 'founder' ? DEMO_TRANSACTIONS : []
-}
-
 export function getMockPointsBalance(user) {
-  return transactionsFor(user).reduce((balance, entry) => balance + (entry.status === 'Approved' ? entry.amount : 0), 0)
+  return mockPointsStore.read(user).balance
 }
 
 export function getAchievementsSnapshot(user, activityRecords = achievementStore.read(user), sources) {
-  const transactions = transactionsFor(user)
+  const pointSnapshot = (sources?.pointsStore || mockPointsStore).read(user)
+  const transactions = pointSnapshot.transactions
   const recognitionActivity = sanitizeActivity(user, activityRecords)
   const approved = [...transactions.filter((entry) => entry.status === 'Approved'), ...recognitionActivity].sort(byDate)
   const quests = approved.filter((entry) => entry.metric === 'quests')
@@ -233,7 +229,7 @@ export function getAchievementsSnapshot(user, activityRecords = achievementStore
     }
   })
   const nextAchievement = badges.filter((badge) => !badge.isEarned).sort((a, b) => b.progress - a.progress || a.target - b.target)[0] ?? null
-  const pointsBalance = getMockPointsBalance(user)
+  const pointsBalance = pointSnapshot.balance
   return freeze({
     isDemo: transactions.length > 0,
     pointsBalance,

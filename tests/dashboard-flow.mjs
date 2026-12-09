@@ -120,7 +120,7 @@ try {
     await page.getByLabel('Confirm Password', { exact: true }).fill('DashboardPass1!')
     await submit()
     await at('/verify-email')
-    const code = (await page.getByTestId('demo-signup-code').innerText()).trim()
+    const code = '123456'
     assert.match(code, /^\d{6}$/)
     await page.getByLabel('Digit 1 of 6', { exact: true }).fill(code)
     await button('Verify email').click()
@@ -362,7 +362,8 @@ try {
   assert.equal(await stat('Missions remaining').innerText(), '72')
   assert.equal(await stat('Placement credits').innerText(), '2')
   assert.equal(await stat('Daily Quests').innerText(), '0 / 3', 'Roadmap progress does not complete a side quest')
-  await page.getByRole('button', { name: '450 LabX Coins', exact: true }).waitFor()
+  const combinedRewards = Number(accountKpisAfterApproval['LabX Points'].replaceAll(',', '')) + Number(accountKpisAfterApproval['LabX Coins'].replaceAll(',', ''))
+  await page.getByRole('button', { name: `${combinedRewards.toLocaleString()} LabX Coins`, exact: true }).waitFor()
   await checkLayout('founder-progressed', [320, 768, 1440])
   await chooseProject(draftPath)
   await assertProgress('Assessment progress', 2, 8)

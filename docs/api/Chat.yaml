@@ -1,0 +1,1001 @@
+openapi: 3.0.3
+info:
+  title: LabX Chats API
+  version: 2.0.0
+  description: |
+    Updated Founder-only Chats API. Six REST operations cover suggestions,
+    listing Chats, retrieving one Chat, creating/updating, renaming and
+    soft-deleting. GET /chats replaces the separate recent-chat and all-chat
+    list calls. GET /chats/{chatId} returns the selected Chat and its complete
+    chat_conversation. POST /chats handles suggested_chat, new_chat and
+    existing. The client sends the complete conversation array; the backend
+    creates or updates the Chat and returns saved data.
+
+    description is optional searchable text or keywords and does not have to
+    match the first Founder message. If chat_name is not supplied for a new
+    Chat, the first user message becomes its initial chat_name. Deleted Chats
+    are excluded from normal list and detail retrieval. No chat usage or daily
+    limit endpoint is included.
+servers:
+  - url: http://localhost:8000
+    description: Local Development Server
+tags:
+  - name: Suggestions
+  - name: Chats
+    description: Create, retrieve, rename and delete Founder Chats
+security:
+  - bearerAuth: []
+paths:
+  /suggestions:
+    get:
+      tags: [Suggestions]
+      summary: Get Chat suggestions
+      operationId: getSuggestions
+      responses:
+        '200':
+          description: Suggestions retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionsResponse'
+              example:
+                status: 200
+                message: Suggestions retrieved successfully
+                data:
+                  suggestions:
+                    - suggestion_uuid: '7d9e7a30-2b20-4c3a-9f10-123456789001'
+                      chat_name: Business Idea Validation
+                    - suggestion_uuid: '7d9e7a30-2b20-4c3a-9f10-123456789002'
+                      chat_name: Marketing Strategy
+                request_id: '550e8400-e29b-41d4-a716-446655440000'
+                timestamp: '2026-12-03T05:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                status: 500
+                message: Internal server error
+                error: An unexpected error occurred while retrieving suggestions.
+                request_id: '550e8400-e29b-41d4-a716-446655440000'
+                timestamp: '2026-12-03T05:30:00Z'
+
+  /chats:
+    get:
+      tags: [Chats]
+      summary: Get Chats
+      operationId: getChats
+      description: |
+        Return the authenticated Founder's Chats in one list. The frontend
+        can group items as Today or Earlier using created_at; no separate
+        recent-chat endpoint is needed. Search checks chat_name, description,
+        searchable keywords and message content across all the Founder's Chats,
+        regardless of roadmap_uuid. Soft-deleted Chats are not returned.
+        Default sorting is created_at descending; default limit is 10.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Search Chat names, descriptions, keywords and messages.
+          schema: { type: string }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 10 }
+        - name: sort_by
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [chat_name, description, created_at]
+            default: created_at
+        - name: sort_order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: Chats retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatListResponse'
+              example:
+                status: 200
+                message: Chats retrieved successfully
+                data:
+                  chats:
+                    - chat_uuid: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+                      chat_name: Business Idea Validation
+                      description: Market research and customer discovery
+                      roadmap_uuid: roadmap_001
+                      created_at: '2026-12-03T05:30:00Z'
+                  pagination:
+                    page: 1
+                    limit: 10
+                    total_count: 1
+                    total_pages: 1
+                request_id: '550e8400-e29b-41d4-a716-446655440000'
+                timestamp: '2026-12-03T05:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags: [Chats]
+      summary: Create or update a Chat
+      operationId: createOrUpdateChat
+      description: |
+        One endpoint handles all three Chat types. Send the complete
+        chat_conversation array, not only the latest message.
+
+        suggested_chat: send chat_name and optional description for the
+        selected suggestion. Do not send chat_uuid.
+
+        new_chat: do not send chat_uuid. chat_name is optional; if omitted,
+        the first user message becomes the initial chat_name.
+
+        existing: send the existing chat_uuid. The saved roadmap_uuid remains
+        unchanged. The submitted conversation contains existing messages with
+        their chat_conversation_uuid values and new messages may omit that ID.
+        The backend assigns UUIDs to new messages and returns the saved Chat.
+
+        roadmap_uuid may be supplied when creating a Chat to associate it with
+        the selected roadmap. It is not used to change an existing Chat's roadmap.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatCreateOrUpdateRequest'
+            examples:
+              suggested_chat:
+                summary: Create from a suggestion
+                value:
+                  chat_type: suggested_chat
+                  chat_name: Business Idea Validation
+                  description: Market research and customer discovery
+                  roadmap_uuid: roadmap_001
+                  chat_conversation:
+                    - order: 1
+                      role: user
+                      chat_message: Help me validate my business idea.
+                      timestamp: '2026-12-03T05:30:00Z'
+              new_chat:
+                summary: Create a new Chat
+                value:
+                  chat_type: new_chat
+                  roadmap_uuid: roadmap_001
+                  chat_conversation:
+                    - order: 1
+                      role: user
+                      chat_message: What is Python?
+                      timestamp: '2026-12-03T05:30:00Z'
+              existing:
+                summary: Update an existing Chat with its complete conversation
+                value:
+                  chat_uuid: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+                  chat_type: existing
+                  chat_name: Business Idea Validation
+                  chat_conversation:
+                    - chat_conversation_uuid: 'b5e0c2b1-4d8a-4f11-9a2b-123456789001'
+                      order: 1
+                      role: user
+                      chat_message: Hi
+                      timestamp: '2026-12-03T05:30:00Z'
+                    - chat_conversation_uuid: 'b5e0c2b1-4d8a-4f11-9a2b-123456789002'
+                      order: 2
+                      role: bot
+                      chat_message: Hi, this is Zenith!
+                      timestamp: '2026-12-03T05:30:02Z'
+                    - order: 3
+                      role: user
+                      chat_message: What is Python?
+                      timestamp: '2026-12-03T05:31:00Z'
+      responses:
+        '200':
+          description: Existing Chat updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              example:
+                status: 200
+                message: Existing Chat updated successfully
+                data:
+                  chats:
+                    chat_uuid: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+                    chat_name: Business Idea Validation
+                    description: Market research and customer discovery
+                    roadmap_uuid: roadmap_001
+                    created_at: '2026-12-03T05:30:00Z'
+                    chat_conversation:
+                      - chat_conversation_uuid: 'b5e0c2b1-4d8a-4f11-9a2b-123456789001'
+                        order: 1
+                        role: user
+                        chat_message: Hi
+                        timestamp: '2026-12-03T05:30:00Z'
+                      - chat_conversation_uuid: 'b5e0c2b1-4d8a-4f11-9a2b-123456789002'
+                        order: 2
+                        role: bot
+                        chat_message: Hi, this is Zenith!
+                        timestamp: '2026-12-03T05:30:02Z'
+                      - order: 3
+                        role: user
+                        chat_message: What is Python?
+                        timestamp: '2026-12-03T05:31:00Z'
+                request_id: '550e8400-e29b-41d4-a716-446655440000'
+                timestamp: '2026-12-03T05:31:00Z'
+        '201':
+          description: New Chat created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              example:
+                status: 201
+                message: New Chat created successfully
+                data:
+                  chats:
+                    chat_uuid: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+                    chat_name: Python Basics
+                    description: null
+                    roadmap_uuid: roadmap_001
+                    created_at: '2026-12-03T05:30:00Z'
+                    chat_conversation:
+                      - chat_conversation_uuid: 'b5e0c2b1-4d8a-4f11-9a2b-123456789001'
+                        order: 1
+                        role: user
+                        chat_message: What is Python?
+                        timestamp: '2026-12-03T05:30:00Z'
+                request_id: '550e8400-e29b-41d4-a716-446655440000'
+                timestamp: '2026-12-03T05:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /chats/{chatId}:
+    parameters:
+      - name: chatId
+        in: path
+        required: true
+        description: Unique Chat identifier (chat_uuid).
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Chats]
+      summary: Get a Chat by ID
+      operationId: getChatById
+      description: Retrieve one Chat with its complete chat_conversation array in order. Soft-deleted Chats are not available.
+      responses:
+        '200':
+          description: Chat retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              example:
+                status: 200
+                message: Chat retrieved successfully
+                data:
+                  chats:
+                    chat_uuid: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+                    chat_name: Business Idea Validation
+                    description: Market research and customer discovery
+                    roadmap_uuid: roadmap_001
+                    created_at: '2026-12-03T05:30:00Z'
+                    chat_conversation:
+                      - chat_conversation_uuid: 'b5e0c2b1-4d8a-4f11-9a2b-123456789001'
+                        order: 1
+                        role: user
+                        chat_message: Help me validate my business idea.
+                        timestamp: '2026-12-03T05:30:00Z'
+                      - chat_conversation_uuid: 'b5e0c2b1-4d8a-4f11-9a2b-123456789002'
+                        order: 2
+                        role: bot
+                        chat_message: Start by identifying the main assumption you need to test.
+                        timestamp: '2026-12-03T05:30:03Z'
+                request_id: '550e8400-e29b-41d4-a716-446655440000'
+                timestamp: '2026-12-03T05:30:05Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    patch:
+      tags: [Chats]
+      summary: Rename a Chat
+      operationId: renameChat
+      description: Update only chat_name. The description and chat_conversation are not changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRenameRequest'
+            example:
+              chat_name: Customer Discovery Plan
+      responses:
+        '200':
+          description: Chat renamed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSummaryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags: [Chats]
+      summary: Soft-delete a Chat
+      operationId: deleteChat
+      description: |
+        Mark the Chat as deleted. This is a soft delete; the Chat and its
+        stored messages are not permanently removed by this request.
+        Deleted Chats are excluded from normal list and detail retrieval.
+      responses:
+        '200':
+          description: Chat soft-deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatDeleteResponse'
+              example:
+                status: 200
+                message: Chat deleted successfully
+                data:
+                  chat_uuid: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+                  deleted: true
+                request_id: '550e8400-e29b-41d4-a716-446655440000'
+                timestamp: '2026-12-03T05:40:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Use the existing LabX authentication token/session mechanism.
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            status: 400
+            message: Bad request
+            error: Invalid request details.
+            request_id: '550e8400-e29b-41d4-a716-446655440000'
+            timestamp: '2026-12-03T05:30:00Z'
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            status: 401
+            message: Authentication required
+            error: Authentication credentials are missing or invalid.
+            request_id: '550e8400-e29b-41d4-a716-446655440000'
+            timestamp: '2026-12-03T05:30:00Z'
+    Forbidden:
+      description: Access denied
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            status: 403
+            message: Access denied
+            error: You do not have permission to access this resource.
+            request_id: '550e8400-e29b-41d4-a716-446655440000'
+            timestamp: '2026-12-03T05:30:00Z'
+    NotFound:
+      description: Chat or resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            status: 404
+            message: Not found
+            error: The requested Chat or resource was not found.
+            request_id: '550e8400-e29b-41d4-a716-446655440000'
+            timestamp: '2026-12-03T05:30:00Z'
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            status: 422
+            message: Validation error
+            error: Request validation failed.
+            request_id: '550e8400-e29b-41d4-a716-446655440000'
+            timestamp: '2026-12-03T05:30:00Z'
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            status: 500
+            message: Internal server error
+            error: An unexpected error occurred.
+            request_id: '550e8400-e29b-41d4-a716-446655440000'
+            timestamp: '2026-12-03T05:30:00Z'
+
+  schemas:
+    ResponseMetadata:
+      type: object
+      required: [status, message, request_id, timestamp]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: Request completed successfully }
+        request_id:
+          type: string
+          format: uuid
+          description: Unique identifier for tracking the API request.
+          example: '550e8400-e29b-41d4-a716-446655440000'
+        timestamp:
+          type: string
+          format: date-time
+          description: API response timestamp in UTC.
+          example: '2026-12-03T05:30:00Z'
+
+    ErrorResponse:
+      type: object
+      required: [status, message, error, request_id, timestamp]
+      properties:
+        status: { type: integer, example: 500 }
+        message: { type: string, example: Internal server error }
+        error: { type: string, example: An unexpected error occurred. }
+        request_id:
+          type: string
+          format: uuid
+          example: '550e8400-e29b-41d4-a716-446655440000'
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-03T05:30:00Z'
+
+    Suggestion:
+      type: object
+      required: [suggestion_uuid, chat_name]
+      properties:
+        suggestion_uuid:
+          type: string
+          format: uuid
+          example: '7d9e7a30-2b20-4c3a-9f10-123456789001'
+        chat_name:
+          type: string
+          example: Business Idea Validation
+
+    SuggestionsData:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          items: { $ref: '#/components/schemas/Suggestion' }
+
+    SuggestionsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseMetadata'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/SuggestionsData' }
+
+    Pagination:
+      type: object
+      required: [page, limit, total_count, total_pages]
+      properties:
+        page: { type: integer, minimum: 1, example: 1 }
+        limit: { type: integer, minimum: 1, example: 10 }
+        total_count: { type: integer, minimum: 0, example: 24 }
+        total_pages: { type: integer, minimum: 0, example: 3 }
+
+    ChatSummary:
+      type: object
+      required: [chat_uuid, chat_name, roadmap_uuid, created_at]
+      properties:
+        chat_uuid:
+          type: string
+          format: uuid
+          example: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+        chat_name: { type: string, example: Business Idea Validation }
+        description:
+          type: string
+          nullable: true
+          description: Optional searchable description or keywords for the Chat.
+          example: Market research and customer discovery
+        roadmap_uuid: { type: string, example: roadmap_001 }
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-03T05:30:00Z'
+
+    ChatListData:
+      type: object
+      required: [chats, pagination]
+      properties:
+        chats:
+          type: array
+          items: { $ref: '#/components/schemas/ChatSummary' }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+
+    ChatListResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseMetadata'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/ChatListData' }
+
+    MissionAction:
+      type: object
+      required: [type, label, roadmap_uuid, mission_uuid]
+      properties:
+        type:
+          type: string
+          enum: [open_current_mission]
+          example: open_current_mission
+        label: { type: string, example: Open current mission }
+        roadmap_uuid: { type: string, example: roadmap_001 }
+        mission_uuid: { type: string, example: mission_001 }
+
+    ChatConversationMessage:
+      type: object
+      required: [chat_conversation_uuid, order, role, chat_message, timestamp]
+      properties:
+        chat_conversation_uuid:
+          type: string
+          format: uuid
+          example: 'b5e0c2b1-4d8a-4f11-9a2b-123456789001'
+        order:
+          type: integer
+          minimum: 1
+          description: Sequential position of this message in the Chat.
+          example: 1
+        role:
+          type: string
+          enum: [user, bot]
+          example: user
+        chat_message:
+          type: string
+          description: Message text.
+          example: Help me validate my business idea.
+        timestamp:
+          type: string
+          format: date-time
+          description: Message timestamp in UTC.
+          example: '2026-12-03T05:30:00Z'
+        actions:
+          type: array
+          description: Optional actions returned with a bot message.
+          items: { $ref: '#/components/schemas/MissionAction' }
+
+    Chat:
+      type: object
+      required: [chat_uuid, chat_name, roadmap_uuid, created_at, chat_conversation]
+      properties:
+        chat_uuid:
+          type: string
+          format: uuid
+          example: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+        chat_name: { type: string, example: Business Idea Validation }
+        description:
+          type: string
+          nullable: true
+          description: Optional searchable description or keywords for the Chat.
+          example: Market research and customer discovery
+        roadmap_uuid: { type: string, example: roadmap_001 }
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-03T05:30:00Z'
+        chat_conversation:
+          type: array
+          description: Complete Chat messages ordered by the order field.
+          items: { $ref: '#/components/schemas/ChatConversationMessage' }
+
+    ChatData:
+      type: object
+      required: [chats]
+      properties:
+        chats: { $ref: '#/components/schemas/Chat' }
+
+    ChatResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseMetadata'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/ChatData' }
+
+    ChatSummaryData:
+      type: object
+      required: [chats]
+      properties:
+        chats: { $ref: '#/components/schemas/ChatSummary' }
+
+    ChatSummaryResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseMetadata'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/ChatSummaryData' }
+
+    ChatConversationInputMessage:
+      type: object
+      required: [order, role, chat_message, timestamp]
+      properties:
+        chat_conversation_uuid:
+          type: string
+          format: uuid
+          description: |
+            Include for a message already saved in the Chat. Omit for a new
+            message; the backend assigns a UUID.
+          example: 'b5e0c2b1-4d8a-4f11-9a2b-123456789001'
+        order:
+          type: integer
+          minimum: 1
+          description: Sequential position of the message in chat_conversation.
+          example: 1
+        role:
+          type: string
+          enum: [user, bot]
+          example: user
+        chat_message:
+          type: string
+          minLength: 1
+          example: Hi
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-03T05:30:00Z'
+        actions:
+          type: array
+          items: { $ref: '#/components/schemas/MissionAction' }
+
+    SuggestedChatRequest:
+      type: object
+      required: [chat_type, chat_name, chat_conversation]
+      properties:
+        chat_type:
+          type: string
+          enum: [suggested_chat]
+        chat_name:
+          type: string
+          minLength: 1
+          description: Name of the selected suggestion.
+          example: Business Idea Validation
+        description:
+          type: string
+          nullable: true
+          description: Optional searchable description or keywords.
+          example: Market research and customer discovery
+        roadmap_uuid:
+          type: string
+          description: Selected roadmap associated with the new Chat, when provided.
+          example: roadmap_001
+        chat_conversation:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ChatConversationInputMessage' }
+
+    NewChatRequest:
+      type: object
+      required: [chat_type, chat_conversation]
+      properties:
+        chat_type:
+          type: string
+          enum: [new_chat]
+        chat_name:
+          type: string
+          minLength: 1
+          description: |
+            Optional name. If omitted, the first user message in
+            chat_conversation is used as the initial chat_name.
+          example: Python Basics
+        description:
+          type: string
+          nullable: true
+          description: Optional searchable description or keywords.
+        roadmap_uuid:
+          type: string
+          description: Selected roadmap associated with the new Chat, when provided.
+          example: roadmap_001
+        chat_conversation:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ChatConversationInputMessage' }
+
+    ExistingChatRequest:
+      type: object
+      required: [chat_type, chat_uuid, chat_name, chat_conversation]
+      properties:
+        chat_type:
+          type: string
+          enum: [existing]
+        chat_uuid:
+          type: string
+          format: uuid
+          example: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+        chat_name:
+          type: string
+          minLength: 1
+          description: Existing Chat name.
+          example: Business Idea Validation
+        chat_conversation:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ChatConversationInputMessage' }
+
+    ChatCreateOrUpdateRequest:
+      oneOf:
+        - $ref: '#/components/schemas/SuggestedChatRequest'
+        - $ref: '#/components/schemas/NewChatRequest'
+        - $ref: '#/components/schemas/ExistingChatRequest'
+      discriminator:
+        propertyName: chat_type
+        mapping:
+          suggested_chat: '#/components/schemas/SuggestedChatRequest'
+          new_chat: '#/components/schemas/NewChatRequest'
+          existing: '#/components/schemas/ExistingChatRequest'
+
+    ChatRenameRequest:
+      type: object
+      required: [chat_name]
+      properties:
+        chat_name:
+          type: string
+          minLength: 1
+          description: New Chat name. Only chat_name is updated.
+          example: Customer Discovery Plan
+
+    ChatDeleteData:
+      type: object
+      required: [chat_uuid, deleted]
+      properties:
+        chat_uuid:
+          type: string
+          format: uuid
+          example: 'a4e0c2b1-4d8a-4f11-9a2b-123456789001'
+        deleted:
+          type: boolean
+          description: True when the Chat has been soft-deleted.
+          example: true
+
+    ChatDeleteResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseMetadata'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/ChatDeleteData' }
+
+
+    # Existing WebSocket payload schemas are kept separate from the new REST
+    # Chat schemas so the current live-streaming contract is not changed.
+    WebSocketConversationSummary:
+      type: object
+      required: [conversation_id, title, roadmap_id, created_at]
+      properties:
+        conversation_id: { type: string, example: chat_20261203_001 }
+        title: { type: string, example: Business Idea Validation }
+        description: { type: string, nullable: true }
+        roadmap_id: { type: string, example: roadmap_001 }
+        created_at: { type: string, format: date-time }
+
+    WebSocketMissionAction:
+      type: object
+      required: [type, label, roadmap_id, mission_id]
+      properties:
+        type:
+          type: string
+          enum: [open_current_mission]
+        label: { type: string, example: Open current mission }
+        roadmap_id: { type: string, example: roadmap_001 }
+        mission_id: { type: string, example: mission_001 }
+
+    WebSocketMessage:
+      type: object
+      required: [message_id, role, content, timestamp]
+      properties:
+        message_id: { type: string, example: msg_001 }
+        role:
+          type: string
+          enum: [user, assistant]
+        content: { type: string }
+        timestamp: { type: string, format: date-time }
+        actions:
+          type: array
+          items: { $ref: '#/components/schemas/WebSocketMissionAction' }
+
+    NewConversationMessagePayload:
+      type: object
+      required: [roadmap_id, content]
+      properties:
+        roadmap_id: { type: string, example: roadmap_001 }
+        content: { type: string, minLength: 1 }
+
+    ExistingConversationMessagePayload:
+      type: object
+      required: [conversation_id, content]
+      properties:
+        conversation_id: { type: string, example: chat_20261203_001 }
+        content: { type: string, minLength: 1 }
+
+    ChatMessageSendEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [message.send]
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/NewConversationMessagePayload'
+            - $ref: '#/components/schemas/ExistingConversationMessagePayload'
+
+    ConversationCreatedEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [conversation.created]
+        data: { $ref: '#/components/schemas/WebSocketConversationSummary' }
+
+    MessageAcceptedData:
+      type: object
+      required: [conversation_id, message]
+      properties:
+        conversation_id: { type: string }
+        message: { $ref: '#/components/schemas/WebSocketMessage' }
+
+    MessageAcceptedEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [message.accepted]
+        data: { $ref: '#/components/schemas/MessageAcceptedData' }
+
+    AssistantMessageStartData:
+      type: object
+      required: [conversation_id, message_id]
+      properties:
+        conversation_id: { type: string }
+        message_id: { type: string }
+
+    AssistantMessageStartEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [assistant.message.start]
+        data: { $ref: '#/components/schemas/AssistantMessageStartData' }
+
+    AssistantMessageDeltaData:
+      type: object
+      required: [conversation_id, message_id, delta]
+      properties:
+        conversation_id: { type: string }
+        message_id: { type: string }
+        delta:
+          type: string
+          description: Incremental text chunk from Zenith.
+
+    AssistantMessageDeltaEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [assistant.message.delta]
+        data: { $ref: '#/components/schemas/AssistantMessageDeltaData' }
+
+    AssistantMessageCompletedData:
+      type: object
+      required: [conversation_id, message]
+      properties:
+        conversation_id: { type: string }
+        message: { $ref: '#/components/schemas/WebSocketMessage' }
+
+    AssistantMessageCompletedEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [assistant.message.completed]
+        data: { $ref: '#/components/schemas/AssistantMessageCompletedData' }
+
+    ChatWebSocketErrorEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [message.error]
+        data: { $ref: '#/components/schemas/ErrorResponse' }
+
+# Existing real-time Zenith communication is retained separately. The meeting
+# defined the REST create/update flow but did not specify a WebSocket change.
+x-websocket:
+  url: /ws/v1/chats
+  protocol: WebSocket
+  description: |
+    Existing real-time communication channel between the authenticated
+    Founder and Zenith. The current WebSocket event payload contract is kept
+    unchanged and remains separate from the new REST Chat field names.
+  client_events:
+    - event: message.send
+      schema: { $ref: '#/components/schemas/ChatMessageSendEvent' }
+  server_events:
+    - event: conversation.created
+      schema: { $ref: '#/components/schemas/ConversationCreatedEvent' }
+    - event: message.accepted
+      schema: { $ref: '#/components/schemas/MessageAcceptedEvent' }
+    - event: assistant.message.start
+      schema: { $ref: '#/components/schemas/AssistantMessageStartEvent' }
+    - event: assistant.message.delta
+      schema: { $ref: '#/components/schemas/AssistantMessageDeltaEvent' }
+    - event: assistant.message.completed
+      schema: { $ref: '#/components/schemas/AssistantMessageCompletedEvent' }
+    - event: message.error
+      schema: { $ref: '#/components/schemas/ChatWebSocketErrorEvent' }

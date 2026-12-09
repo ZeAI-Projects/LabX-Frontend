@@ -1,0 +1,66 @@
+/* Public profiles size their cards to the content instead of the editable overview tiles. */
+.pf-public-profile {
+  container: public-profile / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pf-public-profile__overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.pf-public-profile__column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pf-public-profile .pf-dossier-body { padding: 12px 20px 20px; }
+.pf-public-profile .pf-identity > .pf-avatar { margin-top: -36px; }
+.pf-public-profile .pf-name-row { gap: 8px 12px; }
+.pf-public-profile .pf-name-with-verification { max-width: 100%; }
+.pf-public-profile .pf-role-chip { flex-shrink: 0; }
+.pf-public-profile .pf-handle { margin: 6px 0 10px; }
+.pf-public-profile .pf-identity-meta { gap: 8px 16px; }
+
+.pf-public-profile .pf-panel { padding: 20px; }
+.pf-public-profile .pf-panel-heading { margin-bottom: 16px; }
+.pf-public-profile .pf-panel-content,
+.pf-public-profile .pf-project-list {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+.pf-public-profile .pf-detail-group { margin-top: 20px; }
+.pf-public-profile .pf-detail-group:first-child { margin-top: 0; }
+.pf-public-profile .pf-detail-group h4 { margin-bottom: 8px; }
+.pf-public-profile .pf-detail-group p { line-height: 1.65; }
+.pf-public-profile .pf-panel-content > .pf-note { margin: 0; }
+.pf-public-profile .pf-project-progress-label { margin: 14px 0 8px; }
+.pf-public-profile .pf-profile-links small { overflow-wrap: anywhere; }
+
+.pf-public-profile .pf-badge-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 12px;
+}
+.pf-public-profile .pf-badge { padding: 16px 10px; gap: 10px; }
+.pf-public-profile .pf-badge strong { width: 100%; }
+.pf-public-profile .pf-badge small { margin-top: auto; }
+
+@container public-profile (max-width: 700px) {
+  .pf-public-profile__overview { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container public-profile (max-width: 600px) {
+  .pf-public-profile .pf-dossier-banner { padding-inline: 16px; }
+  .pf-public-profile .pf-dossier-body { padding: 0 16px 20px; }
+  .pf-public-profile .pf-identity { flex-direction: column; flex-basis: 100%; gap: 12px; }
+  .pf-public-profile .pf-identity > .pf-avatar { margin-top: -24px; }
+  .pf-public-profile .pf-identity-copy { flex: 0 0 auto; width: 100%; }
+  .pf-public-profile .pf-panel { padding: 16px; }
+}

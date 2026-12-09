@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { readAssessmentDraft, removeAssessmentDraft, saveAssessmentDraft } from '../services/assessment_draft.js';
+import { recordingStorage } from '../../../services/storage/recording_storage.js';
 
 function getStorage() {
   try {
-    return window.localStorage;
+    return recordingStorage.local();
   } catch {
     return null;
   }

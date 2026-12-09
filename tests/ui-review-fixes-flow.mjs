@@ -33,7 +33,8 @@ async function twoRows(panel) {
 }
 try {
   await page.goto(origin + '/login')
-  await page.getByRole('button', { name: 'Fill demo login' }).click()
+  await page.getByLabel('Email Address', { exact: true }).fill('review@labx.demo')
+  await page.getByLabel('Password', { exact: true }).fill('Demo1234!')
   await page.locator('button[type=submit]').click()
   await page.waitForURL('**/dashboard')
   const select = page.locator('#dashboard-roadmap')
@@ -135,7 +136,7 @@ try {
   await page.getByRole('button', { name: 'Filter achievements', exact: true }).click()
   panel = page.locator('.ui-filter-panel:popover-open')
   await twoRows(panel)
-  await panel.getByLabel('Sort achievements').selectOption('name')
+  await panel.getByLabel('Sort achievements').selectOption('name_asc')
   await panel.getByRole('button', { name: 'Apply', exact: true }).click()
   await panel.getByRole('button', { name: 'Close filter' }).click()
   const names = await page.locator('.achievement-card h3').allTextContents()

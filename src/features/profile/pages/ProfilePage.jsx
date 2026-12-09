@@ -18,6 +18,7 @@ import { ProfileEditor } from '../components/ProfileEditor.jsx'
 import { ProfileSocialSummary } from '../components/ProfileSocialSummary.jsx'
 import { PassportPanel } from '../components/PassportPanel.jsx'
 import '../components/ProfilePage.css'
+import '../components/PublicProfile.css'
 import { Medal } from '../../../components/common/Medal.jsx'
 
 const badgeIcons = { flag: Flag, compass: Compass, mountain: Mountain, route: Route, zap: Zap, trophy: Trophy }
@@ -82,14 +83,14 @@ function ProfileCompletionAvatar({ profile, completion }) {
   </span>
 }
 
-function ProfileIdentity({ profile, completion, application }) {
+function ProfileIdentity({ profile, completion, application, publicView = false }) {
   const location = [profile.city, profile.state, profile.country].filter(Boolean).join(', ')
   return <div className="pf-identity">
     {completion === null ? <ProfileAvatar profile={profile} /> : <ProfileCompletionAvatar profile={profile} completion={completion} />}
     <div className="pf-identity-copy">
       <div className="pf-name-row">
         <span className="pf-name-with-verification">
-          <h2><GridText>{profile.full_name}</GridText></h2>
+          <h2>{publicView ? profile.full_name : <GridText>{profile.full_name}</GridText>}</h2>
           {profile.role === 'founder' && application?.status === 'approved' && <span className="pf-verified-badge" title="Verified Founder" aria-label="Verified Founder" role="img"><BadgeCheck size={17} aria-hidden="true" /></span>}
         </span>
         <span className="pf-role-chip"><Sparkles size={12} aria-hidden="true" />{getRoleLabel(profile.role)}</span>
@@ -110,9 +111,9 @@ function ProfileDetailsSection({ profile, publicView = false }) {
       <div className={`pf-panel-content${!hasDetails ? ' pf-panel-content--empty-details' : ''}`} aria-label="Profile details content" tabIndex={0}>
         {profile.skills?.length > 0 && <div className="pf-detail-group"><h4>Skills & expertise</h4><div className="pf-tags">{profile.skills.map((skill) => <span key={skill}><GridText>{skill}</GridText></span>)}</div></div>}
         {profile.interests?.length > 0 && <div className="pf-detail-group"><h4>Interests</h4><div className="pf-tags pf-tags--muted">{profile.interests.map((interest) => <span key={interest}><GridText>{interest}</GridText></span>)}</div></div>}
-        {profile.goals && <div className="pf-detail-group"><h4><Target size={14} aria-hidden="true" />Goals & collaboration</h4><p><GridText>{profile.goals}</GridText></p></div>}
-        {profile.professional_background && <div className="pf-detail-group"><h4><Briefcase size={14} aria-hidden="true" />Professional background</h4><p><GridText>{profile.professional_background}</GridText></p></div>}
-        {profile.education && <div className="pf-detail-group"><h4><GraduationCap size={14} aria-hidden="true" />Education</h4><p><GridText>{profile.education}</GridText></p></div>}
+        {profile.goals && <div className="pf-detail-group"><h4><Target size={14} aria-hidden="true" />Goals & collaboration</h4><p>{publicView ? profile.goals : <GridText>{profile.goals}</GridText>}</p></div>}
+        {profile.professional_background && <div className="pf-detail-group"><h4><Briefcase size={14} aria-hidden="true" />Professional background</h4><p>{publicView ? profile.professional_background : <GridText>{profile.professional_background}</GridText>}</p></div>}
+        {profile.education && <div className="pf-detail-group"><h4><GraduationCap size={14} aria-hidden="true" />Education</h4><p>{publicView ? profile.education : <GridText>{profile.education}</GridText>}</p></div>}
         {!hasDetails && <div className="pf-empty"><Compass size={27} aria-hidden="true" /><h4>{publicView ? 'No public details shared' : 'Tell your story'}</h4>{!publicView && <p>Add your expertise, interests, and goals to give your profile more context.</p>}</div>}
       </div>
     </section>
@@ -141,7 +142,7 @@ function BadgeSection({ achievements, publicView = false }) {
   const badges = mostRecent(achievements.badges.filter((badge) => badge.isEarned), 'earnedAt')
   return <section className="pf-panel pf-overview-tile--achievements" aria-label="Earned achievements"><PanelHeading icon={Award} title="Earned achievements">{!publicView && <Link className="pf-text-link" to="/achievements">View all achievements<ArrowUpRight size={14} aria-hidden="true" /></Link>}</PanelHeading><div className="pf-panel-content" aria-label="Earned achievements content" tabIndex={0}>{badges.length ? <div className="pf-badge-grid">{badges.map((badge) => {
     const Icon = badgeIcons[badge.icon] || Award
-    const content = <><span className="pf-medallion"><Medal icon={Icon} size={50} tone={badge.metric === 'milestones' ? 'gold' : 'violet'}/></span><strong><GridText>{badge.name}</GridText></strong><small>{badge.earnedAt ? date(badge.earnedAt) : 'Earned'}</small></>
+    const content = <><span className="pf-medallion"><Medal icon={Icon} size={50} tone={badge.metric === 'milestones' ? 'gold' : 'violet'}/></span><strong>{publicView ? badge.name : <GridText>{badge.name}</GridText>}</strong><small>{badge.earnedAt ? date(badge.earnedAt) : 'Earned'}</small></>
     if (publicView) return <div className="pf-badge" key={badge.id}>{content}</div>
     return <Link className="pf-badge" key={badge.id} to={`/achievements?badge=${badge.id}`} aria-label={`View ${badge.name} badge`} data-earned-at={badge.earnedAt ?? ''}>{content}</Link>
   })}</div> : <div className="pf-empty"><Award size={28} aria-hidden="true" /><h4>{publicView ? 'No public achievements available' : 'Your collection starts with action'}</h4>{!publicView && <p>Earned recognition from approved roadmap work will appear here.</p>}</div>}</div></section>
@@ -157,13 +158,17 @@ export function PublicProfileContent({ userId, person, embedded = false }) {
     {!embedded && <BackControl label="Back" to={returnTo} />}
     <section className="pf-dossier" aria-label={`${profile.full_name}'s public profile`}>
       <div className="pf-dossier-banner"><span className="pf-banner-grid" /><span className="pf-banner-orbit" /><span className="pf-banner-mark" aria-hidden="true">X</span><span className="pf-eyebrow"><Shield size={13} aria-hidden="true" />Public founder profile</span><span className="pf-dossier-label">FOUNDER PROFILE</span></div>
-      <div className="pf-dossier-body"><ProfileIdentity profile={profile} completion={null} application={null} /></div>
+      <div className="pf-dossier-body"><ProfileIdentity profile={profile} completion={null} application={null} publicView /></div>
     </section>
-    <div className="pf-overview-grid pf-overview-grid--founder">
-      <ProfileDetailsSection profile={profile} publicView />
-      <ProfileLinksSection profile={profile} publicView />
-      <ProjectSection projects={profile.publicProjects} publicView />
-      <BadgeSection achievements={profile.publicAchievements} publicView />
+    <div className="pf-public-profile__overview">
+      <div className="pf-public-profile__column">
+        <ProfileDetailsSection profile={profile} publicView />
+        <ProfileLinksSection profile={profile} publicView />
+      </div>
+      <div className="pf-public-profile__column">
+        <ProjectSection projects={profile.publicProjects} publicView />
+        <BadgeSection achievements={profile.publicAchievements} publicView />
+      </div>
     </div>
   </div>
 }
@@ -195,7 +200,7 @@ function ProfileContent({ user, refreshUser }) {
         setRevision((value) => value + 1)
       } catch { /* Auth provider handles a different signed-in account. */ }
     }
-    const names = ['storage', 'focus', PROFILE_CHANGE_EVENT, PASSPORT_CHANGE_EVENT, ACHIEVEMENTS_CHANGE_EVENT]
+    const names = ['storage', 'focus', 'labx:points-change', PROFILE_CHANGE_EVENT, PASSPORT_CHANGE_EVENT, ACHIEVEMENTS_CHANGE_EVENT]
     names.forEach((name) => window.addEventListener(name, update))
     return () => names.forEach((name) => window.removeEventListener(name, update))
   }, [user])

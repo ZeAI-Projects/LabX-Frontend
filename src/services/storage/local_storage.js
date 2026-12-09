@@ -1,3 +1,5 @@
+import { recordingStorage } from './recording_storage.js';
+
 // Storage can be disabled in private windows or full on shared devices.
 // Keep the demo usable in memory when the browser cannot save a value.
 export function createSafeStorage(storage) {
@@ -6,6 +8,10 @@ export function createSafeStorage(storage) {
   const resolveStorage = () => (typeof storage === 'function' ? storage() : storage);
 
   const adapter = {
+    resetCache() {
+      memory.clear();
+      memoryOnlyKeys.clear();
+    },
     getItem(key) {
       if (memoryOnlyKeys.has(key)) return memory.get(key) ?? null;
       try {
@@ -79,5 +85,5 @@ export function createSafeStorage(storage) {
   return adapter;
 }
 
-export const localStore = createSafeStorage(() => globalThis.localStorage);
-export const sessionStore = createSafeStorage(() => globalThis.sessionStorage);
+export const localStore = createSafeStorage(recordingStorage.local);
+export const sessionStore = createSafeStorage(recordingStorage.session);

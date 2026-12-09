@@ -158,7 +158,7 @@ try {
     await page.getByLabel('Confirm Password', { exact: true }).fill('LeaderboardPass1!')
     await submit()
     await at('/verify-email')
-    const code = (await page.getByTestId('demo-signup-code').innerText()).trim()
+    const code = '123456'
     assert.match(code, /^\d{6}$/)
     await page.getByLabel('Digit 1 of 6', { exact: true }).fill(code)
     await page.getByRole('button', { name: 'Verify email', exact: true }).click()
@@ -199,7 +199,7 @@ try {
   }
   assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true)
   await page.getByRole('button', { name: '450 LabX Coins', exact: true }).waitFor()
-  assert.match(await standing().innerText(), /\b450\b/, 'Leaderboard points agree with the Navbar')
+  assert.match(await standing().innerText(), /\b450\b/, 'Leaderboard retains points separately from the coin balance')
   await checkLayout('global')
 
   await openDetails(page.getByRole('button', { name: 'View top founder', exact: true }), global.leader, { screenshot: true })

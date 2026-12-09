@@ -4,7 +4,10 @@ export const MEMORY_CATEGORIES = ['About You', 'Your Venture', 'Goals & Vision',
 export const QUICK_PROMPTS = ['Next Move', 'Review My Startup', 'Quest Help', 'Brainstorm', 'Investor Readiness']
 export const PREVIEW_LIMIT = 20
 export const sharpKey = id => `labx:sharp:v1:${encodeURIComponent(id)}`
-export const newId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+export const newId = () => globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, letter => {
+  const value = Math.floor(Math.random() * 16)
+  return (letter === 'x' ? value : (value & 3) | 8).toString(16)
+})
 const text = (value, max = 2000) => typeof value === 'string' ? value.slice(0, max) : ''
 export const defaultSettings = { tone: 'Encouraging', depth: 'Balanced', style: 'Practical steps', memoryEnabled: true, dockEnabled: true, setupComplete: false }
 export function createConversation(projectId = '', projectOwnerId = '') {
@@ -30,18 +33,20 @@ export function normalizeState(raw) {
     if (!id || ids.has(id)) return []
     ids.add(id)
     const messages = (Array.isArray(s.messages) ? s.messages : []).filter(m => m && ['user', 'assistant'].includes(m.role)).map((m, index) => ({
-      id: text(m.id, 80) || `${id}-message-${index}`, role: m.role, content: text(m.content, 5000), time: validDate(m.time),
+      id: text(m.id, 80) || `${id}-message-${index}`, role: m.role, content: text(m.content, Infinity), time: validDate(m.time),
+      ...(Array.isArray(m.actions) ? { actions: m.actions.filter(action => action?.type === 'open_current_mission' && ['label', 'roadmap_uuid', 'mission_uuid'].every(key => typeof action[key] === 'string')).map(({ type, label, roadmap_uuid, mission_uuid }) => ({ type, label, roadmap_uuid, mission_uuid })) } : {}),
       action: /^\/(roadmap|events|chats|companion|profile|login|register|forgot-password|reset-password|dashboard)(\/|\?|$)/.test(m.action?.href || '') ? { href: text(m.action.href, 350), label: text(m.action.label, 70) } : null,
     }))
     const createdAt = validDate(s.createdAt) || messages.find(m => m.time)?.time || '1970-01-01T00:00:00.000Z'
     const updatedAt = validDate(s.updatedAt) || messages.findLast(m => m.time)?.time || createdAt
-    const projectId = text(s.projectId, 100)
+    const projectId = text(s.projectId, Infinity)
     const legacySharedRoute = messages.map(message => getCompanionRoadmapRoute(message.action?.href?.split('?')[0])).findLast(route => route?.kind === 'joined' && route.projectId === projectId)
-    return [{ id, title: text(s.title, 70).trim() || messages.find(m => m.role === 'user')?.content.slice(0, 55) || 'New conversation', projectId, projectOwnerId: text(s.projectOwnerId, 100) || legacySharedRoute?.ownerId || '', createdAt, updatedAt, messages }]
+    return [{ id, title: typeof s.title === 'string' && s.title.trim() ? s.title : messages.find(m => m.role === 'user')?.content || 'New conversation', description: typeof s.description === 'string' ? s.description : null, ...(validDate(s.deletedAt) ? { deletedAt: validDate(s.deletedAt) } : {}), projectId, projectOwnerId: text(s.projectOwnerId, 100) || legacySharedRoute?.ownerId || '', createdAt, updatedAt, messages }]
   })
   const memories = (Array.isArray(raw.memories) ? raw.memories : []).slice(0, 100).filter(m => m && MEMORY_CATEGORIES.includes(m.category)).map(m => ({ id: text(m.id, 80), category: m.category, title: text(m.title, 80), content: text(m.content) }))
   const documents = (Array.isArray(raw.documents) ? raw.documents : []).slice(0, 10).filter(d => d && typeof d.name === 'string').map(d => ({ id: text(d.id, 80), name: text(d.name, 150), size: Math.max(0, Number(d.size) || 0), excerpt: text(d.excerpt, 10000), addedAt: text(d.addedAt, 40) }))
-  return { ...empty, settings, sessions: sessions.length ? sessions : empty.sessions, activeId: sessions.some(s => s.id === raw.activeId) ? raw.activeId : sessions.at(-1)?.id || empty.activeId, projectId: text(raw.projectId, 100), memories, documents, usage: { day: text(raw.usage?.day, 10), count: Number.isInteger(raw.usage?.count) ? Math.max(0, Math.min(raw.usage.count, PREVIEW_LIMIT)) : 0 } }
+  if (!sessions.some(session => !session.deletedAt)) sessions.push(empty.sessions[0])
+  return { ...empty, settings, sessions, activeId: sessions.some(s => !s.deletedAt && s.id === raw.activeId) ? raw.activeId : sessions.findLast(s => !s.deletedAt).id, projectId: text(raw.projectId, 100), memories, documents, usage: { day: text(raw.usage?.day, 10), count: Number.isInteger(raw.usage?.count) ? Math.max(0, Math.min(raw.usage.count, PREVIEW_LIMIT)) : 0 } }
 }
 export function nextMove(context) {
   if (context.role === 'guest') {
@@ -87,6 +92,8 @@ export function sampleReply(prompt, context, settings = defaultSettings, documen
     action = { href: '/profile?tab=passport', label: 'View founder profile' }
   } else if (/brainstorm|idea|creative/.test(q)) {
     content = `${subject}, try three small experiments:\n\n1. A manual version of the service for one target user.\n2. A simple prototype focused on the single hardest assumption.\n3. Five conversations about the last time someone faced the problem.\n\nWhich assumption would you test first?`
+  } else if (/marketing|acquisition|campaign/.test(q)) {
+    content = `${subject}, start with one customer segment and one measurable experiment.\n\n1. Describe the customer's problem in their own words.\n2. Choose one channel where those customers already spend time.\n3. Test a clear message and a single call to action.\n4. Compare qualified conversations and conversions before expanding.\n\nWhich customer segment and channel would you try first?`
   } else if (/review|startup|insight/.test(q)) {
     content = `${subject}, here is the context available in LabX:\n\n${p ? `Project: ${p.name}\nDomain: ${p.domain || 'Not selected yet'}\nPosition: ${p.stage ? `${p.stage}, Level ${p.level}` : 'Assessment pending'}\n` : 'No project is selected yet.\n'}\nThe next useful focus is: ${next.title}.\n\nWhat evidence do you already have, and what is still an assumption?`
   } else if (/quest|mission|milestone|help/.test(q)) {

@@ -17,7 +17,8 @@ page.setDefaultTimeout(10000)
 const go = async path => { await page.goto(origin + path); await page.locator('.app-shell').waitFor() }
 try {
   await page.goto(origin + '/login')
-  await page.getByRole('button', { name: 'Fill demo login' }).click()
+  await page.getByLabel('Email Address', { exact: true }).fill('review@labx.demo')
+  await page.getByLabel('Password', { exact: true }).fill('Demo1234!')
   assert.equal(await page.getByLabel('Email Address', { exact: true }).inputValue(), 'review@labx.demo')
   await page.locator('button[type=submit]').click()
   await page.waitForURL('**/dashboard')

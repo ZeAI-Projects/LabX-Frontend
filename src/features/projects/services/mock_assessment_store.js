@@ -1,11 +1,12 @@
 import { normalizeAssessmentDraft, readAssessmentDraft, saveAssessmentDraft } from '../../assessment/services/assessment_draft.js';
 import { evaluateAssessment } from '../../assessment/services/mock_assessment.js';
+import { recordingStorage } from '../../../services/storage/recording_storage.js';
 
 const draftOwner = (projectId) => `visual-project:${projectId}`;
 const assessmentKey = (projectId) => `labx:visual-project-assessment:v1:${encodeURIComponent(projectId)}`;
 
 export function readMockAssessment(projectId) {
-  const storage = globalThis.localStorage;
+  const storage = recordingStorage.local();
   const draft = readAssessmentDraft(storage, draftOwner(projectId));
   let saved;
   try {
@@ -29,7 +30,7 @@ export function readMockAssessment(projectId) {
 }
 
 export function saveMockAssessmentDraft(projectId, draft) {
-  const storage = globalThis.localStorage;
+  const storage = recordingStorage.local();
   if (!saveAssessmentDraft(storage, draftOwner(projectId), draft)) {
     throw new Error('Unable to save this demo assessment. Check your browser storage and try again.');
   }
@@ -37,7 +38,7 @@ export function saveMockAssessmentDraft(projectId, draft) {
 }
 
 export function completeMockAssessment(projectId, answers) {
-  const storage = globalThis.localStorage;
+  const storage = recordingStorage.local();
   if (!storage) throw new Error('Browser storage is unavailable, so this demo assessment cannot be completed.');
   const result = evaluateAssessment(answers);
   try {
