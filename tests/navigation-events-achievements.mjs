@@ -174,7 +174,7 @@ try {
   await eventDialog('Registration successful').getByRole('button', { name: 'Done', exact: true }).click()
   await details('Customer Discovery Masterclass').click()
   assert.equal(await workshop.getByRole('button', { name: 'Register', exact: true }).count(), 0)
-  await workshop.getByRole('button', { name: 'Remind me about this event' }).click()
+  assert.equal(await workshop.getByRole('button', { name: /Remind me about this event|Turn off event reminder|Event schedule/ }).count(), 0)
   await checkLayout('event-details', [320, 1440])
   await closeDialog()
   await page.reload()
@@ -184,7 +184,7 @@ try {
   await page.locator('.events-grid .events-card').first().waitFor()
   assert.equal(await page.locator('.events-grid .events-card').count(), 1)
   await details('Customer Discovery Masterclass').click()
-  assert.equal(await workshop.getByRole('button', { name: 'Turn off event reminder' }).getAttribute('aria-pressed'), 'true')
+  assert.equal(await workshop.getByRole('button', { name: /Remind me about this event|Turn off event reminder|Event schedule/ }).count(), 0)
   await workshop.getByRole('button', { name: 'Report listing', exact: true }).click()
   const report = eventDialog('Report listing')
   assert.equal(await report.getByRole('button', { name: 'Save report', exact: true }).isDisabled(), true)
@@ -272,7 +272,7 @@ try {
   assert.deepEqual(errors, [], 'No browser runtime errors')
   assert.deepEqual(assetErrors, [], 'All assets are available locally')
   assert.deepEqual(network, [], 'No external or backend requests')
-  console.log('PASS: sidebar and mobile navigation, role guards, mock coin popup, badge details/status filters, event discovery/registration/reminders/reports, account isolation, mobile layouts and no backend requests.')
+  console.log('PASS: sidebar and mobile navigation, role guards, mock coin popup, badge details/status filters, event discovery/registration/reports, account isolation, mobile layouts and no backend requests.')
 } catch (error) {
   await page?.screenshot({ path: `${output}failure.png`, fullPage: true, animations: 'disabled' }).catch(() => {})
   throw error

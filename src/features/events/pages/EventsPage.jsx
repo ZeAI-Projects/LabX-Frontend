@@ -6,7 +6,7 @@ import conferencePhoto from '../assets/conference.jpg'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, Award, Bell, BellRing, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
+import { ArrowUpRight, Award, Bookmark, BookmarkCheck, Calendar, CalendarCheck2, CheckCircle2, ChevronDown, Clock, Copy, Download, ExternalLink, FileCheck2, Flag, History, MapPin, Radio, Sparkles, Ticket, Trophy, Upload, Users } from 'lucide-react'
 import { useAuth } from '../../../hooks/use_auth.js'
 import { EVENT_CHANGE_EVENT, MAX_CERTIFICATE_BYTES, REPORT_REASONS, eventPhase, getEventCatalogForUser, getEventStoreForUser, getRegistrationAvailability, getSafeEventLink, getTrackingStatus, selectEvents } from '../services/mock_events.js'
 import '../components/EventsPage.css'
@@ -118,7 +118,6 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   const fileReaderRef = useRef(null)
   const copyingRef = useRef(false)
   const [panel, setPanel] = useState('details')
-  const [scheduleOpen, setScheduleOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [reportNotes, setReportNotes] = useState('')
   const [reference, setReference] = useState(registration?.confirmationReference ?? '')
@@ -133,7 +132,6 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const availability = getRegistrationAvailability(event, user, registration, now)
-  const past = eventPhase(event, now) === 'past'
   const external = event.registrationMethod === 'external'
   const confirmed = registration?.status === 'registered'
   const trackingStatus = getTrackingStatus(event, registration, outcome, now)
@@ -235,15 +233,6 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
       setError('')
       setNotice('')
       focusHeading()
-    } catch (err) { fail(err) }
-  }
-
-  function toggleReminder() {
-    try {
-      accountEventStore.setReminder(user, event.id, !registration.reminder)
-      onChanged()
-      setNotice('')
-      setError('')
     } catch (err) { fail(err) }
   }
 
@@ -363,16 +352,10 @@ function EventDetails({ event, user, registration, outcome, saved, now, dialogRe
             <div className="events-registration__summary">{confirmed ? <CheckCircle2 size={18} aria-hidden="true" /> : <Ticket size={18} aria-hidden="true" />}<strong><GridText>{confirmed ? 'Registered' : registration ? 'Registration pending' : 'Registration'}</GridText></strong>{registration && <span className="events-tag events-tag--green"><GridText>{trackingStatus}</GridText></span>}</div>
             <div className="events-registration__icons">
               <button type="button" className="events-icon-action" aria-pressed={saved} aria-label={saved ? 'Remove saved event' : 'Save event'} title={saved ? 'Remove saved event' : 'Save event'} onClick={toggleSaved}>{saved ? <BookmarkCheck size={17} aria-hidden="true" /> : <Bookmark size={17} aria-hidden="true" />}</button>
-              <button type="button" className="events-icon-action" aria-expanded={scheduleOpen} aria-controls="event-schedule-panel" aria-label="Event schedule" title="Event schedule" onClick={() => setScheduleOpen(value => !value)}><Calendar size={17} aria-hidden="true" /></button>
-              {confirmed && <button type="button" className="events-icon-action events-reminder-toggle" aria-pressed={Boolean(registration.reminder)} aria-label={registration.reminder ? 'Turn off event reminder' : 'Remind me about this event'} title={registration.reminder ? 'Turn off event reminder' : 'Remind me about this event'} disabled={past} onClick={toggleReminder}>{registration.reminder ? <BellRing size={18} /> : <Bell size={18} />}</button>}
             </div>
           </section>
           {canRecord && !outcome && <button type="button" className="events-button" onClick={() => showPanel('participation')}><Award size={16} aria-hidden="true" />Record participation</button>}
           {registration?.confirmationReference && <p className="events-note">Confirmation reference: <strong>{registration.confirmationReference}</strong></p>}
-          {scheduleOpen && <section id="event-schedule-panel" className="events-schedule events-schedule--timeline" aria-labelledby="event-schedule"><h3 id="event-schedule"><Calendar size={16} aria-hidden="true" />Schedule</h3><p className="events-note">{formatDate(event.startsAt)} IST</p><ol>{event.schedule.split(/\.\s+|\n+/).filter(Boolean).map((item, index) => {
-            const match = item.match(/^(\d{1,2}:\d{2}|Day \d+):?\s*(.*)$/i)
-            return <li key={index}><span className="events-schedule__marker">{match ? match[1] : <Clock size={14} aria-hidden="true" />}</span><span>{match ? match[2] : item}</span></li>
-          })}</ol></section>}
           {outcome && confirmed && <OutcomeSummary outcome={outcome} onEdit={() => showPanel('participation')} onCopy={copyParticipation} copying={copying} />}
           {!confirmed && event.type !== 'announcement' && <div className="events-register-action">
             <button type="button" className="events-button events-button--primary" disabled={!availability.allowed} onClick={startRegistration}>{external && availability.allowed ? <ExternalLink size={16} aria-hidden="true" /> : <Ticket size={16} aria-hidden="true" />}{availability.label}</button>
@@ -453,7 +436,7 @@ function EventCard({ event, registration, outcome, saved, user, now, onSelect, o
         <div><dt><Users size={14} aria-hidden="true" /><span className="events-sr-only">Eligibility</span></dt><dd><GridText>{event.eligibility}</GridText></dd></div>
       </dl>
       {(event.fee || event.prize) && <div className="events-card__benefits">{event.fee && <span><Ticket size={13} aria-hidden="true" /><GridText>{event.fee}</GridText></span>}{event.prize && <span className="events-card__prize"><Trophy size={13} aria-hidden="true" /><GridText>{event.prize}</GridText></span>}</div>}
-      <div className="events-card__footer"><span className={`events-status${registration?.status === 'registered' ? ' events-status--registered' : ''}${outcome ? ' events-status--completed' : ''}`}>{outcome ? <Trophy size={14} aria-hidden="true" /> : registration?.status === 'registered' ? <CheckCircle2 size={14} aria-hidden="true" /> : <span className={`events-status-dot${phase === 'ongoing' ? ' events-status-dot--live' : ''}`} />}<GridText>{status}</GridText>{registration?.reminder && phase !== 'past' && <Bell size={14} aria-label="Reminder saved" role="img" />}</span><div className="events-card__actions"><button type="button" className="events-button events-save-button" aria-pressed={saved} aria-label={`${saved ? 'Remove saved event' : 'Save event'}: ${event.title}`} onClick={() => onSave(event, !saved)}>{saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{saved ? 'Saved' : 'Save'}</button><button type="button" className="events-button" aria-label={`View details: ${event.title}`} onClick={() => onSelect(event)}>View Details<ArrowUpRight size={15} aria-hidden="true" /></button></div></div>
+      <div className="events-card__footer"><span className={`events-status${registration?.status === 'registered' ? ' events-status--registered' : ''}${outcome ? ' events-status--completed' : ''}`}>{outcome ? <Trophy size={14} aria-hidden="true" /> : registration?.status === 'registered' ? <CheckCircle2 size={14} aria-hidden="true" /> : <span className={`events-status-dot${phase === 'ongoing' ? ' events-status-dot--live' : ''}`} />}<GridText>{status}</GridText></span><div className="events-card__actions"><button type="button" className="events-button events-save-button" aria-pressed={saved} aria-label={`${saved ? 'Remove saved event' : 'Save event'}: ${event.title}`} onClick={() => onSave(event, !saved)}>{saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{saved ? 'Saved' : 'Save'}</button><button type="button" className="events-button" aria-label={`View details: ${event.title}`} onClick={() => onSelect(event)}>View Details<ArrowUpRight size={15} aria-hidden="true" /></button></div></div>
     </div>
   </article>
 }

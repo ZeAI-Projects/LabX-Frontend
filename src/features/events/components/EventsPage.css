@@ -166,9 +166,6 @@
 .events-registration__heading h3 { color: #a0e8c9; margin: 0 0 3px; font-size:14px; }
 .events-registration__heading p { margin: 0; color: #93b7b2; font-size:12px; line-height: 1.5; }
 .events-registration__date { color: #a2b8c9; font-size:12px; margin: 16px 0 8px; }
-.events-reminder { display: flex; align-items: center; gap: 8px; margin: 20px 0 6px; font-size:14px; line-height: 1.6; cursor: pointer; }
-.events-reminder input { width: 17px; height: 17px; accent-color: #0d9488; flex-shrink: 0; }
-.events-reminder svg { flex-shrink: 0; color: #89cbbb; }
 .events-inline-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
 .events-inline-actions .events-button { font-size:14px; }
 .events-feedback { background: #123f3a; border: 1px solid #277469; border-radius: 9px; padding: 13px; color: #b2f5d9; font-size:14px; line-height: 1.7; overflow-wrap: anywhere; }
@@ -494,7 +491,6 @@ html body .app-shell .events-page .events-card__actions .events-button { min-hei
 .events-registration .events-registration__next .events-note { margin: 0; line-height: 1.6; }
 .events-registration .events-registration__heading { gap: 12px; }
 .events-registration .events-registration__heading > div { min-width: 0; }
-.events-registration .events-reminder + .events-note { margin: 8px 0 0; }
 .events-registration.events-registration--compact { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 18px 0 12px; border-radius: 10px; }
 .events-registration__summary { display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px; color: #9de0c9; }
 .events-registration__summary > svg { flex-shrink: 0; }
@@ -511,11 +507,6 @@ html body .app-shell .events-page .events-card__actions .events-button { min-hei
 .events-icon-action { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 1px solid #415d6f; border-radius: 8px; background: #1b2d3b; color: #b9d9e8; cursor: pointer; }
 .events-icon-action:is([aria-pressed="true"], [aria-expanded="true"]) { background: #2a514b; border-color: #6fc6ac; color: #a8f0d9; }
 .events-icon-action:disabled { opacity: .45; cursor: default; }
-.events-schedule--timeline { padding: 16px; border: 1px solid #344c61; border-radius: 10px; background: #142133; }
-.events-schedule--timeline h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.events-schedule--timeline ol { list-style: none; margin: 12px 0 0; padding: 0; }
-.events-schedule--timeline li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid #344c6166; font-size: 13px; line-height: 1.6; color: #b9c8dc; }
-.events-schedule__marker { color: #91d8e7; font-weight: 600; }
 @media (max-width: 600px) {
  .events-registration.events-registration--compact { gap: 6px; padding: 10px 8px; }
  .events-registration__summary { gap: 5px; }
@@ -524,8 +515,6 @@ html body .app-shell .events-page .events-card__actions .events-button { min-hei
  .events-registration__icons { gap: 4px; }
  .events-icon-action { width: 28px; height: 30px; }
 }
-@media (prefers-reduced-motion: no-preference) { .events-reminder-toggle[aria-pressed="true"] svg { animation: event-bell-ring .45s ease; } }
-@keyframes event-bell-ring { 20%, 60% { transform: rotate(14deg); } 40%, 80% { transform: rotate(-14deg); } }
 html body .events-dialog:has(.events-detail-panel--reported) { width: min(460px, calc(100vw - 28px)); }
 .events-detail-panel--reported .events-popup-heading { margin-bottom: 8px; align-items: center; }
 .events-detail-panel--reported .events-popup-heading h2 { margin: 0; font-size: 21px; }

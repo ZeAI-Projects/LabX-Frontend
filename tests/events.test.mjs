@@ -34,15 +34,16 @@ test('the demo founder receives labeled sample event activity that remains edita
   assert.equal(store.read({ id: 'new-founder', role: 'founder' }).demoPreview, undefined, 'Other accounts do not inherit demo activity')
 })
 
-test('only the demo founder gets enough upcoming sample events to exercise pagination', () => {
+test('shared mock events support pagination and the demo founder retains additional listings', () => {
   const demo = { id: 'demo-founder', role: 'founder' }
   const demoEvents = getEventCatalogForUser(demo)
-  const now = Date.parse('2026-11-17T12:00:00+05:30')
+  const now = Date.parse('2026-12-10T12:00:00+05:30')
   const demoUpcoming = selectEvents(demoEvents, { view: 'upcoming' }, {}, now, demo)
+  const sharedUpcoming = selectEvents(MOCK_EVENTS, { view: 'upcoming' }, {}, now, founder)
 
-  assert.ok(demoUpcoming.length > 10, 'Demo account can navigate beyond the first page')
-  assert.equal(getEventCatalogForUser(founder), MOCK_EVENTS, 'Other accounts keep the original event catalog')
-  assert.equal(selectEvents(MOCK_EVENTS, { view: 'upcoming' }, {}, now, demo).length, 3, 'The original catalog remains unchanged')
+  assert.ok(sharedUpcoming.length > 10, 'Regular accounts can navigate beyond the first page')
+  assert.ok(demoUpcoming.length > sharedUpcoming.length, 'Demo account retains its additional sample listings')
+  assert.equal(getEventCatalogForUser(founder), MOCK_EVENTS, 'Regular accounts use the shared event catalog')
   assert.notEqual(getEventStoreForUser(demo), getEventStoreForUser(founder), 'Demo-only listings use an account-scoped store')
 })
 
