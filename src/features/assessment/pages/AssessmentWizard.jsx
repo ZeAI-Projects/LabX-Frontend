@@ -29,25 +29,17 @@ const OPTION_ICONS = [
 
 export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
   const { saveDraft } = useProjects();
-  const { step, answers, questionsUpdated } = project.draft;
+  const [searchParams] = useSearchParams();
+  const reviewing = searchParams.get('review') === '1';
+  // Keep selections and navigation local until the complete assessment is reviewed.
+  const [draft, setDraft] = useState(() => ({ ...project.draft, ...(reviewing ? { step: 1 } : {}) }));
+  const { step, answers, questionsUpdated } = draft;
   const question = ASSESSMENT_QUESTIONS[step - 1];
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const submittingRef = useRef(false);
   const headingRef = useRef(null);
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const reviewing = searchParams.get("review") === "1";
-
-  function setDraft(update) {
-    try {
-      const nextDraft = update(project.draft);
-      if (onSaveDraft) onSaveDraft(nextDraft);
-      else saveDraft(project.id, nextDraft);
-    } catch (err) {
-      setError(err.message || 'Unable to save your answers. Please try again.');
-    }
-  }
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
@@ -60,15 +52,24 @@ export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
     setDraft((previous) => ({ ...previous, answers: { ...previous.answers, [question.key]: value } }));
   };
 
-  const handleSubmit = () => {
+  const handleReview = async () => {
     if (submittingRef.current) return;
+    const unanswered = ASSESSMENT_QUESTIONS.findIndex((_, index) => validateAssessmentStep(answers, index + 1));
+    if (unanswered !== -1) {
+      setDraft((previous) => ({ ...previous, step: unanswered + 1 }));
+      setError('Please answer all questions before reviewing your assessment.');
+      return;
+    }
     submittingRef.current = true;
     setSubmitting(true);
     setError('');
     try {
+      const completedDraft = { ...draft, step: ASSESSMENT_QUESTION_COUNT, questionsUpdated: false };
+      if (onSaveDraft) await onSaveDraft(completedDraft);
+      else await saveDraft(project.id, completedDraft);
       navigate(resultPath || `/roadmap/${project.id}/result`, { replace: true });
     } catch (err) {
-      setError(err.message || 'Unable to complete your assessment. Please try again.');
+      setError(err.message || 'Unable to save your assessment draft. Please try again.');
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -81,7 +82,7 @@ export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
     if (validationError) return setError('Please select an option before continuing.');
     setError('');
     if (step < ASSESSMENT_QUESTION_COUNT) setDraft((previous) => ({ ...previous, step: previous.step + 1 }));
-    else handleSubmit();
+    else handleReview();
   };
 
   return (
@@ -103,12 +104,11 @@ export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
       {questionsUpdated && <p className="assessment-update-notice" role="status">The assessment questions have been updated. Please answer the eight questions for this project.</p>}
 
       <div className="glass-card assessment-card" key={step} aria-busy={submitting}>
-        {reviewing && <BackControl label="Return to summary" onClick={() => navigate(resultPath || `/roadmap/${project.id}/result`)} />}
-        {error && (
-          <div role="alert" className="assessment-validation">
-            {error}
-          </div>
-        )}
+        <div className="assessment-card-navigation">
+          {step > 1 && <BackControl label="Back" disabled={submitting} onClick={() => { setError(''); setDraft((previous) => ({ ...previous, step: previous.step - 1 })); }} />}
+          {error && <div role="alert" className="assessment-validation">{error}</div>}
+          {reviewing && <BackControl label="Return to summary" disabled={submitting} onClick={handleReview} />}
+        </div>
         <QuestionStep icon={QUESTION_ICONS[step - 1]} step={step} title={question.title}>
           {question.options.map((option, index) => (
             <OptionCard
@@ -124,19 +124,15 @@ export const AssessmentWizard = ({ project, onSaveDraft, resultPath }) => {
         </QuestionStep>
 
 
-        <div className="assessment-controls" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '32px', paddingTop: '20px', borderTop: '1px solid var(--border-color)' }}>
-          {step > 1 ? (
-            <BackControl label="Back" disabled={submitting} onClick={() => { setError(''); setDraft((previous) => ({ ...previous, step: previous.step - 1 })); }} />
-          ) : <div />}
-
+        <div className="assessment-controls" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '32px', paddingTop: '20px', borderTop: '1px solid var(--border-color)' }}>
           <button type="button" className="btn btn-primary" onClick={handleNext}
             disabled={submitting}>
-            {submitting ? 'Saving assessment...' : step === ASSESSMENT_QUESTION_COUNT ? 'Review Answers' : 'Next Step'}
+            {submitting ? 'Saving draft...' : step === ASSESSMENT_QUESTION_COUNT ? 'Review Answers' : 'Next Step'}
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="assessment-skip">
-          <p>Your answers save to this project automatically. Review your choices before submitting your assessment.</p>
+          <p>Your draft is saved only after all questions are answered and you open the summary to edit or submit.</p>
         </div>
       </div>
     </div>

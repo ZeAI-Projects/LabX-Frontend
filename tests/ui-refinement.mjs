@@ -57,6 +57,7 @@ try {
     await page.getByRole('button',{name:i===7?'Review Answers':'Next Step',exact:true}).click();
    }
    await page.getByRole('button',{name:'Edit Answers',exact:true}).click();
+   await page.getByText(/Step 1 of 8/).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Review controls fit desktop');
    assert.equal(await page.locator('.assessment-option').first().getAttribute('aria-pressed'),'true');
    await page.locator('.assessment-option').nth(1).click();

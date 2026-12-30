@@ -1,4 +1,5 @@
 import { ASSESSMENT_QUESTION_COUNT, DOMAIN_OPTIONS, validateAssessmentStep } from '../../assessment/services/mock_assessment.js';
+import { normalizeAssessmentDraft } from '../../assessment/services/assessment_draft.js';
 
 export const PROJECTS_PER_PAGE = 10;
 export const PROJECT_STATUSES = [
@@ -35,15 +36,22 @@ export function formatRoadmapDate(value) {
 export const filterValues = value => String(value || '').split('|').filter(Boolean);
 export const matchesFilter = (selection, value) => !selection || filterValues(selection).includes(value);
 
+function assessmentStatus(project) {
+  const { answers } = normalizeAssessmentDraft(project.draft);
+  const hasSavedDraft = Array.from({ length: ASSESSMENT_QUESTION_COUNT }, (_, index) => index + 1)
+    .every((step) => !validateAssessmentStep(answers, step));
+  return hasSavedDraft ? 'pending' : 'not-started';
+}
+
 export function roadmapStatus(project) {
   const snapshot = project.roadmap_snapshot;
   if (project.visualDemo) {
-    if (project.status === 'pending' && !project.assessment_completed) return 'pending';
+    if (project.status === 'pending' && !project.assessment_completed) return assessmentStatus(project);
     if (project.status === 'completed' || snapshot?.isComplete) return 'completed';
     if (project.status === 'abandoned') return 'abandoned';
     return (snapshot?.completedCount || project.progressPercent > 0 || project.status === 'in-progress') ? 'in-progress' : 'ready';
   }
-  if (!project.assessment_completed) return 'pending';
+  if (!project.assessment_completed) return assessmentStatus(project);
   if (snapshot?.isComplete) return 'completed';
   if (project.status === 'abandoned') return 'abandoned';
   const started = snapshot?.completedCount > 0 || Object.keys(snapshot?.submissionsByMilestone || {}).length > 0
@@ -51,6 +59,9 @@ export function roadmapStatus(project) {
     || [...Object.values(snapshot?.missionWorkflowsById || {}), ...Object.values(snapshot?.missionWorkflowsByAssignment || {})].some(work => (work?.status && work.status !== 'assigned') || work?.versions?.length || work?.evaluationJobs?.length);
   return started ? 'in-progress' : 'ready';
 }
+
+// Unreviewed projects remain accessible to the wizard, but stay out of listings.
+export const isListedProject = (project) => roadmapStatus(project) !== 'not-started';
 
 export function projectDetails(project) {
   if (project.visualDemo) {
@@ -78,13 +89,13 @@ export function projectDetails(project) {
 }
 
 export function projectDomains(projects) {
-  return [...new Set(projects.map((project) => projectDetails(project).domain || UNSET_DOMAIN))]
+  return [...new Set(projects.filter(isListedProject).map((project) => projectDetails(project).domain || UNSET_DOMAIN))]
     .sort((a, b) => a === UNSET_DOMAIN ? 1 : b === UNSET_DOMAIN ? -1 : collator.compare(a, b));
 }
 
 export function selectAllProjects(projects, { query = '', status = '', domain = '', startDate = '', endDate = '', sort = 'updated' } = {}) {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  const filtered = projects.map((project) => ({ project, details: projectDetails(project) })).filter(({ project, details }) => {
+  const filtered = projects.filter(isListedProject).map((project) => ({ project, details: projectDetails(project) })).filter(({ project, details }) => {
     const text = `${project.name} ${project.description || ''} ${details.domain} ${project.created_by || ''}`.toLocaleLowerCase();
     return matchesFilter(status, details.status)
       && matchesFilter(domain, details.domain || UNSET_DOMAIN)

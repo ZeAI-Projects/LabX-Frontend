@@ -97,7 +97,7 @@ test('new founders stay at zero before and after assessment; no draft stage is i
   assert.deepEqual(empty.activity, [])
   const assessed = getDashboardSnapshot({
     user: fresh,
-    projects: [project('draft', { owner_id: fresh.id }), readyProject('ready', { owner_id: fresh.id })],
+    projects: [project('draft', { owner_id: fresh.id, draft: { version: ASSESSMENT_VERSION, step: 8, answers: { ...answers } } }), readyProject('ready', { owner_id: fresh.id })],
     now,
   })
   assert.equal(assessed.achievements.pointsBalance, 0)
@@ -106,7 +106,7 @@ test('new founders stay at zero before and after assessment; no draft stage is i
   const draft = assessed.projects.find(({ id }) => id === 'draft')
   assert.equal(draft.stage, null)
   assert.equal(draft.level, null)
-  assert.equal(draft.domain, null)
+  assert.equal(draft.domain, DOMAIN_OPTIONS[0])
   assert.equal(draft.roadmap, null)
   assert.equal(draft.currentMilestone, null)
   assert.deepEqual(assessed.activity, [])
@@ -117,7 +117,7 @@ test('projects exclude other owners, deduplicate IDs and sort latest update firs
     user: demo,
     projects: [
       readyProject('foreign', { owner_id: 'someone-else', assessment_result: { domain: DOMAIN_OPTIONS[5], stage: 'Grow', level: 5 } }),
-      project('older'),
+      project('older', { draft: { version: ASSESSMENT_VERSION, step: 8, answers: { ...answers } } }),
       readyProject('newer', { updated_at: '2026-10-19T12:00:00Z' }),
       project('newer', { updated_at: '2026-10-02T12:00:00Z' }),
       readyProject('missing-owner', { owner_id: undefined }),
@@ -135,11 +135,12 @@ test('projects exclude other owners, deduplicate IDs and sort latest update firs
   assert.equal(noId.achievements, null)
 })
 
-test('assessment progress counts valid answers rather than saved step or truthiness', () => {
+test('dashboard lists only submitted assessments and complete saved drafts', () => {
   const snapshot = getDashboardSnapshot({
     user: demo,
     projects: [
       project('empty'),
+      project('saved', { draft: { version: ASSESSMENT_VERSION, step: 8, answers: { ...answers } } }),
       project('partial', { draft: { version: ASSESSMENT_VERSION, step: 7, answers: { q1: 2, q2: 99, q3: ['none_yet', 'prototype'], q4: 1, q5: '1', q6: -1, q7: 0 } } }),
       readyProject('ready'),
       project('malformed', { draft: { version: ASSESSMENT_VERSION, answers: { q1: 99, q3: ['prototype', 'prototype'] } } }),
@@ -147,17 +148,17 @@ test('assessment progress counts valid answers rather than saved step or truthin
     now,
   })
   const byId = Object.fromEntries(snapshot.projects.map((item) => [item.id, item]))
-  assert.equal(byId.partial.answeredCount, 2)
-  assert.equal(byId.partial.totalQuestions, 8)
-  assert.equal(byId.partial.domain, DOMAIN_OPTIONS[1])
-  assert.equal(byId.partial.action, 'Continue assessment')
-  assert.equal(byId.partial.href, '/roadmap/partial/assessment')
-  assert.equal(byId.empty.answeredCount, 0)
-  assert.equal(byId.empty.action, 'Start assessment')
+  assert.equal(byId.partial, undefined)
+  assert.equal(byId.empty, undefined)
+  assert.equal(byId.saved.answeredCount, 8)
+  assert.equal(byId.saved.action, 'Continue assessment')
+  assert.equal(byId.saved.href, '/roadmap/saved/assessment')
   assert.equal(byId.ready.answeredCount, 8)
   assert.equal(byId.ready.action, 'Open roadmap')
   assert.equal(byId.ready.href, '/roadmap/ready')
-  assert.equal(byId.malformed.answeredCount, 0)
+  assert.equal(byId.malformed, undefined)
+  assert.equal(snapshot.projectCount, 2)
+  assert.equal(snapshot.draftCount, 1)
 })
 
 test('legacy completed domains remain accessible while old unfinished answers restart', () => {
@@ -172,9 +173,7 @@ test('legacy completed domains remain accessible while old unfinished answers re
   assert.ok(completed.roadmap)
   assert.equal(completed.href, '/roadmap/legacy')
   const unfinished = snapshot.projects.find(item => item.id === 'old-draft')
-  assert.equal(unfinished.answeredCount, 0)
-  assert.equal(unfinished.totalQuestions, 8)
-  assert.equal(unfinished.domain, null)
+  assert.equal(unfinished, undefined)
 })
 
 test('roadmap requires a completed project and valid domain, stage and level', () => {
@@ -204,8 +203,7 @@ test('roadmap requires a completed project and valid domain, stage and level', (
   const unassessed = getDashboardSnapshot({
     user: demo, projects: [readyProject('not-completed', { assessment_completed: false })], now,
   }).projects[0]
-  assert.equal(unassessed.roadmap, null)
-  assert.equal(unassessed.action, 'Start assessment')
+  assert.equal(unassessed, undefined)
   const normalized = getDashboardSnapshot({
     user: demo, projects: [readyProject('lowercase', { assessment_result: { domain: DOMAIN_OPTIONS[0], stage: ' launch ', level: 2 } })], now,
   }).projects[0]
@@ -213,7 +211,7 @@ test('roadmap requires a completed project and valid domain, stage and level', (
   assert.equal(normalized.currentMilestone.id, 'discover-l1-m1')
   const mixed = getDashboardSnapshot({
     user: demo,
-    projects: [project('draft'), readyProject('ready'), readyProject('unavailable', { assessment_result: {} })],
+    projects: [project('draft', { draft: { version: ASSESSMENT_VERSION, step: 8, answers: { ...answers } } }), readyProject('ready'), readyProject('unavailable', { assessment_result: {} })],
     now,
   })
   assert.equal(mixed.projectCount, 3)

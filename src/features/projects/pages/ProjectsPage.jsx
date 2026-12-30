@@ -7,7 +7,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, ChevronRight, FolderPlus, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../hooks/use_auth.js';
 import { useProjects } from '../hooks/use_projects.js';
-import { formatRoadmapDate, projectDetails, projectDomains, PROJECT_SORTS, PROJECT_STATUSES, selectAllProjects, selectProjects, UNSET_DOMAIN, filterValues } from '../services/project_list.js';
+import { formatRoadmapDate, isListedProject, projectDetails, projectDomains, PROJECT_SORTS, PROJECT_STATUSES, selectAllProjects, selectProjects, UNSET_DOMAIN, filterValues } from '../services/project_list.js';
 import { ROADMAP_VISUAL_JOINED_DATA, ROADMAP_VISUAL_MOCK_DATA, ROADMAP_VISUAL_MY_DATA } from '../services/roadmap_visual_mock_data.js';
 import { readMockAssessment } from '../services/mock_assessment_store.js';
 import { ProjectsPagination, SortHeading } from '../components/ProjectsCollectionControls.jsx';
@@ -218,6 +218,7 @@ export function ProjectsPage() {
       ...project,
       owner_id: user.id,
       created_by: user.full_name,
+      draft: assessment.draft,
       assessment_completed: assessment.completed,
       ...(assessment.completed ? { status: 'ready', assessment_result: assessment.result } : {}),
     };
@@ -231,7 +232,7 @@ export function ProjectsPage() {
   const startDate = searchParams.get('startDate') || '';
   const endDate = searchParams.get('endDate') || '';
   const sort = PROJECT_SORTS.some(([value]) => value === searchParams.get('sort')) ? searchParams.get('sort') : 'updated';
-  const roadmapProjects = useMemo(() => [...projects, ...demoProjects], [projects, demoProjects]);
+  const roadmapProjects = useMemo(() => [...projects, ...demoProjects].filter(isListedProject), [projects, demoProjects]);
   const domains = useMemo(() => projectDomains([...roadmapProjects, ...ROADMAP_VISUAL_MOCK_DATA]), [roadmapProjects]);
   const selection = useMemo(() => ({ query, status, domain, sort, startDate, endDate }), [query, status, domain, sort, startDate, endDate]);
   const results = useMemo(() => selectAllProjects(roadmapProjects, selection), [roadmapProjects, selection]);

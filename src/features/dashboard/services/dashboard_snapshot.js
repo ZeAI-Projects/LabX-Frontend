@@ -5,6 +5,7 @@ import { getLeaderboardSnapshot } from '../../leaderboard/services/mock_leaderbo
 import { getEventCatalogForUser, getRegistrationAvailability } from '../../events/services/mock_events.js'
 import { ROADMAP_STAGE_NAMES } from '../../roadmap/services/mock_roadmap.js'
 import { createRoadmapSnapshot } from '../../roadmap/services/roadmap_workflow.js'
+import { isListedProject } from '../../projects/services/project_list.js'
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const text = (value) => typeof value === 'string' ? value.trim() : ''
@@ -27,6 +28,7 @@ function ownedProjects(user, projects) {
   const ids = new Set()
   return (Array.isArray(projects) ? projects : [])
     .filter((project) => project?.owner_id === user.id && text(project.id) && text(project.name))
+    .filter(isListedProject)
     .slice()
     .sort((left, right) => timestamp(right.updated_at) - timestamp(left.updated_at)
       || timestamp(right.created_at) - timestamp(left.created_at)

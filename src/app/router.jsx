@@ -178,7 +178,6 @@ function MockAssessmentContent({ project, summary }) {
     return <AssessmentResult
       project={projectWithDraft}
       result={null}
-      onSaveDraft={onSaveDraft}
       onCompleteProject={onCompleteProject}
       roadmapPath={roadmapPath}
       assessmentPath={assessmentPath}

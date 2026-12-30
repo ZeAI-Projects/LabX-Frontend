@@ -3,27 +3,39 @@ import test from 'node:test';
 import { formatRoadmapDate, paginationItems, projectDetails, projectDomains, PROJECTS_PER_PAGE, selectProjects, UNSET_DOMAIN } from '../src/features/projects/services/project_list.js';
 import { ROADMAP_VISUAL_INVITATION_DATA, ROADMAP_VISUAL_JOINED_DATA, ROADMAP_VISUAL_MOCK_DATA, ROADMAP_VISUAL_MY_DATA } from '../src/features/projects/services/roadmap_visual_mock_data.js';
 import { createMockRoadmap } from '../src/features/roadmap/services/mock_roadmap.js';
+import { ASSESSMENT_VERSION } from '../src/features/assessment/services/mock_assessment.js';
 
-const project = (id, overrides = {}) => ({ id: String(id), name: `Project ${id}`, created_by: 'Sam', created_at: `2026-10-${String(id).padStart(2, '0')}T12:00:00Z`, updated_at: `2026-10-${String(id).padStart(2, '0')}T12:00:00Z`, ...overrides });
+const savedDraft = { version: ASSESSMENT_VERSION, step: 8, answers: { q1: 2, q2: 1, q3: 1, q4: 1, q5: 1, q6: 1, q7: 1, q8: 1 } };
+const project = (id, overrides = {}) => ({ id: String(id), name: `Project ${id}`, created_by: 'Sam', created_at: `2026-10-${String(id).padStart(2, '0')}T12:00:00Z`, updated_at: `2026-10-${String(id).padStart(2, '0')}T12:00:00Z`, draft: savedDraft, ...overrides });
 const ready = project(1, { name: 'Health Bridge', assessment_completed: true, assessment_result: { domain: 'Healthcare & MedTech' } });
-const pending = project(2);
-const draft = project(3, { name: 'Learning Loop', draft: { answers: { q1: 2 } } });
+const pending = project(2, { draft: undefined });
+const draft = project(3, { name: 'Learning Loop', draft: { version: ASSESSMENT_VERSION, step: 8, answers: { q1: 2, q2: 1, q3: 1, q4: 1, q5: 1, q6: 1, q7: 1, q8: 1 } } });
 const completed = project(4, { name: 'Education Connect', assessment_completed: true, assessment_result: { domain: 'Education' }, roadmap_snapshot: { isComplete: true } });
 const projects = [ready, pending, draft, completed];
 
 test('date filters include both boundary days and combine with status and domain', () => {
-  assert.deepEqual(selectProjects(projects, { startDate: '2026-10-02', endDate: '2026-10-03', sort: 'oldest' }).items.map(item => item.id), ['2', '3']);
+  assert.deepEqual(selectProjects(projects, { startDate: '2026-10-02', endDate: '2026-10-03', sort: 'oldest' }).items.map(item => item.id), ['3']);
   assert.deepEqual(selectProjects(projects, { startDate: '2026-10-03', endDate: '2026-10-03', domain: 'Education', status: 'pending' }).items.map(item => item.id), ['3']);
   assert.equal(selectProjects(projects, { startDate: '2026-11-01' }).total, 0);
   assert.equal(selectProjects([project(8, { created_at: null })], { endDate: '2026-12-04' }).total, 0);
 });
 
 test('status and domains reflect assessment drafts and actual roadmap completion', () => {
-  assert.deepEqual(projects.map((value) => projectDetails(value).status), ['ready', 'pending', 'pending', 'completed']);
-  assert.equal(projectDetails(draft).answeredCount, 1);
+  assert.deepEqual(projects.map((value) => projectDetails(value).status), ['ready', 'not-started', 'pending', 'completed']);
+  assert.equal(projectDetails(draft).answeredCount, 8);
   assert.equal(projectDetails(draft).domain, 'Education');
-  assert.equal(projectDetails(project(5, { draft: { answers: { q1: 999, q2: -1 } } })).status, 'pending');
-  assert.deepEqual(projectDomains(projects), ['Education', 'Healthcare & MedTech', UNSET_DOMAIN]);
+  assert.equal(projectDetails(project(5, { draft: { answers: { q1: 999, q2: -1 } } })).status, 'not-started');
+  assert.equal(projectDetails({ ...draft, draft: { ...draft.draft, answers: { ...draft.draft.answers, q8: null } } }).status, 'not-started');
+  assert.equal(projectDetails({ ...draft, draft: { ...draft.draft, version: 'outdated' } }).status, 'not-started');
+  assert.deepEqual(selectProjects(projects, { status: 'pending' }).items, [draft]);
+  assert.deepEqual(selectProjects(projects, { status: 'not-started' }).items, []);
+  assert.equal(selectProjects(projects).total, 3, 'Unreviewed projects do not count toward the list or pagination');
+  assert.deepEqual(selectProjects(projects, { query: pending.name }).items, [], 'Search cannot reveal unreviewed projects');
+  const demo = ROADMAP_VISUAL_MY_DATA.find(({ status }) => status === 'pending');
+  assert.equal(projectDetails(demo).status, 'not-started');
+  assert.equal(selectProjects([demo]).total, 0);
+  assert.equal(projectDetails({ ...demo, draft: draft.draft }).status, 'pending');
+  assert.deepEqual(projectDomains(projects), ['Education', 'Healthcare & MedTech']);
 });
 
 test('roadmap table dates use abbreviated month, day and year', () => {
@@ -40,15 +52,15 @@ test('search combines case-insensitive words across name, domain and creator wit
   assert.deepEqual(selectProjects(projects, { query: '  EDUCATION sam ' }).items.map((p) => p.id), ['4', '3']);
   assert.deepEqual(selectProjects(projects, { query: 'learning', status: 'pending', domain: 'Education' }).items.map((p) => p.id), ['3']);
   assert.equal(selectProjects(projects, { query: 'learning', status: 'completed' }).total, 0);
-  assert.deepEqual(selectProjects(projects, { domain: UNSET_DOMAIN }).items, [pending]);
+  assert.deepEqual(selectProjects(projects, { domain: UNSET_DOMAIN }).items, []);
 });
 
 test('all sort orders are deterministic and leave the original collection intact', () => {
   const before = structuredClone(projects);
-  assert.deepEqual(selectProjects(projects, { sort: 'newest' }).items.map((p) => p.id), ['4', '3', '2', '1']);
-  assert.deepEqual(selectProjects(projects, { sort: 'oldest' }).items.map((p) => p.id), ['1', '2', '3', '4']);
-  assert.deepEqual(selectProjects(projects, { sort: 'name-asc' }).items.map((p) => p.name), ['Education Connect', 'Health Bridge', 'Learning Loop', 'Project 2']);
-  assert.equal(selectProjects(projects, { sort: 'name-desc' }).items[0].id, '2');
+  assert.deepEqual(selectProjects(projects, { sort: 'newest' }).items.map((p) => p.id), ['4', '3', '1']);
+  assert.deepEqual(selectProjects(projects, { sort: 'oldest' }).items.map((p) => p.id), ['1', '3', '4']);
+  assert.deepEqual(selectProjects(projects, { sort: 'name-asc' }).items.map((p) => p.name), ['Education Connect', 'Health Bridge', 'Learning Loop']);
+  assert.equal(selectProjects(projects, { sort: 'name-desc' }).items[0].id, '3');
   assert.equal(selectProjects([...projects, project(5, { updated_at: '2027-01-01' })]).items[0].id, '5');
   assert.deepEqual(projects, before);
 });
@@ -133,10 +145,11 @@ test('mock roadmaps support combined search, status and domain filtering with so
     sort: 'name-asc',
   });
   assert.deepEqual(matching.items.map(({ name }) => name), ['PulsePath']);
-  const pages = Array.from({ length: Math.ceil(ROADMAP_VISUAL_MOCK_DATA.length / PROJECTS_PER_PAGE) }, (_, index) => selectProjects(ROADMAP_VISUAL_MOCK_DATA, { page: index + 1 }));
+  const listed = ROADMAP_VISUAL_MOCK_DATA.filter(({ status }) => status !== 'pending');
+  const pages = Array.from({ length: Math.ceil(listed.length / PROJECTS_PER_PAGE) }, (_, index) => selectProjects(ROADMAP_VISUAL_MOCK_DATA, { page: index + 1 }));
   assert.equal(pages[0].items.length, PROJECTS_PER_PAGE);
-  assert.equal(pages.flatMap(({ items }) => items).length, ROADMAP_VISUAL_MOCK_DATA.length);
-  assert.equal(new Set(pages.flatMap(({ items }) => items.map(({ id }) => id))).size, ROADMAP_VISUAL_MOCK_DATA.length);
+  assert.equal(pages.flatMap(({ items }) => items).length, listed.length);
+  assert.equal(new Set(pages.flatMap(({ items }) => items.map(({ id }) => id))).size, listed.length);
 });
 
 test('table sort modes order status, domain and roadmap progress', () => {

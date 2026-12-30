@@ -65,7 +65,7 @@ export function NewProjectPage() {
             {error && <p id="project-name-error" className="projects-feedback projects-feedback--error" role="alert">{error}</p>}
             <button type="submit" className="projects-button projects-button--primary projects-new__submit" disabled={saving}>{saving ? 'Creating project…' : 'Start assessment'}<ArrowRight size={17} aria-hidden="true" /></button>
           </form>
-          <p className="projects-new__note"><Check size={15} aria-hidden="true" />Your assessment progress is saved as you go.</p>
+          <p className="projects-new__note"><Check size={15} aria-hidden="true" />Your project appears in the list once you answer all questions and open the assessment summary.</p>
         </section>
       </div>
     </div>

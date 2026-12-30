@@ -6,9 +6,9 @@ import { useProjects } from '../../projects/hooks/use_projects.js';
 import { ASSESSMENT_QUESTIONS, ASSESSMENT_VERSION, validateAssessmentStep } from '../services/mock_assessment.js';
 import '../components/AssessmentResult.css';
 
-export const AssessmentResult = ({ result, project, onSaveDraft, onCompleteProject, roadmapPath, assessmentPath }) => {
+export const AssessmentResult = ({ result, project, onCompleteProject, roadmapPath, assessmentPath }) => {
   const navigate = useNavigate();
-  const { saveDraft, completeProject } = useProjects();
+  const { completeProject } = useProjects();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
@@ -21,13 +21,7 @@ export const AssessmentResult = ({ result, project, onSaveDraft, onCompleteProje
   })) : [{ key:'q1', question:ASSESSMENT_QUESTIONS[0].title, answer:result?.domain || 'Not recorded' }];
   const base = roadmapPath || '/roadmap/' + project.id;
   const edit = () => {
-    try {
-      const draft = { ...project.draft, step:1 };
-      if (onSaveDraft) onSaveDraft(draft);
-      else saveDraft(project.id, draft);
-      navigate(assessmentPath || base + '/assessment?review=1');
-    }
-    catch (err) { setError(err.message); }
+    navigate(`${assessmentPath || base + '/assessment'}?review=1`);
   };
   const submit = async () => {
     if (pending.current) return;

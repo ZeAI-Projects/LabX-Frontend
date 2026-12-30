@@ -68,7 +68,7 @@ try {
   const next = () => option('Next Step').click()
   const back = () => option('Back').click()
   const list = async () => { await page.waitForURL(url => url.origin === origin && url.pathname === '/roadmap'); await heading('Roadmap').waitFor() }
-  const returnToProjects = async () => { await page.locator('.assessment-project-back').click(); await list() }
+  const returnToProjects = async () => { await page.getByRole('link', { name: 'All projects', exact: true }).click(); await list() }
   const signOut = async () => { await option('Sign out').click(); await at('/login') }
   const closeDialog = async () => { await page.keyboard.press('Escape'); await page.locator('dialog[open]').waitFor({ state: 'hidden' }) }
   const countRows = async expected => {
@@ -120,6 +120,18 @@ try {
     await heading('Your assessment summary').waitFor()
     await page.getByText(domain, { exact: true }).waitFor()
   }
+  const saveReviewDraft = async (projectPath, domain) => {
+    await go(`${projectPath}/assessment`)
+    await page.getByText(/Step 1 of 8/).waitFor()
+    await option(domain).click()
+    await next()
+    for (let step = 2; step <= 8; step++) {
+      await page.getByText(`Step ${step} of 8`, { exact: false }).waitFor()
+      await page.locator('.assessment-option').first().click()
+      await option(step === 8 ? 'Review Answers' : 'Next Step').click()
+    }
+    await option('Edit Answers').waitFor()
+  }
   const renameDialog = () => page.getByRole('dialog', { name: 'Rename roadmap', exact: true })
   const deleteDialog = () => page.getByRole('dialog', { name: 'Delete roadmap?', exact: true })
 
@@ -161,14 +173,14 @@ try {
   await list()
   assert.equal(await page.locator('.project-row').count(), 0, 'Leaving the name form does not create an empty project')
 
-  // Keep different answers and steps for two unfinished projects.
+  // Leaving unfinished assessments does not save their answers or steps.
   const safetyPath = await createProject('Safe Streets')
   await option('Next Step').click(); await page.getByText('Please select an option before continuing.', { exact: true }).waitFor()
   await option('Women Safety & Social Impact').click()
   await next()
   await option('Individual consumers').click()
   await returnToProjects()
-  assert.equal(await row('Safe Streets').locator('[data-label="Created by"]').count(), 0, 'Owned roadmaps do not repeat the creator')
+  assert.equal(await row('Safe Streets').count(), 0, 'Unreviewed projects are not listed')
   const healthPath = await createProject('Health Bridge')
   assert.equal(await option('Women Safety & Social Impact').getAttribute('aria-pressed'), 'false', 'New project has an independent assessment')
   await option('Healthcare & MedTech').click()
@@ -179,13 +191,19 @@ try {
   await returnToProjects()
   await page.reload()
   await list()
+  await countRows(0)
+  await saveReviewDraft(safetyPath, 'Women Safety & Social Impact')
+  await returnToProjects()
+  await saveReviewDraft(healthPath, 'Healthcare & MedTech')
+  await returnToProjects()
   await countRows(2)
   await checkLayout('project-drafts')
 
   // The row's plain cells and padding are navigation targets, while its controls stay independent.
   await openRowArea('Safe Streets', '[data-label="Domain"]')
   await at(`${safetyPath}/assessment`)
-  await page.getByText(/Step 2 of 8/).waitFor()
+  await page.getByText(/Step 8 of 8/).waitFor()
+  assert.equal(await page.locator('.assessment-option[aria-pressed="true"]').count(), 1)
   await returnToProjects()
   const progressDetails = row('Safe Streets').getByRole('button', { name: /progress details/ })
   await progressDetails.click()
@@ -194,7 +212,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await openRowArea('Health Bridge', '[data-label="Status"]')
   await at(`${healthPath}/assessment`)
-  await page.getByText(/Step 3 of 8/).waitFor()
+  await page.getByText(/Step 8 of 8/).waitFor()
   await returnToProjects()
   await page.setViewportSize({ width: 1440, height: 1000 })
   await row('Health Bridge').getByRole('link', { name: 'Health Bridge', exact: true }).focus()
@@ -202,7 +220,7 @@ try {
   await at(`${healthPath}/assessment`)
   await returnToProjects()
 
-  // Editing a draft changes the name while preserving its answers and step.
+  // Renaming a listed project preserves the saved assessment draft.
   await chooseProjectAction('Health Bridge', 'Rename')
   await renameDialog().waitFor()
   assert.equal(await renameDialog().getByLabel('Roadmap name', { exact: true }).inputValue(), 'Health Bridge')
@@ -223,18 +241,19 @@ try {
   await renameDialog().waitFor({ state: 'hidden' })
   await page.getByRole('link', { name: 'Health Bridge Launch', exact: true }).click()
   await at(`${healthPath}/assessment`)
-  await page.getByText(/Step 3 of 8/).waitFor()
-  assert.equal(await option('AI-powered software').getAttribute('aria-pressed'), 'true')
-  await back()
-  assert.equal(await option('Healthcare providers').getAttribute('aria-pressed'), 'true')
-  await back()
-  assert.equal(await option('Healthcare & MedTech').getAttribute('aria-pressed'), 'true')
+  await page.getByText(/Step 8 of 8/).waitFor()
+  assert.equal(await page.locator('.assessment-option').first().getAttribute('aria-pressed'), 'true')
   await returnToProjects()
 
   await page.getByRole('link', { name: 'Safe Streets', exact: true }).click()
   await at(`${safetyPath}/assessment`)
+  await option('Review Answers').click()
+  await option('Edit Answers').click()
+  await page.getByText(/Step 1 of 8/).waitFor()
+  await option('Women Safety & Social Impact').click()
+  await next()
   await page.getByText(/Step 2 of 8/).waitFor()
-  assert.equal(await option('Individual consumers').getAttribute('aria-pressed'), 'true')
+  await option('Individual consumers').click()
   await back()
   assert.equal(await option('Women Safety & Social Impact').getAttribute('aria-pressed'), 'true')
   await next()
@@ -248,11 +267,15 @@ try {
   await page.getByRole('link', { name: 'All roadmaps', exact: true }).click()
   await list()
   await page.getByRole('link', { name: 'Health Bridge Launch', exact: true }).click()
+  await option('Review Answers').click()
+  await option('Edit Answers').click()
   await page.getByText(/Step 1 of 8/).waitFor()
   assert.equal(await option('Healthcare & MedTech').getAttribute('aria-pressed'), 'true')
+  await option('Healthcare & MedTech').click()
   await next()
+  await option('Healthcare providers').click()
   await next()
-  // The previously selected solution remains selected when resuming the project.
+  await option('AI-powered software').click()
   await next()
   for (const answer of ['Exploring an idea', 'Not researched', 'Concept only', 'No target customers identified']) {
     await option(answer).click()
@@ -323,7 +346,9 @@ try {
   const extraProjects = new Map()
   for (let index = 3; index <= 12; index++) {
     const name = `Research Project ${index}`
-    extraProjects.set(name, await createProject(name))
+    const projectPath = await createProject(name)
+    extraProjects.set(name, projectPath)
+    await saveReviewDraft(projectPath, 'Education')
     await returnToProjects()
   }
   await countRows(10)
@@ -431,7 +456,8 @@ try {
   await at('/roadmap/new')
   await page.getByRole('link', { name: 'All projects', exact: true }).click()
   await list()
-  await createProject('Independent Garden')
+  const gardenPath = await createProject('Independent Garden')
+  await saveReviewDraft(gardenPath, 'Education')
   await returnToProjects()
   await row('Independent Garden').waitFor()
   assert.equal(await row('Independent Garden').locator('[data-label="Created by"]').count(), 0, 'Independent accounts see owned projects without a creator column')
